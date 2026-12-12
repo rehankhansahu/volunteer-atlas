@@ -3,17 +3,17 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center rounded-[6px] px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap',
+  'inline-flex items-center rounded-[6px] border px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap',
   {
     variants: {
       variant: {
-        primary: 'bg-[#6366f1] text-white',
-        success: 'bg-[#16a34a] text-white',
-        danger: 'bg-[#dc2626] text-white',
-        warning: 'bg-[#d97706] text-white',
-        info: 'bg-[#0891b2] text-white',
-        subtle:
-          'bg-[var(--accent-light)] text-[var(--accent)] border border-[var(--accent-border)]',
+        primary: 'border-[var(--ac)] bg-[var(--ac)] text-white',
+        success: 'border-[var(--ok-border)] bg-[var(--ok-soft)] text-[var(--ok)]',
+        danger: 'border-[var(--err-border)] bg-[var(--err-soft)] text-[var(--err)]',
+        warning: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
+        info: 'border-[var(--info-border)] bg-[var(--info-soft)] text-[var(--info)]',
+        subtle: 'border-[var(--ac-border)] bg-[var(--ac-soft)] text-[var(--ac)]',
+        neutral: 'border-[var(--bd)] bg-[var(--bg)] text-[var(--mu)]',
       },
     },
     defaultVariants: {

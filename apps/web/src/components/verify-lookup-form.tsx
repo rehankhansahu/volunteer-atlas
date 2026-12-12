@@ -36,7 +36,7 @@ export function VerifyLookupForm({ initialCode = '' }: { initialCode?: string })
           Verify Certificate
         </Button>
       </div>
-      {error && <p className="m-0 text-[12.5px] text-[#ef4444]">{error}</p>}
+      {error && <p className="m-0 text-[12.5px] text-[var(--err)]">{error}</p>}
     </form>
   );
 }

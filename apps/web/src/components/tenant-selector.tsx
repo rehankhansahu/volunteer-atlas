@@ -31,7 +31,7 @@ export function TenantSelector({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
+      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
         Organization
       </label>
       <Select

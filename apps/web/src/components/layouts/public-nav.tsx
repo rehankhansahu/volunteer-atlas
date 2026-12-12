@@ -6,17 +6,17 @@ import { ThemeToggle } from '../theme-toggle';
 
 export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }) {
   return (
-    <nav className="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--bg-nav)] py-3.5 transition-colors">
-      <div className="mx-auto flex max-w-[1140px] flex-wrap items-center justify-between gap-2 px-4">
+    <header className="sticky top-0 z-30 border-b border-[var(--bd)] bg-[var(--sf)]/90 backdrop-blur transition-colors">
+      <nav className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-2 px-5 py-3.5">
         <Link
           href="/"
-          className="flex items-center gap-2 text-[16px] font-bold text-[var(--text-primary)] no-underline"
+          className="flex items-center gap-2 text-[15.5px] font-bold tracking-[-0.02em] text-[var(--tx)] no-underline"
         >
           <Image
             src="/volunteer-atlas-mark.svg"
             alt="Volunteer Atlas"
-            width={26}
-            height={26}
+            width={24}
+            height={24}
             priority
           />
           <span>Volunteer Atlas</span>
@@ -26,21 +26,21 @@ export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }
           <ThemeToggle />
           <Link
             href="/verify"
-            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-transparent px-3 py-1.5 text-[13px] font-medium text-[var(--text-sub)] no-underline transition-all hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
           >
             <i className="bi bi-patch-check" />
             <span className="hidden sm:inline">Verify</span>
           </Link>
           <Link
             href="/volunteer/login"
-            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--btn-outline-border)] bg-transparent px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--btn-outline-color)] no-underline transition-all hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
           >
             <i className="bi bi-box-arrow-in-right" />
             <span className="hidden sm:inline">Login</span>
           </Link>
           <Link
             href="/volunteer/register"
-            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--accent)] bg-[var(--accent)] px-3.5 py-1.5 text-[13.5px] font-medium text-white no-underline transition-all hover:border-[var(--accent-hover)] hover:bg-[var(--accent-hover)]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--tx)] px-3.5 py-1.5 text-[13.5px] font-semibold text-[var(--bg)] no-underline transition-all duration-150 hover:-translate-y-px hover:opacity-85 active:scale-[0.97]"
           >
             <i className="bi bi-person-plus" />
             <span className="hidden sm:inline">Register</span>
@@ -48,14 +48,45 @@ export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }
           {!hideAdminLink && (
             <Link
               href="/admin/login"
-              className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-transparent px-3 py-1.5 text-[12.5px] font-medium text-[var(--text-muted)] no-underline transition-all hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-transparent px-3 py-1.5 text-[12.5px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
             >
               <i className="bi bi-shield-lock" />
               <span className="hidden sm:inline">Admin</span>
             </Link>
           )}
         </div>
+      </nav>
+    </header>
+  );
+}
+
+export function PublicFooter() {
+  return (
+    <footer className="border-t border-[var(--bd)] bg-[var(--sf)]/70 py-7">
+      <div className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-4 px-5 text-[13px] text-[var(--mu)]">
+        <div className="flex items-center gap-2 font-medium text-[var(--tx)]">
+          <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={18} height={18} />
+          <span>Volunteer Atlas</span>
+          <span className="text-[var(--mu)]">&mdash; Multi-Tenant Volunteer Management</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-4">
+          <Link href="/verify" className="text-[var(--mu)] no-underline hover:text-[var(--ac)]">
+            Verify Certificate
+          </Link>
+          <Link
+            href="/volunteer/login"
+            className="text-[var(--mu)] no-underline hover:text-[var(--ac)]"
+          >
+            Volunteer Portal
+          </Link>
+          <Link
+            href="/admin/login"
+            className="text-[var(--mu)] no-underline hover:text-[var(--ac)]"
+          >
+            Admin Console
+          </Link>
+        </div>
       </div>
-    </nav>
+    </footer>
   );
 }

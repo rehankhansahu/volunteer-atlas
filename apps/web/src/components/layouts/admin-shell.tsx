@@ -4,13 +4,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 
 export function AdminShell({ title, children }: { title: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, tenant, isLoading, logout, liveNotice, clearNotice } = useAuth();
+  const { user, tenant, isLoading, logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
@@ -25,101 +26,107 @@ export function AdminShell({ title, children }: { title: string; children: React
 
   if (isLoading || !user || user.role === 'VOLUNTEER') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-portal-base)] text-[var(--text-muted)]">
-        Loading Volunteer Atlas Admin...
+      <div className="mx-auto max-w-[1140px] space-y-4 p-6 md:p-10">
+        <Skeleton className="h-12 w-full" />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <Skeleton className="h-60 w-full" />
+          <Skeleton className="h-60 w-full md:col-span-3" />
+        </div>
       </div>
     );
   }
 
   const navLinkClass = (href: string) => {
     const active = pathname === href || pathname.startsWith(`${href}/`);
-    return `flex items-center gap-2.5 border-l-3 px-5 py-2.5 text-[13.5px] no-underline transition-all ${
+    return `flex items-center gap-2.5 border-l-3 px-5 py-2.5 text-[13.5px] font-medium whitespace-nowrap no-underline transition-colors ${
       active
-        ? 'border-[var(--sidebar-active-border)] bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active)]'
-        : 'border-transparent text-[var(--sidebar-link)] hover:bg-[var(--sidebar-link-hover-bg)] hover:text-[var(--sidebar-link-hover)]'
+        ? 'border-[var(--ac)] bg-[var(--ac-soft)] text-[var(--ac)]'
+        : 'border-transparent text-[var(--mu)] hover:bg-[var(--ac-soft)] hover:text-[var(--tx)]'
     }`;
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-portal-base)] text-[var(--text-primary)]">
-      <aside className="border-b border-[var(--border)] bg-[var(--bg-sidebar)] md:fixed md:top-0 md:left-0 md:h-screen md:w-[230px] md:overflow-y-auto md:border-r md:border-b-0">
-        <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4 text-[15px] font-bold text-[var(--text-primary)]">
+    <div className="min-h-screen text-[var(--tx)]">
+      <aside className="border-b border-[var(--bd)] bg-[var(--sf)] md:fixed md:top-0 md:left-0 md:h-screen md:w-[232px] md:overflow-y-auto md:border-r md:border-b-0">
+        <div className="flex items-center gap-2 border-b border-[var(--bd)] px-5 py-4 text-[15px] font-bold tracking-[-0.02em] text-[var(--tx)]">
           <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={20} height={20} />
           <span>Volunteer Atlas</span>
         </div>
 
         {tenant && (
-          <div className="border-b border-[var(--border)] px-5 py-2.5">
-            <div className="text-[10px] font-semibold tracking-[1px] text-[var(--text-muted)] uppercase">
+          <div className="border-b border-[var(--bd)] px-5 py-2.5">
+            <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase">
               Organization
             </div>
-            <div className="truncate text-[12.5px] font-semibold text-[var(--accent)]">
+            <div className="truncate text-[12.5px] font-semibold text-[var(--ac)]">
               {tenant.name}
             </div>
           </div>
         )}
 
-        <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
-          Main
-        </div>
-        <Link href="/admin/dashboard" className={navLinkClass('/admin/dashboard')}>
-          <i className="bi bi-speedometer2" />
-          Dashboard
-        </Link>
+        <nav className="flex flex-row overflow-x-auto md:block">
+          <div className="hidden px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase md:block">
+            Main
+          </div>
+          <Link href="/admin/dashboard" className={navLinkClass('/admin/dashboard')}>
+            <i className="bi bi-speedometer2" />
+            Dashboard
+          </Link>
 
-        <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
-          Events
-        </div>
-        <Link href="/admin/events" className={navLinkClass('/admin/events')}>
-          <i className="bi bi-calendar-event" />
-          Manage Events
-        </Link>
+          <div className="hidden px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase md:block">
+            Events
+          </div>
+          <Link href="/admin/events" className={navLinkClass('/admin/events')}>
+            <i className="bi bi-calendar-event" />
+            Manage Events
+          </Link>
 
-        <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
-          Volunteers
-        </div>
-        <Link href="/admin/volunteers" className={navLinkClass('/admin/volunteers')}>
-          <i className="bi bi-person-lines-fill" />
-          All Volunteers
-        </Link>
-        <Link href="/admin/applications" className={navLinkClass('/admin/applications')}>
-          <i className="bi bi-clipboard-check" />
-          Applications
-        </Link>
-        <Link href="/admin/roles" className={navLinkClass('/admin/roles')}>
-          <i className="bi bi-tags" />
-          Role Assignment
-        </Link>
-        <Link href="/admin/attendance" className={navLinkClass('/admin/attendance')}>
-          <i className="bi bi-check2-square" />
-          Attendance
-        </Link>
-        <Link href="/admin/certificates" className={navLinkClass('/admin/certificates')}>
-          <i className="bi bi-award" />
-          Certificates
-        </Link>
+          <div className="hidden px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase md:block">
+            Volunteers
+          </div>
+          <Link href="/admin/volunteers" className={navLinkClass('/admin/volunteers')}>
+            <i className="bi bi-person-lines-fill" />
+            All Volunteers
+          </Link>
+          <Link href="/admin/applications" className={navLinkClass('/admin/applications')}>
+            <i className="bi bi-clipboard-check" />
+            Applications
+          </Link>
+          <Link href="/admin/roles" className={navLinkClass('/admin/roles')}>
+            <i className="bi bi-tags" />
+            Role Assignment
+          </Link>
+          <Link href="/admin/attendance" className={navLinkClass('/admin/attendance')}>
+            <i className="bi bi-check2-square" />
+            Attendance
+          </Link>
+          <Link href="/admin/certificates" className={navLinkClass('/admin/certificates')}>
+            <i className="bi bi-award" />
+            Certificates
+          </Link>
 
-        <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
-          Security
-        </div>
-        <Link href="/admin/audit-logs" className={navLinkClass('/admin/audit-logs')}>
-          <i className="bi bi-journal-text" />
-          Audit Logs
-        </Link>
+          <div className="hidden px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase md:block">
+            Security
+          </div>
+          <Link href="/admin/audit-logs" className={navLinkClass('/admin/audit-logs')}>
+            <i className="bi bi-journal-text" />
+            Audit Logs
+          </Link>
 
-        {user.role === 'SUPER_ADMIN' && (
-          <>
-            <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
-              Platform
-            </div>
-            <Link href="/admin/super/tenants" className={navLinkClass('/admin/super/tenants')}>
-              <i className="bi bi-buildings" />
-              Organizations
-            </Link>
-          </>
-        )}
+          {user.role === 'SUPER_ADMIN' && (
+            <>
+              <div className="hidden px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase md:block">
+                Platform
+              </div>
+              <Link href="/admin/super/tenants" className={navLinkClass('/admin/super/tenants')}>
+                <i className="bi bi-buildings" />
+                Organizations
+              </Link>
+            </>
+          )}
+        </nav>
 
-        <div className="mt-5 border-t border-[var(--border)] px-5 py-4">
+        <div className="border-t border-[var(--bd)] px-5 py-3.5 md:mt-5">
           <button
             type="button"
             onClick={async () => {
@@ -127,7 +134,7 @@ export function AdminShell({ title, children }: { title: string; children: React
               await logout();
               router.replace('/');
             }}
-            className="w-full cursor-pointer rounded-[6px] border border-[#ef4444]/40 bg-transparent px-3 py-1.5 text-[13px] font-medium text-[#ef4444] transition-colors hover:bg-[#ef4444]/10"
+            className="w-full cursor-pointer rounded-[8px] border border-[var(--err-border)] bg-transparent px-3 py-1.5 text-[13px] font-medium text-[var(--err)] transition-colors hover:bg-[var(--err-soft)]"
           >
             <i className="bi bi-box-arrow-left mr-1.5" />
             Logout
@@ -135,36 +142,21 @@ export function AdminShell({ title, children }: { title: string; children: React
         </div>
       </aside>
 
-      <div className="md:ml-[230px]">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg-topbar)] px-6 py-3">
-          <span className="text-[14px] font-semibold text-[var(--text-primary)]">{title}</span>
+      <div className="min-w-0 md:ml-[232px]">
+        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-6 py-3 backdrop-blur">
+          <span className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--tx)]">
+            {title}
+          </span>
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
-            <span className="text-[12px] text-[var(--text-muted)]">
-              <i className="bi bi-shield-check mr-1 text-[var(--accent)]" />
+            <span className="text-[12px] text-[var(--mu)]">
+              <i className="bi bi-shield-check mr-1 text-[var(--ac)]" />
               {user.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Organization Admin'}
             </span>
           </div>
         </header>
 
-        <main className="p-5 md:p-7">
-          {liveNotice && (
-            <div className="mb-4 flex items-center justify-between rounded-[8px] border border-[#6366f1]/25 bg-[#6366f1]/10 px-4 py-2.5 text-[13px] text-[var(--accent)]">
-              <span>
-                <i className="bi bi-broadcast mr-2" />
-                {liveNotice}
-              </span>
-              <button
-                type="button"
-                onClick={clearNotice}
-                className="cursor-pointer text-xs opacity-70 hover:opacity-100"
-              >
-                ✕
-              </button>
-            </div>
-          )}
-          {children}
-        </main>
+        <main className="min-w-0 p-5 md:p-7">{children}</main>
       </div>
     </div>
   );
