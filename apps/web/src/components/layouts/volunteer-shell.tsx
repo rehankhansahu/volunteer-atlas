@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DeveloperCredit } from '../developer-credit';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 
@@ -86,11 +87,11 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
       </header>
 
       <div className="flex min-h-[calc(100vh-53px)] flex-col md:flex-row">
-        <aside className="w-full shrink-0 border-b border-[var(--bd)] bg-[var(--sf)]/95 pt-3 md:sticky md:top-[53px] md:h-[calc(100vh-53px)] md:w-[220px] md:border-r md:border-b-0">
+        <aside className="flex w-full shrink-0 flex-col border-b border-[var(--bd)] bg-[var(--sf)]/95 pt-3 md:sticky md:top-[53px] md:h-[calc(100vh-53px)] md:w-[220px] md:border-r md:border-b-0">
           <div className="px-5 pt-2 pb-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase">
             Menu
           </div>
-          <nav className="flex flex-row overflow-x-auto md:flex-col">
+          <nav className="flex flex-row overflow-x-auto md:flex-1 md:flex-col md:overflow-y-auto">
             {NAV_ITEMS.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -109,6 +110,9 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
+          <div className="border-t border-[var(--bd)] px-5 py-2.5 md:mt-auto md:py-3.5">
+            <DeveloperCredit />
+          </div>
         </aside>
 
         <main className="min-w-0 flex-1 p-5 md:p-7">{children}</main>

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DeveloperCredit } from '../developer-credit';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 
@@ -47,7 +48,7 @@ export function AdminShell({ title, children }: { title: string; children: React
 
   return (
     <div className="min-h-screen text-[var(--tx)]">
-      <aside className="border-b border-[var(--bd)] bg-[var(--sf)] md:fixed md:top-0 md:left-0 md:h-screen md:w-[232px] md:overflow-y-auto md:border-r md:border-b-0">
+      <aside className="flex flex-col border-b border-[var(--bd)] bg-[var(--sf)] md:fixed md:top-0 md:left-0 md:h-screen md:w-[232px] md:border-r md:border-b-0">
         <div className="flex items-center gap-2 border-b border-[var(--bd)] px-5 py-4 text-[15px] font-bold tracking-[-0.02em] text-[var(--tx)]">
           <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={20} height={20} />
           <span>Volunteer Atlas</span>
@@ -64,7 +65,7 @@ export function AdminShell({ title, children }: { title: string; children: React
           </div>
         )}
 
-        <nav className="flex flex-row overflow-x-auto md:block">
+        <nav className="flex flex-row overflow-x-auto md:block md:flex-1 md:overflow-y-auto">
           <div className="hidden px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase md:block">
             Main
           </div>
@@ -126,7 +127,7 @@ export function AdminShell({ title, children }: { title: string; children: React
           )}
         </nav>
 
-        <div className="border-t border-[var(--bd)] px-5 py-3.5 md:mt-5">
+        <div className="border-t border-[var(--bd)] px-5 py-3 md:mt-auto">
           <button
             type="button"
             onClick={async () => {
@@ -139,6 +140,7 @@ export function AdminShell({ title, children }: { title: string; children: React
             <i className="bi bi-box-arrow-left mr-1.5" />
             Logout
           </button>
+          <DeveloperCredit className="mt-2.5 text-center md:text-left" />
         </div>
       </aside>
 

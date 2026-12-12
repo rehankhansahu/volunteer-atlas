@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
+import { DeveloperCredit } from '../developer-credit';
 import { ThemeToggle } from '../theme-toggle';
 
 export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }) {
@@ -64,10 +65,17 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-[var(--bd)] bg-[var(--sf)]/70 py-7">
       <div className="mx-auto flex max-w-[1040px] flex-wrap items-center justify-between gap-4 px-5 text-[13px] text-[var(--mu)]">
-        <div className="flex items-center gap-2 font-medium text-[var(--tx)]">
-          <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={18} height={18} />
-          <span>Volunteer Atlas</span>
-          <span className="text-[var(--mu)]">&mdash; Multi-Tenant Volunteer Management</span>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2 font-medium text-[var(--tx)]">
+            <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={18} height={18} />
+            <span>Volunteer Atlas</span>
+            <span className="text-[var(--mu)]">&mdash; Multi-Tenant Volunteer Management</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-[12px] text-[var(--mu)]">
+            <span>&copy; {new Date().getFullYear()} Volunteer Atlas</span>
+            <span aria-hidden="true">&middot;</span>
+            <DeveloperCredit />
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-4">
           <Link href="/verify" className="text-[var(--mu)] no-underline hover:text-[var(--ac)]">
