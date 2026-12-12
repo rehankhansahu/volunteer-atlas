@@ -6,9 +6,11 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { PublicNav } from '@/components/layouts/public-nav';
+import { AlertBanner, SpotlightCard } from '@/components/clean-pro';
+import { PublicFooter, PublicNav } from '@/components/layouts/public-nav';
 import { useAuth } from '@/components/providers';
 import { TenantSelector } from '@/components/tenant-selector';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { AuthUser, TenantItem } from '@/lib/types';
@@ -69,62 +71,60 @@ export default function VolunteerRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
+    <div className="flex min-h-screen flex-col text-[var(--tx)]">
       <PublicNav />
-      <div className="flex min-h-[calc(100vh-56px)] items-center justify-center px-4 py-10">
-        <div className="w-full max-w-[520px] rounded-[14px] border border-[var(--border)] bg-[var(--bg-card)] px-9 py-10 shadow-sm">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] bg-[var(--accent-light)] text-[20px] text-[var(--accent)]">
+      <div className="flex flex-1 items-center justify-center px-4 py-10">
+        <SpotlightCard className="w-full max-w-[520px] px-8 py-9">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--ac-border)] bg-[var(--ac-soft)] text-[20px] text-[var(--ac)]">
             <i className="bi bi-person-plus" />
           </div>
-          <h1 className="mb-1 text-[22px] font-bold text-[var(--text-primary)]">
-            Create your account
-          </h1>
-          <p className="mb-7 text-[14px] text-[var(--text-sub)]">
+          <h1 className="mb-1 text-[24px] font-bold text-[var(--tx)]">Create your account</h1>
+          <p className="mb-6 text-[14px] text-[var(--mu)]">
             Join Volunteer Atlas — a smart multi-tenant volunteer community.
           </p>
 
           {serverError && (
-            <div className="mb-5 rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3 text-[13.5px] text-[#ef4444]">
+            <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-5">
               {serverError}
-            </div>
+            </AlertBanner>
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <TenantSelector value={tenantSlug} onChange={setTenantSlug} />
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
-                Full Name <span className="text-[#ef4444]">*</span>
+              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                Full Name <span className="text-[var(--err)]">*</span>
               </label>
               <Input type="text" placeholder="John Doe" {...register('name')} />
               {errors.name && (
-                <p className="mt-1 text-[12px] text-[#ef4444]">{errors.name.message}</p>
+                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.name.message}</p>
               )}
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
-                Email Address <span className="text-[#ef4444]">*</span>
+              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                Email Address <span className="text-[var(--err)]">*</span>
               </label>
               <Input type="email" placeholder="john@example.com" {...register('email')} />
               {errors.email && (
-                <p className="mt-1 text-[12px] text-[#ef4444]">{errors.email.message}</p>
+                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.email.message}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
-                  Phone Number <span className="text-[#ef4444]">*</span>
+                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                  Phone Number <span className="text-[var(--err)]">*</span>
                 </label>
                 <Input type="text" placeholder="+92 300 0000000" {...register('phone')} />
                 {errors.phone && (
-                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.phone.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.phone.message}</p>
                 )}
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
-                  Department <span className="text-[#ef4444]">*</span>
+                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                  Department <span className="text-[var(--err)]">*</span>
                 </label>
                 <Input
                   type="text"
@@ -132,24 +132,24 @@ export default function VolunteerRegisterPage() {
                   {...register('department')}
                 />
                 {errors.department && (
-                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.department.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.department.message}</p>
                 )}
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
-                  Password <span className="text-[#ef4444]">*</span>
+                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                  Password <span className="text-[var(--err)]">*</span>
                 </label>
                 <Input type="password" placeholder="Min. 6 characters" {...register('password')} />
                 {errors.password && (
-                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.password.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.password.message}</p>
                 )}
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-sub)]">
-                  Confirm Password <span className="text-[#ef4444]">*</span>
+                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                  Confirm Password <span className="text-[var(--err)]">*</span>
                 </label>
                 <Input
                   type="password"
@@ -157,34 +157,31 @@ export default function VolunteerRegisterPage() {
                   {...register('passwordConfirmation')}
                 />
                 {errors.passwordConfirmation && (
-                  <p className="mt-1 text-[12px] text-[#ef4444]">
+                  <p className="mt-1 text-[12px] text-[var(--err)]">
                     {errors.passwordConfirmation.message}
                   </p>
                 )}
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full cursor-pointer rounded-[8px] border-0 bg-[var(--accent)] py-2.5 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--accent-hover)] disabled:opacity-60"
-            >
+            <Button type="submit" disabled={isSubmitting} className="w-full py-2.5 text-[15px]">
               {isSubmitting ? 'Creating Account...' : 'Create Account'}
-            </button>
+            </Button>
           </form>
 
-          <hr className="my-5 border-[var(--border)]" />
-          <div className="text-center text-[13.5px] text-[var(--text-muted)]">
+          <hr className="my-5 border-[var(--bd)]" />
+          <div className="text-center text-[13.5px] text-[var(--mu)]">
             Already have an account?{' '}
             <Link
               href="/volunteer/login"
-              className="font-medium text-[var(--accent)] no-underline hover:underline"
+              className="font-medium text-[var(--ac)] no-underline hover:underline"
             >
               Sign in
             </Link>
           </div>
-        </div>
+        </SpotlightCard>
       </div>
+      <PublicFooter />
     </div>
   );
 }

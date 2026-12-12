@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PublicNav } from '@/components/layouts/public-nav';
+import { PublicFooter, PublicNav } from '@/components/layouts/public-nav';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardBody } from '@/components/ui/card';
 import { VerifyLookupForm } from '@/components/verify-lookup-form';
 import type { CertificateVerificationResult } from '@/lib/types';
@@ -48,67 +49,67 @@ export default async function VerifyCertificateCodePage({
   const record = await fetchVerification(decodedCode);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-base)] text-[var(--text-primary)]">
+    <div className="flex min-h-screen flex-col text-[var(--tx)]">
       <PublicNav />
-      <main className="mx-auto max-w-[760px] px-4 py-10">
+      <main className="mx-auto w-full max-w-[760px] flex-1 px-5 py-10">
         {record ? (
-          <Card className="mb-6 border-[#10b981]/35">
+          <Card className="mb-6 border-[var(--ok-border)]">
             <CardBody className="p-7 md:p-8">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bd)] pb-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#10b981]/15 text-[24px] text-[#10b981]">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-[12px] border border-[var(--ok-border)] bg-[var(--ok-soft)] text-[22px] text-[var(--ok)]">
                     <i className="bi bi-patch-check-fill" />
                   </div>
                   <div>
-                    <span className="inline-block rounded-full bg-[#10b981]/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-[#10b981] uppercase">
+                    <Badge variant="success" className="uppercase">
                       Verified Certificate
-                    </span>
-                    <h1 className="mt-1 mb-0 text-[22px] font-bold text-[var(--text-primary)]">
+                    </Badge>
+                    <h1 className="mt-1 mb-0 text-[22px] font-bold text-[var(--tx)]">
                       {record.volunteerName}
                     </h1>
                   </div>
                 </div>
-                <span className="rounded-[7px] border border-[var(--border)] bg-[var(--bg-portal-base)] px-3 py-1.5 font-mono text-[13px] font-semibold text-[var(--accent)]">
+                <span className="rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[13px] font-semibold text-[var(--ac)]">
                   {record.certificateCode}
                 </span>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg-portal-base)] p-3.5">
-                  <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <div className="rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-3.5">
+                  <div className="text-[11px] font-semibold tracking-wider text-[var(--mu)] uppercase">
                     Issuing Organization
                   </div>
-                  <div className="mt-1 text-[14.5px] font-semibold text-[var(--text-primary)]">
+                  <div className="mt-1 text-[14.5px] font-semibold text-[var(--tx)]">
                     {record.organizationName}
                   </div>
                 </div>
-                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg-portal-base)] p-3.5">
-                  <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <div className="rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-3.5">
+                  <div className="text-[11px] font-semibold tracking-wider text-[var(--mu)] uppercase">
                     Volunteer Department
                   </div>
-                  <div className="mt-1 text-[14.5px] font-semibold text-[var(--text-primary)]">
+                  <div className="mt-1 text-[14.5px] font-semibold text-[var(--tx)]">
                     {record.volunteerDepartment || 'General'}
                   </div>
                 </div>
-                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg-portal-base)] p-3.5 sm:col-span-2">
-                  <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <div className="rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-3.5 sm:col-span-2">
+                  <div className="text-[11px] font-semibold tracking-wider text-[var(--mu)] uppercase">
                     Event Name
                   </div>
-                  <div className="mt-1 text-[15px] font-semibold text-[var(--text-primary)]">
+                  <div className="mt-1 text-[15px] font-semibold text-[var(--tx)]">
                     {record.eventName}
                   </div>
                 </div>
-                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg-portal-base)] p-3.5">
-                  <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <div className="rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-3.5">
+                  <div className="text-[11px] font-semibold tracking-wider text-[var(--mu)] uppercase">
                     Venue
                   </div>
-                  <div className="mt-1 text-[14px] text-[var(--text-sub)]">{record.venue}</div>
+                  <div className="mt-1 text-[14px] text-[var(--tx)]">{record.venue}</div>
                 </div>
-                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg-portal-base)] p-3.5">
-                  <div className="text-[11px] font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+                <div className="rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-3.5">
+                  <div className="text-[11px] font-semibold tracking-wider text-[var(--mu)] uppercase">
                     Event &amp; Issue Dates
                   </div>
-                  <div className="mt-1 text-[14px] text-[var(--text-sub)]">
+                  <div className="mt-1 text-[14px] text-[var(--mu)]">
                     Event: {formatDate(record.eventDate)} &bull; Issued:{' '}
                     {formatDate(record.issueDate)}
                   </div>
@@ -117,21 +118,21 @@ export default async function VerifyCertificateCodePage({
             </CardBody>
           </Card>
         ) : (
-          <Card className="mb-6 border-[#ef4444]/35">
+          <Card className="mb-6 border-[var(--err-border)]">
             <CardBody className="p-7 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[12px] bg-[#ef4444]/15 text-[24px] text-[#ef4444]">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[var(--err-border)] bg-[var(--err-soft)] text-[22px] text-[var(--err)]">
                 <i className="bi bi-x-octagon-fill" />
               </div>
-              <h1 className="mb-1.5 text-[22px] font-bold text-[var(--text-primary)]">
+              <h1 className="mb-1.5 text-[22px] font-bold text-[var(--tx)]">
                 Certificate Not Found
               </h1>
-              <p className="mb-4 text-[14px] text-[var(--text-sub)]">
+              <p className="mb-4 text-[14px] text-[var(--mu)]">
                 No active Volunteer Atlas certificate matched code{' '}
-                <code className="font-mono text-[#ef4444]">{decodedCode}</code>.
+                <code className="font-mono text-[var(--err)]">{decodedCode}</code>.
               </p>
               <Link
                 href="/"
-                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-3.5 py-2 text-[13px] font-medium text-[var(--text-sub)] no-underline hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3.5 py-2 text-[13px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
               >
                 <i className="bi bi-house" />
                 Back to Home
@@ -142,13 +143,14 @@ export default async function VerifyCertificateCodePage({
 
         <Card>
           <CardBody>
-            <h2 className="mb-2 text-[15px] font-semibold text-[var(--text-primary)]">
+            <h2 className="mb-2 text-[15px] font-semibold text-[var(--tx)]">
               Verify Another Certificate
             </h2>
             <VerifyLookupForm initialCode={decodedCode} />
           </CardBody>
         </Card>
       </main>
+      <PublicFooter />
     </div>
   );
 }
