@@ -1,5 +1,6 @@
 import { invalidateTenantEventsCache } from '../../cache/cache-keys.js';
 import type { ApplicationStatus } from '../../domain/constants.js';
+import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer.js';
 import { emitApplicationUpdated } from '../../sockets/socket.emitter.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -63,6 +64,27 @@ export class ApplicationsService {
       status: created.status,
       updatedAt: new Date(created.updated_at).toISOString(),
     });
+    const detailedCreated = await this.repo.findByIdInTenant(created.id, input.tenantId);
+    if (detailedCreated?.volunteer_email && detailedCreated.volunteer_name) {
+      void publishEmailEvent({
+        type: 'APPLICATION_SUBMITTED',
+        tenantId: input.tenantId,
+        tenantName: 'Volunteer Atlas',
+        recipientEmail: detailedCreated.volunteer_email,
+        recipientName: detailedCreated.volunteer_name,
+        eventName: detailedCreated.event_name,
+        timestamp: new Date().toISOString(),
+      });
+    }
+    void publishAuditEvent({
+      tenantId: input.tenantId,
+      actorUserId: input.volunteerId,
+      action: 'APPLICATION_SUBMITTED',
+      entityType: 'event_application',
+      entityId: created.id,
+      metadata: { eventId: input.eventId },
+      timestamp: new Date().toISOString(),
+    });
     return created;
   }
 
@@ -84,6 +106,27 @@ export class ApplicationsService {
       volunteerId: updated.volunteer_id,
       status: updated.status,
       updatedAt: new Date(updated.updated_at).toISOString(),
+    });
+    const detailed = await this.repo.findByIdInTenant(updated.id, input.tenantId);
+    if (detailed?.volunteer_email && detailed.volunteer_name) {
+      void publishEmailEvent({
+        type: input.status === 'approved' ? 'APPLICATION_APPROVED' : 'APPLICATION_REJECTED',
+        tenantId: input.tenantId,
+        tenantName: 'Volunteer Atlas',
+        recipientEmail: detailed.volunteer_email,
+        recipientName: detailed.volunteer_name,
+        eventName: detailed.event_name,
+        timestamp: new Date().toISOString(),
+      });
+    }
+    void publishAuditEvent({
+      tenantId: input.tenantId,
+      actorUserId: input.reviewedBy,
+      action: input.status === 'approved' ? 'APPLICATION_APPROVED' : 'APPLICATION_REJECTED',
+      entityType: 'event_application',
+      entityId: updated.id,
+      metadata: { eventId: updated.event_id, volunteerId: updated.volunteer_id },
+      timestamp: new Date().toISOString(),
     });
     return updated;
   }

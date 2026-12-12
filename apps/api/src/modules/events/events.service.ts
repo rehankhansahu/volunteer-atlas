@@ -7,6 +7,7 @@ import {
   invalidateTenantEventsCache,
 } from '../../cache/cache-keys.js';
 import { loadEnv } from '../../config/env.js';
+import { publishAuditEvent } from '../../kafka/kafka.producer.js';
 import { AppError, badRequest, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import { EventsRepository, type EventRow, type EventVolunteerRow } from './events.repository.js';
@@ -78,6 +79,15 @@ export class EventsService {
     }
     const created = await this.repo.create(input);
     await invalidateTenantEventsCache(input.tenantId, created.id);
+    void publishAuditEvent({
+      tenantId: input.tenantId,
+      actorUserId: input.createdBy,
+      action: 'EVENT_CREATED',
+      entityType: 'event',
+      entityId: created.id,
+      metadata: { eventName: created.event_name },
+      timestamp: new Date().toISOString(),
+    });
     return created;
   }
 

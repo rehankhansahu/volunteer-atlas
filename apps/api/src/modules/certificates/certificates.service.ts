@@ -1,4 +1,5 @@
 import { invalidateTenantDashboardCache } from '../../cache/cache-keys.js';
+import { publishAuditEvent, publishCertificateJob } from '../../kafka/kafka.producer.js';
 import { generateCertificatePdfBuffer } from '../../utils/certificate-pdf.js';
 import { notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -33,6 +34,28 @@ export class CertificatesService {
     }
     const certificates = await this.repo.generateForPresentVolunteers(input);
     await invalidateTenantDashboardCache(input.tenantId);
+
+    const nowIso = new Date().toISOString();
+    for (const cert of certificates) {
+      void publishCertificateJob({
+        tenantId: cert.tenant_id,
+        certificateId: cert.id,
+        volunteerId: cert.volunteer_id,
+        eventId: cert.event_id,
+        certificateCode: cert.certificate_code,
+        timestamp: nowIso,
+      });
+    }
+    void publishAuditEvent({
+      tenantId: input.tenantId,
+      actorUserId: null,
+      action: 'CERTIFICATES_GENERATED',
+      entityType: 'event',
+      entityId: input.eventId,
+      metadata: { count: certificates.length },
+      timestamp: nowIso,
+    });
+
     return { count: certificates.length, certificates };
   }
 

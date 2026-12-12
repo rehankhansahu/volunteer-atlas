@@ -30,6 +30,15 @@ export interface RoleAssignedEvent {
   updatedAt: string;
 }
 
+export interface CertificateReadyEvent {
+  tenantId: string;
+  certificateId: string;
+  eventId: string;
+  volunteerId: string;
+  certificateCode: string;
+  updatedAt: string;
+}
+
 export function emitApplicationUpdated(payload: ApplicationUpdatedEvent): void {
   const io = getSocketServer();
   if (!io) return;
@@ -60,4 +69,14 @@ export function emitRoleAssigned(payload: RoleAssignedEvent): void {
     tenantUserRoom(payload.tenantId, payload.volunteerId),
     tenantEventRoom(payload.tenantId, payload.eventId),
   ]).emit('role:assigned', payload);
+}
+
+export function emitCertificateReady(payload: CertificateReadyEvent): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.to([
+    tenantAdminsRoom(payload.tenantId),
+    tenantUserRoom(payload.tenantId, payload.volunteerId),
+  ]).emit('certificate:ready', payload);
 }

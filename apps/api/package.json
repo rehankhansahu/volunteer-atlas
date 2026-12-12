@@ -12,6 +12,7 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:benchmark": "tsx src/db/benchmark-explain.ts",
+    "worker:kafka": "tsx src/kafka/worker.ts",
     "test": "echo \"Tests will be added in Phase 11\" && exit 0"
   },
   "dependencies": {
@@ -25,6 +26,8 @@
     "helmet": "^8.0.0",
     "ioredis": "^6.1.1",
     "jsonwebtoken": "^9.0.3",
+    "kafkajs": "^2.2.4",
+    "nodemailer": "^10.6.6",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "rate-limit-redis": "^6.0.2",
@@ -39,6 +42,7 @@
     "@types/express": "^5.0.0",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.10.7",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
     "@types/swagger-ui-express": "^4.1.8",

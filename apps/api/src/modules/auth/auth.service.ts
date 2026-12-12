@@ -8,6 +8,7 @@ import {
   type UserRecord,
 } from '../../domain/types.js';
 import { badRequest, conflict, forbidden, notFound, unauthorized } from '../../utils/errors.js';
+import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer.js';
 import {
   generateRawRefreshToken,
   hashToken,
@@ -105,6 +106,25 @@ export class AuthService {
       department: input.department,
       passwordHash,
       role: 'VOLUNTEER',
+    });
+
+    const nowIso = new Date().toISOString();
+    void publishEmailEvent({
+      type: 'WELCOME_VOLUNTEER',
+      tenantId: tenant.id,
+      tenantName: tenant.name,
+      recipientEmail: user.email,
+      recipientName: user.name,
+      timestamp: nowIso,
+    });
+    void publishAuditEvent({
+      tenantId: tenant.id,
+      actorUserId: user.id,
+      action: 'USER_REGISTERED',
+      entityType: 'user',
+      entityId: user.id,
+      metadata: { role: user.role },
+      timestamp: nowIso,
     });
 
     return this.issueTokens(user, tenant);
