@@ -1,7 +1,12 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { loadEnv } from './config/env.js';
+import { attachRequestId, errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createTenantsRouter } from './modules/tenants/tenants.routes.js';
+import { createUsersRouter } from './modules/users/users.routes.js';
 
 export function createApp(): Express {
   const env = loadEnv();
@@ -10,6 +15,8 @@ export function createApp(): Express {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  app.set('trust proxy', 1);
+  app.use(attachRequestId);
   app.use(helmet());
   app.use(
     cors({
@@ -17,6 +24,7 @@ export function createApp(): Express {
       credentials: true,
     })
   );
+  app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
 
   app.get('/healthz', (_req: Request, res: Response) => {
@@ -34,6 +42,13 @@ export function createApp(): Express {
       docs: '/api/docs',
     });
   });
+
+  app.use('/api/v1/tenants', createTenantsRouter());
+  app.use('/api/v1/auth', createAuthRouter());
+  app.use('/api/v1/users', createUsersRouter());
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

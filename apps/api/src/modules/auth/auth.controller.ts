@@ -1,0 +1,208 @@
+import type { Request, Response } from 'express';
+import { z } from 'zod';
+import { loadEnv } from '../../config/env.js';
+import { badRequest, unauthorized } from '../../utils/errors.js';
+import { AuthService } from './auth.service.js';
+
+const REFRESH_COOKIE_NAME = 'va_refresh_token';
+const OAUTH_NONCE_COOKIE = 'va_oauth_nonce';
+
+const registerSchema = z.object({
+  tenantSlug: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(2).max(150),
+  email: z.string().trim().email().max(255),
+  phone: z.string().trim().min(5).max(30),
+  department: z.string().trim().min(2).max(150),
+  password: z.string().min(6).max(128),
+});
+
+const loginSchema = z.object({
+  tenantSlug: z.string().trim().min(1).optional(),
+  identifier: z.string().trim().min(1).optional(),
+  email: z.string().trim().email().optional(),
+  username: z.string().trim().min(1).optional(),
+  password: z.string().min(1),
+});
+
+const oauthExchangeSchema = z.object({
+  code: z.string().trim().min(10),
+});
+
+function setRefreshCookie(res: Response, rawRefreshToken: string): void {
+  const env = loadEnv();
+  res.cookie(REFRESH_COOKIE_NAME, rawRefreshToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/api/v1/auth',
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  });
+}
+
+function clearRefreshCookie(res: Response): void {
+  const env = loadEnv();
+  res.clearCookie(REFRESH_COOKIE_NAME, {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/api/v1/auth',
+  });
+}
+
+function resolveTenantInput(req: Request, bodyTenantSlug?: string): string {
+  const fromHeader = req.header('x-tenant-id')?.trim();
+  const fromBody = bodyTenantSlug?.trim();
+  if (fromHeader && fromBody && fromHeader !== fromBody) {
+    throw badRequest('Conflicting tenant identifier in header and request body');
+  }
+  const chosen = fromHeader || fromBody;
+  if (!chosen) {
+    throw badRequest('Organization tenantSlug or x-tenant-id header is required');
+  }
+  return chosen;
+}
+
+export class AuthController {
+  constructor(private readonly service = new AuthService()) {}
+
+  register = async (req: Request, res: Response): Promise<void> => {
+    const body = registerSchema.parse(req.body);
+    const tenantIdentifier = resolveTenantInput(req, body.tenantSlug);
+    const result = await this.service.registerVolunteer({
+      tenantIdentifier,
+      name: body.name,
+      email: body.email,
+      phone: body.phone,
+      department: body.department,
+      password: body.password,
+    });
+
+    setRefreshCookie(res, result.rawRefreshToken);
+    res.status(201).json({
+      data: {
+        accessToken: result.accessToken,
+        user: result.user,
+        tenant: result.tenant,
+      },
+    });
+  };
+
+  login = async (req: Request, res: Response): Promise<void> => {
+    const body = loginSchema.parse(req.body);
+    const identifier = body.identifier ?? body.email ?? body.username;
+    if (!identifier) {
+      throw badRequest('Email or username is required');
+    }
+
+    const tenantIdentifier = resolveTenantInput(req, body.tenantSlug);
+    const result = await this.service.login({
+      tenantIdentifier,
+      identifier,
+      password: body.password,
+    });
+
+    setRefreshCookie(res, result.rawRefreshToken);
+    res.status(200).json({
+      data: {
+        accessToken: result.accessToken,
+        user: result.user,
+        tenant: result.tenant,
+      },
+    });
+  };
+
+  refresh = async (req: Request, res: Response): Promise<void> => {
+    const rawCookie = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
+    try {
+      const result = await this.service.refresh(rawCookie);
+      setRefreshCookie(res, result.rawRefreshToken);
+      res.status(200).json({
+        data: {
+          accessToken: result.accessToken,
+          user: result.user,
+          tenant: result.tenant,
+        },
+      });
+    } catch (err) {
+      clearRefreshCookie(res);
+      throw err;
+    }
+  };
+
+  logout = async (req: Request, res: Response): Promise<void> => {
+    const rawCookie = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
+    await this.service.logout(rawCookie);
+    clearRefreshCookie(res);
+    res.status(200).json({
+      data: { message: 'Logged out successfully' },
+    });
+  };
+
+  me = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user || !req.tenant) {
+      throw unauthorized();
+    }
+    const profile = await this.service.getCurrentUser(req.user.sub, req.tenant.id);
+    res.status(200).json({ data: profile });
+  };
+
+  googleRedirect = async (req: Request, res: Response): Promise<void> => {
+    const env = loadEnv();
+    const tenantQuery = typeof req.query.tenant === 'string' ? req.query.tenant : undefined;
+    const tenantIdentifier = resolveTenantInput(req, tenantQuery);
+    const { url, nonce } = await this.service.createGoogleAuthUrl(tenantIdentifier);
+
+    res.cookie(OAUTH_NONCE_COOKIE, nonce, {
+      httpOnly: true,
+      secure: env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth/oauth/google',
+      maxAge: 10 * 60 * 1000,
+    });
+    res.redirect(302, url);
+  };
+
+  googleCallback = async (req: Request, res: Response): Promise<void> => {
+    const env = loadEnv();
+    const code = typeof req.query.code === 'string' ? req.query.code : '';
+    const state = typeof req.query.state === 'string' ? req.query.state : '';
+    const expectedNonce = req.cookies?.[OAUTH_NONCE_COOKIE] as string | undefined;
+
+    res.clearCookie(OAUTH_NONCE_COOKIE, {
+      httpOnly: true,
+      secure: env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/api/v1/auth/oauth/google',
+    });
+
+    if (!code || !state) {
+      res.redirect(302, `${env.FRONTEND_URL}/auth/callback?error=oauth_cancelled`);
+      return;
+    }
+
+    const result = await this.service.handleGoogleCallback({
+      code,
+      state,
+      expectedNonce,
+    });
+    setRefreshCookie(res, result.rawRefreshToken);
+
+    res.redirect(
+      302,
+      `${env.FRONTEND_URL}/auth/callback?code=${encodeURIComponent(result.exchangeCode)}`
+    );
+  };
+
+  oauthExchange = async (req: Request, res: Response): Promise<void> => {
+    const body = oauthExchangeSchema.parse(req.body);
+    const result = await this.service.exchangeOAuthCode(body.code);
+    setRefreshCookie(res, result.rawRefreshToken);
+    res.status(200).json({
+      data: {
+        accessToken: result.accessToken,
+        user: result.user,
+        tenant: result.tenant,
+      },
+    });
+  };
+}
