@@ -2,46 +2,261 @@
 
 **A Smart Multi-Tenant Volunteer Management Platform**
 
-> Built for **CSC337: Advanced Web Technologies** — migrating a single-tenant Laravel 12 application into a production-grade, multi-tenant SaaS architecture.
+> Built for **CSC337: Advanced Web Technologies** (Fall 2026) — migrating a single-tenant Laravel 12 application into a production-grade, multi-tenant SaaS platform with Next.js, Express, PostgreSQL, Redis, Socket.IO, Apache Kafka, JSON-RPC 2.0, and full observability.
 
-## Architecture Overview
+---
 
-- **Frontend (`apps/web`):** Next.js (App Router), React Server Components, SSR/ISR, Suspense, TanStack Query, React Hook Form + Zod, Tailwind CSS + shadcn/ui (preserving the original visual design system and light/dark CSS tokens).
-- **Backend (`apps/api`):** Node.js + Express (TypeScript) in a strict layered architecture (`routes/controllers -> services -> domain -> repositories`).
-- **Database:** PostgreSQL with `tenant_id` multi-tenant isolation, composite indexes, and connection pooling.
-- **Caching & Rate Limiting:** Redis Cache-Aside with explicit TTLs, invalidation hooks, Redis-backed rate limiting, and HTTP `Cache-Control` / `ETag`.
-- **Real-Time & Async:** Socket.IO with Redis Pub/Sub adapter (isolated tenant/event rooms), Apache Kafka producers & consumers (confirmation emails, PDF certificates, audit logs), and JSON-RPC 2.0 batch operations.
-- **Security & Observability:** Argon2/Bcrypt password hashing, short-lived JWT + rotating `httpOnly; Secure; SameSite=Strict` refresh tokens, Google OAuth 2.0, 3-role RBAC + BOLA/IDOR guards, Helmet, Zod validation, Pino JSON logs with `x-request-id` and PII redaction.
+## Live Deployment Links
 
-## Monorepo Layout
+| Service | URL |
+| :--- | :--- |
+| **Frontend (Next.js App Router on Vercel)** | https://volunteer-atlas-web.vercel.app |
+| **Backend API (Express + Socket.IO on Render)** | https://volunteer-atlas-api.onrender.com |
+| **Interactive Swagger / OpenAPI Docs** | https://volunteer-atlas-api.onrender.com/api/docs/ |
+| **Health & Readiness Probe (`/healthz`)** | https://volunteer-atlas-api.onrender.com/healthz |
+| **GitHub Repository** | https://github.com/rehankhansahu/volunteer-atlas |
+
+---
+
+## Domain Justification (Multi-Tenant SaaS)
+
+**Volunteer Atlas** models each **Organization** (NGO, campus welfare society, civic institute) as an isolated **Tenant** (`tenant_id`), with distinct admins, volunteers, events, applications, role assignments, attendance records, and PDF certificates:
+
+- **Multi-Tenant Isolation:** Shared PostgreSQL database with `tenant_id` foreign-key discriminators on tenant-scoped tables, tenant resolution via JWT `tenantId` claim + `x-tenant-id` header verification, and `403 CROSS_TENANT_ACCESS_DENIED` blocking cross-tenant access.
+- **Real-Time Flows:** Socket.IO rooms (`tenant:{tenantId}:events`, `tenant:{tenantId}:event:{eventId}`, `tenant:{tenantId}:user:{userId}`) backed by the `@socket.io/redis-adapter` broadcast live application approvals/rejections and attendance updates.
+- **Async Pipelines:** Apache Kafka topics (`volunteer.emails`, `volunteer.certificates`, `volunteer.audit`) partitioned by `tenantId` process confirmation emails (Brevo SMTP), A4 landscape PDF certificates (PDFKit), and persistent audit logs (`audit_logs`).
+- **Caching & Concurrency:** Upstash Redis Cache-Aside (`X-Cache: HIT|MISS`, `X-Cache-Latency-Ms`) with write invalidation hooks, Redis-backed rate limiting, and HTTP `Cache-Control` + `ETag` (`304 Not Modified`).
+
+---
+
+## System Architecture
+
+See [docs/architecture.md](docs/architecture.md) and [docs/api-notes.md](docs/api-notes.md) for full protocol and caching details.
+
+```mermaid
+flowchart TB
+  User["Browser / Client (Light & Dark Theme)"] -->|HTTPS| Web["Next.js 15 App Router (Vercel)<br/>RSC, SSR/ISR, TanStack Query, RHF+Zod"]
+  Web -->|Same-Origin Proxy /api/v1/*| API["Express API + Socket.IO + JSON-RPC 2.0 (Render)"]
+  User -->|WebSocket JWT| API
+
+  API -->|Pooled SQL / tenant_id| PG[("PostgreSQL 18 (Neon)<br/>Composite Indexes + Pooling")]
+  API -->|Cache-Aside + Rate Limit + Pub/Sub| Redis[("Redis TLS (Upstash)<br/>TTL & Invalidation Hooks")]
+  API -->|SASL_SSL / tenantId key| Kafka["Apache Kafka (Aiven)<br/>volunteer.emails | volunteer.certificates | volunteer.audit"]
+
+  API -->|AI Description Gen| Gemini["Google Gemini API (gemini-3.5-flash-lite)"]
+  API -->|OAuth 2.0 OIDC| Google["Google OAuth 2.0"]
+
+  Kafka -->|Email Consumer| SMTP["Brevo SMTP Relay (Transactional Emails)"]
+  Kafka -->|PDF Consumer| PDF["PDFKit A4 Certificate Renderer"]
+  Kafka -->|Audit Consumer| PG
+```
+
+---
+
+## Multi-Tenant Entity-Relationship Diagram
+
+See [docs/er-diagram.md](docs/er-diagram.md) and SQL migrations under `apps/api/src/db/migrations/`.
+
+```mermaid
+erDiagram
+  TENANTS ||--o{ USERS : "has members"
+  TENANTS ||--o{ EVENTS : "owns events"
+  TENANTS ||--o{ AUDIT_LOGS : "records"
+  USERS ||--o{ OAUTH_ACCOUNTS : "links"
+  USERS ||--o{ REFRESH_TOKENS : "rotates"
+  USERS ||--o{ EVENT_APPLICATIONS : "submits"
+  EVENTS ||--o{ EVENT_APPLICATIONS : "receives"
+  USERS ||--o{ ROLE_ASSIGNMENTS : "assigned"
+  EVENTS ||--o{ ROLE_ASSIGNMENTS : "defines"
+  USERS ||--o{ ATTENDANCE : "marked"
+  EVENTS ||--o{ ATTENDANCE : "tracks"
+  USERS ||--o{ CERTIFICATES : "earns"
+  EVENTS ||--o{ CERTIFICATES : "issues"
+
+  TENANTS {
+    uuid id PK
+    varchar name
+    varchar slug UK
+    varchar tagline
+    boolean is_active
+  }
+  USERS {
+    uuid id PK
+    uuid tenant_id FK
+    varchar role
+    varchar name
+    varchar username
+    varchar email
+    varchar phone
+    varchar department
+    varchar password_hash
+  }
+  EVENTS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid created_by FK
+    varchar event_name
+    date event_date
+    varchar venue
+    text description
+    int required_volunteers
+  }
+  EVENT_APPLICATIONS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid volunteer_id FK
+    uuid event_id FK
+    varchar status
+  }
+  ROLE_ASSIGNMENTS {
+    uuid id PK
+    uuid tenant_id FK
+    uuid volunteer_id FK
+    uuid event_id FK
+    varchar role_name
+  }
+  ATTENDANCE {
+    uuid id PK
+    uuid tenant_id FK
+    uuid volunteer_id FK
+    uuid event_id FK
+    varchar attendance_status
+  }
+  CERTIFICATES {
+    uuid id PK
+    uuid tenant_id FK
+    uuid volunteer_id FK
+    uuid event_id FK
+    varchar certificate_code UK
+    date issue_date
+    varchar pdf_status
+  }
+```
+
+---
+
+## PostgreSQL `EXPLAIN ANALYZE` Benchmark (Before vs. After Composite Indexing)
+
+Captured live against Neon PostgreSQL 18.7 via `npm run db:benchmark --workspace=apps/api` on 15,000 multi-tenant rows inside a rolled-back transaction ([docs/explain-analyze.md](docs/explain-analyze.md)):
+
+```sql
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, volunteer_id, event_id, status, created_at
+FROM bench_applications
+WHERE tenant_id = '11111111-1111-4111-8111-111111111111' AND status = 'pending'
+ORDER BY created_at DESC
+LIMIT 25;
+```
+
+### Before Composite Index
+
+```text
+Limit  (cost=458.16..458.23 rows=25 width=64) (actual time=0.883..0.887 rows=25.00 loops=1)
+  Buffers: local hit=212
+  ->  Sort  (cost=458.16..460.04 rows=750 width=64) (actual time=0.882..0.884 rows=25.00 loops=1)
+        Sort Key: created_at DESC
+        Sort Method: top-N heapsort  Memory: 28kB
+        Buffers: local hit=212
+        ->  Seq Scan on bench_applications  (cost=0.00..437.00 rows=750 width=64) (actual time=0.011..0.790 rows=750.00 loops=1)
+              Filter: ((tenant_id = '11111111-1111-4111-8111-111111111111'::uuid) AND ((status)::text = 'pending'::text))
+              Rows Removed by Filter: 14250
+              Buffers: local hit=212
+Planning Time: 0.143 ms
+Execution Time: 0.908 ms
+```
+
+### After Composite Index `(tenant_id, status, created_at DESC)`
+
+```text
+Limit  (cost=0.29..29.83 rows=25 width=64) (actual time=0.023..0.036 rows=25.00 loops=1)
+  Buffers: local hit=8 read=2
+  ->  Index Scan using idx_bench_applications_tenant_status_created on bench_applications  (cost=0.29..886.51 rows=750 width=64) (actual time=0.022..0.033 rows=25.00 loops=1)
+        Index Cond: ((tenant_id = '11111111-1111-4111-8111-111111111111'::uuid) AND ((status)::text = 'pending'::text))
+        Index Searches: 1
+        Buffers: local hit=8 read=2
+Planning Time: 0.182 ms
+Execution Time: 0.058 ms
+```
+
+| Metric | Before Index | After Composite Index | Improvement |
+| :--- | :--- | :--- | :--- |
+| **Scan Strategy** | `Seq Scan` + `top-N heapsort` | `Index Scan` (pre-sorted, no sort node) | Eliminated sort & full scan |
+| **Rows Discarded** | `14,250` rows | `0` rows | 100% selective index lookup |
+| **Buffer Reads** | `212` buffers | `10` buffers (`8` hit, `2` read) | ~95.3% fewer buffer reads |
+| **Execution Time** | `0.908 ms` | `0.058 ms` | **~15.6x faster** |
+
+---
+
+## Test Credentials (All 3 Roles Across 2 Seeded Tenants)
+
+Passwords are hashed with Bcrypt (`cost = 12`).
+
+### Tenant 1 — `comsats-welfare` (COMSATS Welfare Society)
+
+| Role | Email | Username | Password | Portal |
+| :--- | :--- | :--- | :--- | :--- |
+| `SUPER_ADMIN` | `superadmin@comsats-welfare.org` | `superadmin_cui` | `AtlasSuper#2026` | `/admin/login` |
+| `TENANT_ADMIN` | `admin@comsats-welfare.org` | `admin_cui` | `AtlasAdmin#2026` | `/admin/login` |
+| `VOLUNTEER` | `ayesha.khan@comsats-welfare.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
+| `VOLUNTEER` | `bilal.ahmed@comsats-welfare.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
+
+### Tenant 2 — `alkhidmat-youth` (Al-Khidmat Youth Corps)
+
+| Role | Email | Username | Password | Portal |
+| :--- | :--- | :--- | :--- | :--- |
+| `SUPER_ADMIN` | `superadmin@alkhidmat-youth.org` | `superadmin_ak` | `AtlasSuper#2026` | `/admin/login` |
+| `TENANT_ADMIN` | `admin@alkhidmat-youth.org` | `admin_ak` | `AtlasAdmin#2026` | `/admin/login` |
+| `VOLUNTEER` | `zara.malik@alkhidmat-youth.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
+| `VOLUNTEER` | `omar.farooq@alkhidmat-youth.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
+
+---
+
+## Tech Stack & Monorepo Layout
 
 ```text
 volunteer-atlas/
 ├── apps/
-│   ├── web/               # Next.js App Router frontend
-│   └── api/               # Express + Socket.IO + Kafka backend
-├── docs/                  # Architecture diagrams, ER diagram, EXPLAIN ANALYZE
-├── .github/workflows/     # CI pipelines
-├── docker-compose.yml     # Local PostgreSQL, Redis, and Kafka services
+│   ├── web/                  # Next.js 15 App Router, React 19, Tailwind CSS, shadcn/ui, TanStack Query, RHF + Zod, Playwright
+│   └── api/                  # Express, TypeScript, PostgreSQL (pg), Upstash Redis, Socket.IO, KafkaJS, JSON-RPC 2.0, Pino, Vitest
+├── docs/                     # Architecture diagram, ER diagram, EXPLAIN ANALYZE, API notes
+├── .github/workflows/ci.yml  # Automated lint, typecheck, format check, Postgres/Redis integration tests, Playwright E2E
+├── docker-compose.yml        # Local PostgreSQL, Redis, and Kafka services
 └── README.md
 ```
 
-## Quick Start (Local)
+### Module Highlights
 
-1. Copy environment templates:
-   - `cp .env.example .env`
-   - `cp apps/api/.env.example apps/api/.env`
-   - `cp apps/web/.env.example apps/web/.env.local`
-2. Start local backing services (optional if using managed cloud DB/Redis/Kafka):
+- **Auth & Security:** Bcrypt (`12` rounds), short-lived JWT access tokens (`15m`), `httpOnly; SameSite=Strict` (`Secure` in production) rotating refresh cookies (`va_refresh_token`) with token-family reuse detection (`401 REFRESH_TOKEN_REUSED`), Google OAuth 2.0, Helmet, strict CORS allowlist, Zod validation, XSS sanitization, and BOLA/IDOR guards returning `403`.
+- **REST `/api/v1` + JSON-RPC 2.0:** Resource routes for `/tenants`, `/auth`, `/users`, `/dashboard`, `/events` (with Gemini AI description generator), `/applications`, `/roles`, `/attendance`, and `/certificates` (PDFKit A4 certificates) plus batch operations via `POST /api/v1/rpc` (`approveApplication`, `bulkMarkAttendance`, `generateEventCertificates`).
+- **Observability:** Pino structured JSON logs with `x-request-id` request correlation, recursive PII redaction (`[REDACTED_PII]`), and `/healthz` readiness checks covering PostgreSQL, Redis, and Kafka.
+
+---
+
+## Local Development & Verification
+
+1. **Configure environment files** (never commit `.env` or `.env.local`):
+   ```bash
+   cp .env.example .env
+   cp apps/api/.env.example apps/api/.env
+   cp apps/web/.env.example apps/web/.env.local
+   ```
+2. **Start optional local Docker backing services** (or use managed cloud URLs in `.env`):
    ```bash
    docker compose up -d
    ```
-3. Install dependencies and verify checks:
+3. **Install dependencies, migrate, seed, and run:**
    ```bash
    npm install
+   npm run db:migrate --workspace=apps/api
+   npm run db:seed --workspace=apps/api
+   npm run dev
+   ```
+4. **Quality, Benchmark & Test Suite:**
+   ```bash
+   npm run format:check
    npm run lint
    npm run typecheck
-   npm run format:check
+   npm test
+   npm run test:e2e --workspace=apps/web
+   npm run db:benchmark --workspace=apps/api
    ```
-
-*(Architecture diagrams, `EXPLAIN ANALYZE` benchmarks, and test credentials for all 3 roles across 2 tenants will be added as the build progresses.)*
