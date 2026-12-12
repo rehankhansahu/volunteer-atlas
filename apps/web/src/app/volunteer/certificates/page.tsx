@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { EmptyState } from '@/components/clean-pro';
 import { VolunteerShell } from '@/components/layouts/volunteer-shell';
 import { useAuth } from '@/components/providers';
 import { Button } from '@/components/ui/button';
@@ -25,7 +26,7 @@ export default function VolunteerCertificatesPage() {
 
   return (
     <VolunteerShell>
-      <h5 className="mb-4 text-[19px] font-semibold text-[var(--text-primary)]">My Certificates</h5>
+      <h5 className="mb-4 text-[20px] font-bold text-[var(--tx)]">My Certificates</h5>
 
       {isLoading ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -34,31 +35,30 @@ export default function VolunteerCertificatesPage() {
           </Card>
         </div>
       ) : certs.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No certificates available yet. Certificates are issued to volunteers who were marked{' '}
-          <strong>Present</strong> at an event.
-        </div>
+        <EmptyState
+          icon="bi-award"
+          title="No certificates available yet"
+          description="Certificates are issued to volunteers who were marked Present at an event."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {certs.map((cert) => (
             <Card key={cert.id} className="h-full">
-              <CardBody className="flex items-start gap-4">
-                <div className="text-[36px] text-[#eab308]">
+              <CardBody className="flex items-start gap-4 p-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[10px] border border-[var(--warn-border)] bg-[var(--warn-soft)] text-[22px] text-[var(--warn)]">
                   <i className="bi bi-award-fill" />
                 </div>
-                <div>
-                  <h6 className="mb-1 text-[15px] font-bold text-[var(--text-primary)]">
-                    {cert.event_name}
-                  </h6>
-                  <p className="mb-1 text-[12.5px] text-[var(--text-muted)]">
+                <div className="min-w-0 flex-1">
+                  <h6 className="mb-1 text-[15px] font-bold text-[var(--tx)]">{cert.event_name}</h6>
+                  <p className="mb-1 text-[12.5px] text-[var(--mu)]">
                     <i className="bi bi-calendar mr-1.5" />
                     Event Date: {cert.event_date ? formatDate(cert.event_date) : '-'}
                   </p>
-                  <p className="mb-1 text-[12.5px] text-[var(--text-muted)]">
+                  <p className="mb-1 text-[12.5px] text-[var(--mu)]">
                     <i className="bi bi-patch-check mr-1.5" />
                     Issued: {formatDate(cert.issue_date)}
                   </p>
-                  <p className="mb-3 text-[12px] font-mono text-[var(--accent)]">
+                  <p className="mb-3 font-mono text-[12px] font-semibold text-[var(--ac)]">
                     {cert.certificate_code}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -77,7 +77,7 @@ export default function VolunteerCertificatesPage() {
                     </Button>
                     <Link
                       href={`/verify/${encodeURIComponent(cert.certificate_code)}`}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-sub)] no-underline transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                      className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
                     >
                       <i className="bi bi-patch-check" />
                       Verify

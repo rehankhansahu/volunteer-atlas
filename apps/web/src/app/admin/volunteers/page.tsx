@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
 import { Card } from '@/components/ui/card';
@@ -24,22 +25,24 @@ export default function AdminVolunteersPage() {
 
   return (
     <AdminShell title="All Volunteers">
-      <h5 className="mb-4 text-[19px] font-semibold text-[var(--text-primary)]">All Volunteers</h5>
+      <h5 className="mb-4 text-[20px] font-bold text-[var(--tx)]">All Volunteers</h5>
 
       {isLoading ? (
         <Card className="p-5">
           <Skeleton className="h-36 w-full" />
         </Card>
       ) : volunteers.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No volunteers have registered yet.
-        </div>
+        <EmptyState
+          icon="bi-people"
+          title="No volunteers registered yet"
+          description="Volunteers registered in your organization will appear here."
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Email</th>
@@ -53,20 +56,18 @@ export default function AdminVolunteersPage() {
                 {volunteers.map((vol, i) => (
                   <tr
                     key={vol.id}
-                    className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                    className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                   >
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-medium text-[var(--text-primary)]">{vol.name}</td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{vol.email}</td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{vol.phone ?? '-'}</td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{vol.department ?? '-'}</td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">
-                      {formatDate(vol.created_at)}
-                    </td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{i + 1}</td>
+                    <td className="px-4 py-3 font-medium text-[var(--tx)]">{vol.name}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{vol.email}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{vol.phone ?? '-'}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{vol.department ?? '-'}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{formatDate(vol.created_at)}</td>
                     <td className="px-4 py-3">
                       <Link
                         href={`/admin/volunteers/${vol.id}`}
-                        className="inline-flex items-center gap-1 rounded-[6px] bg-[#0891b2] px-2.5 py-1 text-[12px] font-medium text-white no-underline hover:bg-[#0e7490]"
+                        className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--info-border)] bg-[var(--info-soft)] px-2.5 py-1 text-[12px] font-medium text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
                       >
                         <i className="bi bi-eye" />
                         View

@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
 import { Card } from '@/components/ui/card';
@@ -24,7 +25,7 @@ export default function AdminRolesIndexPage() {
 
   return (
     <AdminShell title="Role Assignment">
-      <h5 className="mb-4 text-[19px] font-semibold text-[var(--text-primary)]">
+      <h5 className="mb-4 text-[20px] font-bold text-[var(--tx)]">
         Role Assignment &mdash; Select an Event
       </h5>
 
@@ -33,15 +34,17 @@ export default function AdminRolesIndexPage() {
           <Skeleton className="h-36 w-full" />
         </Card>
       ) : events.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No events available.
-        </div>
+        <EmptyState
+          icon="bi-tags"
+          title="No events available"
+          description="Create an event first before assigning volunteer roles."
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Event Name</th>
                   <th className="px-4 py-3">Event Date</th>
@@ -53,20 +56,16 @@ export default function AdminRolesIndexPage() {
                 {events.map((ev, i) => (
                   <tr
                     key={ev.id}
-                    className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                    className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                   >
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
-                      {ev.event_name}
-                    </td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">
-                      {formatDate(ev.event_date)}
-                    </td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{ev.venue}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{i + 1}</td>
+                    <td className="px-4 py-3 font-medium text-[var(--tx)]">{ev.event_name}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{formatDate(ev.event_date)}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{ev.venue}</td>
                     <td className="px-4 py-3">
                       <Link
                         href={`/admin/roles/${ev.id}`}
-                        className="inline-flex items-center gap-1.5 rounded-[7px] bg-[var(--accent)] px-3 py-1.5 text-[12.5px] font-medium text-white no-underline hover:bg-[var(--accent-hover)]"
+                        className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--tx)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--bg)] no-underline transition-all hover:-translate-y-px hover:opacity-85"
                       >
                         <i className="bi bi-tag" />
                         Assign Roles

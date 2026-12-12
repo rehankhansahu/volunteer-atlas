@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
+import { AlertBanner, EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
 import { Button } from '@/components/ui/button';
@@ -39,28 +40,25 @@ export default function AdminCertificatesIndexPage() {
   return (
     <AdminShell title="Certificate Generation">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-          Generate Certificates
-        </h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Generate Certificates</h5>
         <Link
           href="/admin/certificates/all"
-          className="inline-flex items-center gap-1.5 rounded-[7px] bg-[#0891b2] px-3 py-1.5 text-[12.5px] font-medium text-white no-underline hover:bg-[#0e7490]"
+          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--info-border)] bg-[var(--info-soft)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
         >
           <i className="bi bi-list-ul" />
           View All Certificates
         </Link>
       </div>
 
-      <p className="mb-4 text-[13px] text-[var(--text-muted)]">
+      <p className="mb-4 text-[13.5px] text-[var(--mu)]">
         Certificates are automatically generated via Kafka async pipeline for all volunteers marked{' '}
-        <strong>Present</strong> in an event.
+        <strong className="text-[var(--tx)]">Present</strong> in an event.
       </p>
 
       {notice && (
-        <div className="mb-4 rounded-[8px] border border-[#22c55e]/25 bg-[#22c55e]/10 px-4 py-2.5 text-[13.5px] text-[#22c55e]">
-          <i className="bi bi-check-circle mr-2" />
+        <AlertBanner tone="success" icon="bi-check-circle" className="mb-4">
           {notice}
-        </div>
+        </AlertBanner>
       )}
 
       {isLoading ? (
@@ -68,15 +66,17 @@ export default function AdminCertificatesIndexPage() {
           <Skeleton className="h-36 w-full" />
         </Card>
       ) : events.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No events found.
-        </div>
+        <EmptyState
+          icon="bi-award"
+          title="No events found"
+          description="Create an event and mark volunteer attendance before generating certificates."
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Event Name</th>
                   <th className="px-4 py-3">Event Date</th>
@@ -88,16 +88,12 @@ export default function AdminCertificatesIndexPage() {
                 {events.map((ev, i) => (
                   <tr
                     key={ev.id}
-                    className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                    className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                   >
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
-                      {ev.event_name}
-                    </td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">
-                      {formatDate(ev.event_date)}
-                    </td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{ev.venue}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{i + 1}</td>
+                    <td className="px-4 py-3 font-medium text-[var(--tx)]">{ev.event_name}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{formatDate(ev.event_date)}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{ev.venue}</td>
                     <td className="px-4 py-3">
                       <Button
                         variant="success"

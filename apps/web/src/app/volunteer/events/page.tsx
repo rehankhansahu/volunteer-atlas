@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
+import { AlertBanner, EmptyState } from '@/components/clean-pro';
 import { VolunteerShell } from '@/components/layouts/volunteer-shell';
 import { useAuth } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
@@ -113,9 +114,7 @@ function VolunteerEventsContent() {
   return (
     <VolunteerShell>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-          Available Events
-        </h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Available Events</h5>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -148,51 +147,51 @@ function VolunteerEventsContent() {
       </div>
 
       {feedback && (
-        <div
-          className={`mb-4 rounded-[8px] border px-4 py-2.5 text-[13.5px] ${
-            feedback.type === 'success'
-              ? 'border-[#22c55e]/25 bg-[#22c55e]/10 text-[#22c55e]'
-              : 'border-[#ef4444]/25 bg-[#ef4444]/10 text-[#ef4444]'
-          }`}
+        <AlertBanner
+          tone={feedback.type === 'success' ? 'success' : 'danger'}
+          icon={feedback.type === 'success' ? 'bi-check-circle' : 'bi-exclamation-triangle'}
+          className="mb-4"
         >
           {feedback.msg}
-        </div>
+        </AlertBanner>
       )}
 
       {isLoading ? (
         <EventsSkeleton />
       ) : events.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No events available at the moment.
-        </div>
+        <EmptyState
+          icon="bi-calendar-x"
+          title="No events available at the moment"
+          description="Try clearing your search filter or check back soon for upcoming events."
+        />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {events.map((event) => (
-              <Card key={event.id} className="flex h-full flex-col justify-between">
+              <Card key={event.id} className="flex h-full flex-col justify-between p-0">
                 <div className="p-5">
                   <div className="mb-2 flex items-start justify-between gap-2">
-                    <h6 className="m-0 text-[15px] font-semibold text-[var(--text-primary)]">
+                    <h6 className="m-0 text-[15.5px] font-semibold text-[var(--tx)]">
                       {event.event_name}
                     </h6>
-                    <Badge variant="primary">{formatDate(event.event_date)}</Badge>
+                    <Badge variant="subtle">{formatDate(event.event_date)}</Badge>
                   </div>
-                  <p className="mb-1 text-[13px] text-[var(--text-muted)]">
+                  <p className="mb-1 text-[13px] text-[var(--mu)]">
                     <i className="bi bi-geo-alt mr-1.5" />
                     {event.venue}
                   </p>
-                  <p className="mb-3 text-[13px] text-[var(--text-muted)]">
+                  <p className="mb-3 text-[13px] text-[var(--mu)]">
                     <i className="bi bi-people mr-1.5" />
                     {event.required_volunteers} volunteers needed
                   </p>
-                  <p className="m-0 line-clamp-3 text-[13.5px] text-[var(--text-sub)]">
+                  <p className="m-0 line-clamp-3 text-[13.5px] text-[var(--mu)]">
                     {event.description}
                   </p>
                 </div>
 
-                <div className="border-t border-[var(--table-border)] px-4 py-3">
+                <div className="border-t border-[var(--bd)] px-5 py-3.5">
                   {event.my_application_status ? (
-                    <span className="inline-flex w-full items-center justify-center rounded-[7px] bg-[#16a34a] px-3 py-1.5 text-[12.5px] font-semibold text-white capitalize opacity-90">
+                    <span className="inline-flex w-full items-center justify-center rounded-[8px] border border-[var(--ok-border)] bg-[var(--ok-soft)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--ok)] capitalize">
                       <i className="bi bi-check-circle mr-1.5" />
                       Applied ({event.my_application_status})
                     </span>
@@ -200,7 +199,7 @@ function VolunteerEventsContent() {
                     <div className="flex gap-2">
                       <Link
                         href={`/volunteer/events/${event.id}`}
-                        className="inline-flex items-center justify-center rounded-[7px] border border-[var(--table-border)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--text-sub)] no-underline hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        className="inline-flex items-center justify-center rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
                       >
                         View Details
                       </Link>
@@ -221,7 +220,7 @@ function VolunteerEventsContent() {
           </div>
 
           {meta && meta.totalPages > 1 && (
-            <div className="mt-5 flex items-center justify-between text-[13px] text-[var(--text-muted)]">
+            <div className="mt-5 flex items-center justify-between text-[13px] text-[var(--mu)]">
               <span>
                 Page {meta.page} of {meta.totalPages} ({meta.total} events)
               </span>

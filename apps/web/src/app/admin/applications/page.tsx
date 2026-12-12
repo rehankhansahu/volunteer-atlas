@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
@@ -67,9 +68,7 @@ function AdminApplicationsContent() {
   return (
     <AdminShell title="Event Applications">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-          All Event Applications
-        </h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">All Event Applications</h5>
         <Select
           value={statusFilter}
           onChange={(e) => {
@@ -92,15 +91,17 @@ function AdminApplicationsContent() {
           <Skeleton className="h-36 w-full" />
         </Card>
       ) : apps.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No applications found.
-        </div>
+        <EmptyState
+          icon="bi-clipboard-check"
+          title="No applications found"
+          description="Volunteer applications matching the selected filter will appear here."
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Volunteer</th>
                   <th className="px-4 py-3">Event</th>
@@ -113,16 +114,12 @@ function AdminApplicationsContent() {
                 {apps.map((app, i) => (
                   <tr
                     key={app.id}
-                    className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                    className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                   >
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
-                      {app.volunteer_name}
-                    </td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{app.event_name}</td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">
-                      {formatDate(app.created_at)}
-                    </td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{i + 1}</td>
+                    <td className="px-4 py-3 font-medium text-[var(--tx)]">{app.volunteer_name}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{app.event_name}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{formatDate(app.created_at)}</td>
                     <td className="px-4 py-3">
                       <Badge
                         variant={
@@ -165,7 +162,7 @@ function AdminApplicationsContent() {
                           </Button>
                         </div>
                       ) : (
-                        <span className="text-[12px] text-[var(--text-muted)]">No action</span>
+                        <span className="text-[12px] text-[var(--mu)]">No action</span>
                       )}
                     </td>
                   </tr>

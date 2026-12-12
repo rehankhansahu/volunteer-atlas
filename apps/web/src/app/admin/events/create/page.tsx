@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { AlertBanner } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -81,12 +82,10 @@ export default function AdminCreateEventPage() {
   return (
     <AdminShell title="Create Event">
       <div className="mb-4 flex items-center justify-between">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-          Create New Event
-        </h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Create New Event</h5>
         <Link
           href="/admin/events"
-          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline hover:border-[var(--accent)]"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -96,47 +95,47 @@ export default function AdminCreateEventPage() {
       <Card>
         <CardBody className="p-6">
           {serverError && (
-            <div className="mb-4 rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3 text-[13.5px] text-[#ef4444]">
+            <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-4">
               {serverError}
-            </div>
+            </AlertBanner>
           )}
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
-                Event Name <span className="text-[#ef4444]">*</span>
+              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
+                Event Name <span className="text-[var(--err)]">*</span>
               </label>
               <Input placeholder="e.g. Clean Green Plantation Drive" {...register('eventName')} />
               {errors.eventName && (
-                <p className="mt-1 text-[12px] text-[#ef4444]">{errors.eventName.message}</p>
+                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.eventName.message}</p>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
-                  Event Date <span className="text-[#ef4444]">*</span>
+                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
+                  Event Date <span className="text-[var(--err)]">*</span>
                 </label>
                 <Input type="date" {...register('eventDate')} />
                 {errors.eventDate && (
-                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.eventDate.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.eventDate.message}</p>
                 )}
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
-                  Venue <span className="text-[#ef4444]">*</span>
+                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
+                  Venue <span className="text-[var(--err)]">*</span>
                 </label>
                 <Input placeholder="e.g. Main Auditorium / City Park" {...register('venue')} />
                 {errors.venue && (
-                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.venue.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.venue.message}</p>
                 )}
               </div>
             </div>
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <label className="text-[13px] font-semibold text-[var(--text-sub)]">
-                  Description <span className="text-[#ef4444]">*</span>
+                <label className="text-[13px] font-semibold text-[var(--mu)]">
+                  Description <span className="text-[var(--err)]">*</span>
                 </label>
                 <Button
                   type="button"
@@ -145,7 +144,7 @@ export default function AdminCreateEventPage() {
                   disabled={aiLoading}
                   onClick={() => void handleGenerateAi()}
                 >
-                  {aiLoading ? '⏳ Writing Description...' : '✨ Generate with Gemini AI'}
+                  {aiLoading ? 'Writing Description...' : 'Generate with Gemini AI'}
                 </Button>
               </div>
               <Textarea
@@ -154,13 +153,13 @@ export default function AdminCreateEventPage() {
                 {...register('description')}
               />
               {errors.description && (
-                <p className="mt-1 text-[12px] text-[#ef4444]">{errors.description.message}</p>
+                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.description.message}</p>
               )}
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
-                Required Volunteers <span className="text-[#ef4444]">*</span>
+              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
+                Required Volunteers <span className="text-[var(--err)]">*</span>
               </label>
               <Input
                 type="number"
@@ -168,7 +167,7 @@ export default function AdminCreateEventPage() {
                 {...register('requiredVolunteers', { valueAsNumber: true })}
               />
               {errors.requiredVolunteers && (
-                <p className="mt-1 text-[12px] text-[#ef4444]">
+                <p className="mt-1 text-[12px] text-[var(--err)]">
                   {errors.requiredVolunteers.message}
                 </p>
               )}

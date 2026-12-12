@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { AlertBanner } from '@/components/clean-pro';
 import { VolunteerShell } from '@/components/layouts/volunteer-shell';
 import { useAuth } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
@@ -40,10 +41,10 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
   return (
     <VolunteerShell>
       <div className="mb-4 flex items-center justify-between">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">Event Details</h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Event Details</h5>
         <Link
           href="/volunteer/events"
-          className="inline-flex items-center rounded-[7px] border border-[var(--table-border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline hover:border-[var(--accent)]"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -60,37 +61,32 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
         <Card>
           <CardBody className="p-6">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-              <h4 className="m-0 text-[22px] font-bold text-[var(--text-primary)]">
-                {event.event_name}
-              </h4>
-              <Badge variant="primary" className="px-3 py-1 text-[13px]">
+              <h4 className="m-0 text-[22px] font-bold text-[var(--tx)]">{event.event_name}</h4>
+              <Badge variant="subtle" className="px-3 py-1 text-[13px]">
                 {formatDate(event.event_date)}
               </Badge>
             </div>
 
-            <p className="mb-1.5 text-[14px] text-[var(--text-sub)]">
-              <i className="bi bi-geo-alt mr-2 text-[var(--text-muted)]" />
-              <strong>Venue:</strong> {event.venue}
+            <p className="mb-1.5 text-[14px] text-[var(--mu)]">
+              <i className="bi bi-geo-alt mr-2" />
+              <strong className="text-[var(--tx)]">Venue:</strong> {event.venue}
             </p>
-            <p className="mb-5 text-[14px] text-[var(--text-sub)]">
-              <i className="bi bi-people mr-2 text-[var(--text-muted)]" />
-              <strong>Volunteers Needed:</strong> {event.required_volunteers}
+            <p className="mb-5 text-[14px] text-[var(--mu)]">
+              <i className="bi bi-people mr-2" />
+              <strong className="text-[var(--tx)]">Volunteers Needed:</strong>{' '}
+              {event.required_volunteers}
             </p>
 
-            <h6 className="mb-2 text-[14px] font-semibold text-[var(--text-primary)]">
-              Description
-            </h6>
-            <p className="whitespace-pre-line text-[14px] leading-[1.7] text-[var(--text-sub)]">
+            <h6 className="mb-2 text-[14px] font-semibold text-[var(--tx)]">Description</h6>
+            <p className="whitespace-pre-line text-[14px] leading-[1.7] text-[var(--mu)]">
               {event.description}
             </p>
 
-            <hr className="my-5 border-[var(--table-border)]" />
+            <hr className="my-5 border-[var(--bd)]" />
 
             {event.my_application_status ? (
-              <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3 text-[14px] text-[var(--text-sub)]">
-                <strong className="mr-2 text-[var(--text-primary)]">
-                  Your Application Status:
-                </strong>
+              <AlertBanner tone="info" icon="bi-info-circle">
+                <strong className="mr-2 text-[var(--tx)]">Your Application Status:</strong>
                 <Badge
                   variant={
                     event.my_application_status === 'approved'
@@ -102,7 +98,7 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
                 >
                   {event.my_application_status.toUpperCase()}
                 </Badge>
-              </div>
+              </AlertBanner>
             ) : (
               <Button disabled={applyMutation.isPending} onClick={() => applyMutation.mutate()}>
                 <i className="bi bi-clipboard-plus" />

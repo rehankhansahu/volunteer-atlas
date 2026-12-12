@@ -6,8 +6,10 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { AlertBanner, AnimatedCounter, ProgressBar } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -135,10 +137,9 @@ export default function SuperAdminTenantsPage() {
   if (user && !isSuperAdmin) {
     return (
       <AdminShell title="Organizations">
-        <div className="rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3.5 text-[14px] text-[#ef4444]">
-          <i className="bi bi-shield-exclamation mr-2" />
+        <AlertBanner tone="danger" icon="bi-shield-exclamation">
           403 Forbidden: Platform SuperAdmin access is required to manage organizations.
-        </div>
+        </AlertBanner>
       </AdminShell>
     );
   }
@@ -146,15 +147,14 @@ export default function SuperAdminTenantsPage() {
   const activeCount = tenants.filter((t) => t.is_active).length;
   const totalUsers = tenants.reduce((acc, t) => acc + t.users_count, 0);
   const totalEvents = tenants.reduce((acc, t) => acc + t.events_count, 0);
+  const activeRatio = tenants.length > 0 ? Math.round((activeCount / tenants.length) * 100) : 0;
 
   return (
     <AdminShell title="Platform Organizations">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-            Multi-Tenant Organizations
-          </h5>
-          <small className="text-[var(--text-muted)]">
+          <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Multi-Tenant Organizations</h5>
+          <small className="text-[var(--mu)]">
             SuperAdmin console for onboarding NGOs/organizations and controlling tenant isolation.
           </small>
         </div>
@@ -165,59 +165,55 @@ export default function SuperAdminTenantsPage() {
       </div>
 
       {bannerSuccess && (
-        <div className="mb-4 rounded-[8px] border border-[#10b981]/25 bg-[#10b981]/10 px-4 py-3 text-[13.5px] text-[#10b981]">
-          <i className="bi bi-check-circle mr-2" />
+        <AlertBanner tone="success" icon="bi-check-circle" className="mb-4">
           {bannerSuccess}
-        </div>
+        </AlertBanner>
       )}
       {bannerError && (
-        <div className="mb-4 rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3 text-[13.5px] text-[#ef4444]">
-          <i className="bi bi-exclamation-triangle mr-2" />
+        <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-4">
           {bannerError}
-        </div>
+        </AlertBanner>
       )}
 
       <div className="mb-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardBody>
-            <div className="text-[12px] font-medium text-[var(--text-muted)]">
-              Total Organizations
-            </div>
-            <div className="mt-1 text-[24px] font-bold text-[var(--text-primary)]">
-              {tenants.length}
-            </div>
-          </CardBody>
+        <Card className="p-5">
+          <div className="text-[12px] font-medium text-[var(--mu)]">Total Organizations</div>
+          <div className="mt-1 text-[26px] font-bold text-[var(--tx)]">
+            <AnimatedCounter value={tenants.length} />
+          </div>
+          <ProgressBar percent={tenants.length > 0 ? 100 : 10} className="mt-2.5" />
         </Card>
-        <Card>
-          <CardBody>
-            <div className="text-[12px] font-medium text-[var(--text-muted)]">Active Tenants</div>
-            <div className="mt-1 text-[24px] font-bold text-[#10b981]">{activeCount}</div>
-          </CardBody>
+        <Card className="p-5">
+          <div className="text-[12px] font-medium text-[var(--mu)]">Active Tenants</div>
+          <div className="mt-1 text-[26px] font-bold text-[var(--ok)]">
+            <AnimatedCounter value={activeCount} />
+          </div>
+          <ProgressBar percent={activeRatio} className="mt-2.5" />
         </Card>
-        <Card>
-          <CardBody>
-            <div className="text-[12px] font-medium text-[var(--text-muted)]">
-              Platform Users (All Tenants)
-            </div>
-            <div className="mt-1 text-[24px] font-bold text-[var(--accent)]">{totalUsers}</div>
-          </CardBody>
+        <Card className="p-5">
+          <div className="text-[12px] font-medium text-[var(--mu)]">
+            Platform Users (All Tenants)
+          </div>
+          <div className="mt-1 text-[26px] font-bold text-[var(--ac)]">
+            <AnimatedCounter value={totalUsers} />
+          </div>
+          <ProgressBar percent={totalUsers > 0 ? 100 : 10} className="mt-2.5" />
         </Card>
-        <Card>
-          <CardBody>
-            <div className="text-[12px] font-medium text-[var(--text-muted)]">
-              Platform Events (All Tenants)
-            </div>
-            <div className="mt-1 text-[24px] font-bold text-[var(--text-primary)]">
-              {totalEvents}
-            </div>
-          </CardBody>
+        <Card className="p-5">
+          <div className="text-[12px] font-medium text-[var(--mu)]">
+            Platform Events (All Tenants)
+          </div>
+          <div className="mt-1 text-[26px] font-bold text-[var(--tx)]">
+            <AnimatedCounter value={totalEvents} />
+          </div>
+          <ProgressBar percent={totalEvents > 0 ? 100 : 10} className="mt-2.5" />
         </Card>
       </div>
 
       {showCreate && (
-        <Card className="mb-5 border-[var(--accent-border)]">
+        <Card className="mb-5 border-[var(--ac-border)]">
           <CardBody>
-            <h6 className="mb-3 text-[15px] font-semibold text-[var(--text-primary)]">
+            <h6 className="mb-3 text-[15px] font-semibold text-[var(--tx)]">
               Onboard New Organization (Tenant)
             </h6>
             <form
@@ -226,16 +222,16 @@ export default function SuperAdminTenantsPage() {
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--text-sub)]">
+                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]">
                     Organization Name *
                   </label>
                   <Input placeholder="e.g. Edhi Youth Wing" {...register('name')} />
                   {errors.name && (
-                    <p className="mt-1 text-[12px] text-[#ef4444]">{errors.name.message}</p>
+                    <p className="mt-1 text-[12px] text-[var(--err)]">{errors.name.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--text-sub)]">
+                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]">
                     Slug *
                   </label>
                   <Input
@@ -244,40 +240,38 @@ export default function SuperAdminTenantsPage() {
                     {...register('slug')}
                   />
                   {errors.slug && (
-                    <p className="mt-1 text-[12px] text-[#ef4444]">{errors.slug.message}</p>
+                    <p className="mt-1 text-[12px] text-[var(--err)]">{errors.slug.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--text-sub)]">
+                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]">
                     Tagline
                   </label>
                   <Input placeholder="Serving communities nationwide" {...register('tagline')} />
                 </div>
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[var(--text-sub)]">
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[var(--mu)]">
                 <input type="checkbox" {...register('createAdmin')} />
                 Also create an initial Organization Admin (`TENANT_ADMIN`) account
               </label>
 
               {createAdminEnabled && (
-                <div className="grid grid-cols-1 gap-4 rounded-[8px] border border-[var(--border)] bg-[var(--bg-portal-base)] p-4 md:grid-cols-4">
+                <div className="grid grid-cols-1 gap-4 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-4 md:grid-cols-4">
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--text-muted)]">
+                    <label className="mb-1 block text-[12px] text-[var(--mu)]">
                       Admin Full Name *
                     </label>
                     <Input placeholder="Dr. Sana Tariq" {...register('adminName')} />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--text-muted)]">
+                    <label className="mb-1 block text-[12px] text-[var(--mu)]">
                       Admin Username *
                     </label>
                     <Input placeholder="admin_edhi" {...register('adminUsername')} />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--text-muted)]">
-                      Admin Email *
-                    </label>
+                    <label className="mb-1 block text-[12px] text-[var(--mu)]">Admin Email *</label>
                     <Input
                       type="email"
                       placeholder="admin@edhi-youth.org"
@@ -285,7 +279,7 @@ export default function SuperAdminTenantsPage() {
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--text-muted)]">
+                    <label className="mb-1 block text-[12px] text-[var(--mu)]">
                       Initial Password *
                     </label>
                     <Input
@@ -311,11 +305,11 @@ export default function SuperAdminTenantsPage() {
           <Skeleton className="h-44 w-full" />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">Organization</th>
                   <th className="px-4 py-3">Slug</th>
                   <th className="px-4 py-3">Users</th>
@@ -332,41 +326,35 @@ export default function SuperAdminTenantsPage() {
                   return (
                     <tr
                       key={t.id}
-                      className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                      className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                     >
                       <td className="px-4 py-3">
-                        <div className="font-semibold text-[var(--text-primary)]">{t.name}</div>
+                        <div className="font-semibold text-[var(--tx)]">{t.name}</div>
                         {t.tagline && (
-                          <div className="max-w-[260px] truncate text-[12px] text-[var(--text-muted)]">
+                          <div className="max-w-[260px] truncate text-[12px] text-[var(--mu)]">
                             {t.tagline}
                           </div>
                         )}
                       </td>
-                      <td className="px-4 py-3 font-mono text-[12.5px] text-[var(--accent)]">
+                      <td className="px-4 py-3 font-mono text-[12.5px] font-semibold text-[var(--ac)]">
                         {t.slug}
                       </td>
-                      <td className="px-4 py-3">{t.users_count}</td>
-                      <td className="px-4 py-3">{t.events_count}</td>
-                      <td className="px-4 py-3">{t.certificates_count}</td>
+                      <td className="px-4 py-3 text-[var(--tx)]">{t.users_count}</td>
+                      <td className="px-4 py-3 text-[var(--tx)]">{t.events_count}</td>
+                      <td className="px-4 py-3 text-[var(--tx)]">{t.certificates_count}</td>
                       <td className="px-4 py-3">
                         {t.is_active ? (
-                          <span className="rounded-full bg-[#10b981]/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#10b981]">
-                            Active
-                          </span>
+                          <Badge variant="success">Active</Badge>
                         ) : (
-                          <span className="rounded-full bg-[#ef4444]/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#ef4444]">
-                            Suspended
-                          </span>
+                          <Badge variant="danger">Suspended</Badge>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-[var(--text-sub)]">
-                        {formatDate(t.created_at)}
-                      </td>
+                      <td className="px-4 py-3 text-[var(--mu)]">{formatDate(t.created_at)}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <Link
                             href={`/admin/audit-logs?tenant=${encodeURIComponent(t.slug)}`}
-                            className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1 text-[12px] text-[var(--text-sub)] no-underline hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                            className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-2.5 py-1 text-[12px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
                           >
                             <i className="bi bi-journal-text" />
                             Audit Logs

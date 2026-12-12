@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { AnimatedCounter, ProgressBar } from '@/components/clean-pro';
 import { VolunteerShell } from '@/components/layouts/volunteer-shell';
 import { useAuth } from '@/components/providers';
 import { Card, CardBody } from '@/components/ui/card';
@@ -33,49 +34,66 @@ export default function VolunteerDashboardPage() {
 
   const stats = data?.stats;
   const vol = data?.volunteer ?? user;
+  const totalApps = stats?.totalApplications ?? 0;
+  const approvedPct =
+    totalApps > 0 ? Math.round(((stats?.approvedApplications ?? 0) / totalApps) * 100) : 0;
+  const certPct =
+    (stats?.approvedApplications ?? 0) > 0
+      ? Math.round(((stats?.totalCertificates ?? 0) / (stats?.approvedApplications ?? 1)) * 100)
+      : 0;
 
   return (
     <VolunteerShell>
-      <h5 className="mb-1 text-[19px] font-semibold text-[var(--text-primary)]">
-        Welcome, {vol?.name}!
-      </h5>
-      <p className="mb-6 text-[14px] text-[var(--text-muted)]">
+      <h5 className="mb-1 text-[20px] font-bold text-[var(--tx)]">Welcome, {vol?.name}!</h5>
+      <p className="mb-6 text-[14px] text-[var(--mu)]">
         Here&apos;s your volunteer activity overview.
       </p>
 
       <div className="mb-6 grid grid-cols-2 gap-3.5 md:grid-cols-4">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, idx) => (
-            <Card key={idx} className="p-4">
-              <Skeleton className="mx-auto mb-2 h-8 w-14" />
-              <Skeleton className="mx-auto h-3.5 w-24" />
+            <Card key={idx} className="p-5">
+              <Skeleton className="mb-2 h-8 w-16" />
+              <Skeleton className="mb-3 h-3.5 w-28" />
+              <Skeleton className="h-1.5 w-full" />
             </Card>
           ))
         ) : (
           <>
-            <Card className="p-4 text-center">
-              <div className="text-[28px] font-extrabold text-[var(--accent)]">
-                {stats?.totalApplications ?? 0}
+            <Card className="p-5">
+              <div className="text-[12.5px] font-medium text-[var(--mu)]">Total Applications</div>
+              <div className="mt-1 text-[28px] font-extrabold text-[var(--ac)]">
+                <AnimatedCounter value={totalApps} />
               </div>
-              <div className="mt-1 text-[12px] text-[var(--text-muted)]">Total Applications</div>
+              <ProgressBar percent={totalApps > 0 ? 100 : 12} className="mt-2.5" />
             </Card>
-            <Card className="p-4 text-center">
-              <div className="text-[28px] font-extrabold text-[#22c55e]">
-                {stats?.approvedApplications ?? 0}
+            <Card className="p-5">
+              <div className="text-[12.5px] font-medium text-[var(--mu)]">Approved</div>
+              <div className="mt-1 text-[28px] font-extrabold text-[var(--ok)]">
+                <AnimatedCounter value={stats?.approvedApplications ?? 0} />
               </div>
-              <div className="mt-1 text-[12px] text-[var(--text-muted)]">Approved</div>
+              <ProgressBar percent={approvedPct} className="mt-2.5" />
             </Card>
-            <Card className="p-4 text-center">
-              <div className="text-[28px] font-extrabold text-[#eab308]">
-                {stats?.pendingApplications ?? 0}
+            <Card className="p-5">
+              <div className="text-[12.5px] font-medium text-[var(--mu)]">Pending</div>
+              <div className="mt-1 text-[28px] font-extrabold text-[var(--warn)]">
+                <AnimatedCounter value={stats?.pendingApplications ?? 0} />
               </div>
-              <div className="mt-1 text-[12px] text-[var(--text-muted)]">Pending</div>
+              <ProgressBar
+                percent={
+                  totalApps > 0
+                    ? Math.round(((stats?.pendingApplications ?? 0) / totalApps) * 100)
+                    : 0
+                }
+                className="mt-2.5"
+              />
             </Card>
-            <Card className="p-4 text-center">
-              <div className="text-[28px] font-extrabold text-[#0891b2]">
-                {stats?.totalCertificates ?? 0}
+            <Card className="p-5">
+              <div className="text-[12.5px] font-medium text-[var(--mu)]">Certificates</div>
+              <div className="mt-1 text-[28px] font-extrabold text-[var(--info)]">
+                <AnimatedCounter value={stats?.totalCertificates ?? 0} />
               </div>
-              <div className="mt-1 text-[12px] text-[var(--text-muted)]">Certificates</div>
+              <ProgressBar percent={certPct} className="mt-2.5" />
             </Card>
           </>
         )}
@@ -84,8 +102,8 @@ export default function VolunteerDashboardPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card>
           <CardBody>
-            <h6 className="mb-3.5 text-[15px] font-semibold text-[var(--text-primary)]">My Info</h6>
-            <div className="overflow-hidden rounded-[8px] border border-[var(--table-border)]">
+            <h6 className="mb-3.5 text-[15px] font-semibold text-[var(--tx)]">My Info</h6>
+            <div className="overflow-hidden rounded-[10px] border border-[var(--bd)] bg-[var(--bg)]">
               {[
                 { label: 'Name', value: vol?.name ?? '-' },
                 { label: 'Email', value: vol?.email ?? '-' },
@@ -95,11 +113,11 @@ export default function VolunteerDashboardPage() {
                 <div
                   key={row.label}
                   className={`flex px-3.5 py-2.5 text-[13px] ${
-                    idx < arr.length - 1 ? 'border-b border-[var(--table-border)]' : ''
+                    idx < arr.length - 1 ? 'border-b border-[var(--bd)]' : ''
                   }`}
                 >
-                  <span className="w-[38%] text-[var(--text-muted)]">{row.label}</span>
-                  <span className="text-[var(--text-primary)]">{row.value}</span>
+                  <span className="w-[38%] text-[var(--mu)]">{row.label}</span>
+                  <span className="font-medium text-[var(--tx)]">{row.value}</span>
                 </div>
               ))}
             </div>
@@ -108,27 +126,32 @@ export default function VolunteerDashboardPage() {
 
         <Card>
           <CardBody>
-            <h6 className="mb-3.5 text-[15px] font-semibold text-[var(--text-primary)]">
-              Quick Links
-            </h6>
-            <div className="grid gap-2">
+            <h6 className="mb-3.5 text-[15px] font-semibold text-[var(--tx)]">Quick Links</h6>
+            <div className="grid gap-2.5">
               <Link
                 href="/volunteer/events"
-                className="flex items-center rounded-[7px] border border-[var(--accent)]/50 px-3 py-2 text-[13px] font-medium text-[var(--accent)] no-underline transition-colors hover:bg-[var(--accent-light)]"
+                className="flex items-center rounded-[8px] border border-[var(--ac-border)] bg-[var(--ac-soft)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ac)] no-underline transition-colors hover:border-[var(--ac)]"
               >
                 <i className="bi bi-calendar-event mr-2" />
                 Browse Available Events
               </Link>
               <Link
                 href="/volunteer/applications"
-                className="flex items-center rounded-[7px] border border-[var(--border)] px-3 py-2 text-[13px] font-medium text-[var(--text-sub)] no-underline transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                className="flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
               >
                 <i className="bi bi-clipboard mr-2" />
                 View My Applications
               </Link>
               <Link
+                href="/volunteer/check-in"
+                className="flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
+              >
+                <i className="bi bi-qr-code-scan mr-2 text-[var(--ac)]" />
+                Event QR Check-In
+              </Link>
+              <Link
                 href="/volunteer/certificates"
-                className="flex items-center rounded-[7px] border border-[#16a34a]/50 px-3 py-2 text-[13px] font-medium text-[#22c55e] no-underline transition-colors hover:bg-[#16a34a]/10"
+                className="flex items-center rounded-[8px] border border-[var(--ok-border)] bg-[var(--ok-soft)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ok)] no-underline transition-colors hover:border-[var(--ok)]"
               >
                 <i className="bi bi-award mr-2" />
                 My Certificates

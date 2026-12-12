@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { AlertBanner } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -68,16 +69,16 @@ export default function AdminAssignRolesPage() {
     <AdminShell title="Assign Roles">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">Assign Roles</h5>
+          <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Assign Roles</h5>
           {data?.event && (
-            <small className="text-[var(--text-muted)]">
+            <small className="text-[var(--mu)]">
               {data.event.event_name} &mdash; {formatDate(data.event.event_date)}
             </small>
           )}
         </div>
         <Link
           href="/admin/roles"
-          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -87,16 +88,16 @@ export default function AdminAssignRolesPage() {
       {isLoading ? (
         <Skeleton className="h-44 w-full" />
       ) : !data || data.volunteers.length === 0 ? (
-        <div className="rounded-[8px] border border-[#eab308]/25 bg-[#eab308]/10 px-4 py-3.5 text-[14px] text-[#eab308]">
+        <AlertBanner tone="warning" icon="bi-exclamation-circle">
           No approved volunteers for this event yet. Approve applications first.
-        </div>
+        </AlertBanner>
       ) : (
         <Card>
           <CardBody>
             <div className="mb-4 overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                  <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                     <th className="px-4 py-3">Volunteer</th>
                     <th className="px-4 py-3">Department</th>
                     <th className="px-4 py-3">Assign Role *</th>
@@ -106,10 +107,10 @@ export default function AdminAssignRolesPage() {
                   {data.volunteers.map((v) => (
                     <tr
                       key={v.volunteer_id}
-                      className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0"
+                      className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0"
                     >
-                      <td className="px-4 py-3 font-medium">{v.volunteer_name}</td>
-                      <td className="px-4 py-3 text-[var(--text-sub)]">
+                      <td className="px-4 py-3 font-medium text-[var(--tx)]">{v.volunteer_name}</td>
+                      <td className="px-4 py-3 text-[var(--mu)]">
                         {v.volunteer_department ?? '-'}
                       </td>
                       <td className="px-4 py-3">

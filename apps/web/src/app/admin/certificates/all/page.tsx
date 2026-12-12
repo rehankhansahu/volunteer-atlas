@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
 import { Button } from '@/components/ui/button';
@@ -26,12 +27,10 @@ export default function AdminAllCertificatesPage() {
   return (
     <AdminShell title="All Certificates">
       <div className="mb-4 flex items-center justify-between">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-          All Issued Certificates
-        </h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">All Issued Certificates</h5>
         <Link
           href="/admin/certificates"
-          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -43,15 +42,17 @@ export default function AdminAllCertificatesPage() {
           <Skeleton className="h-36 w-full" />
         </Card>
       ) : certs.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No certificates have been issued yet.
-        </div>
+        <EmptyState
+          icon="bi-award"
+          title="No certificates issued yet"
+          description="Generate certificates for present volunteers from an event first."
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Certificate No</th>
                   <th className="px-4 py-3">Volunteer</th>
@@ -64,19 +65,17 @@ export default function AdminAllCertificatesPage() {
                 {certs.map((cert, i) => (
                   <tr
                     key={cert.id}
-                    className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                    className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                   >
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{i + 1}</td>
-                    <td className="px-4 py-3 font-mono text-[12.5px] text-[var(--accent)]">
+                    <td className="px-4 py-3 text-[var(--mu)]">{i + 1}</td>
+                    <td className="px-4 py-3 font-mono text-[12.5px] font-semibold text-[var(--ac)]">
                       {cert.certificate_code}
                     </td>
-                    <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                    <td className="px-4 py-3 font-medium text-[var(--tx)]">
                       {cert.volunteer_name}
                     </td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">{cert.event_name}</td>
-                    <td className="px-4 py-3 text-[var(--text-sub)]">
-                      {formatDate(cert.issue_date)}
-                    </td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{cert.event_name}</td>
+                    <td className="px-4 py-3 text-[var(--mu)]">{formatDate(cert.issue_date)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap items-center gap-2">
                         <Button
@@ -94,7 +93,7 @@ export default function AdminAllCertificatesPage() {
                         </Button>
                         <Link
                           href={`/verify/${encodeURIComponent(cert.certificate_code)}`}
-                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1 text-[12px] text-[var(--text-sub)] no-underline transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
                         >
                           <i className="bi bi-patch-check" />
                           Verify

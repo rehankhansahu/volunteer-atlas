@@ -36,14 +36,12 @@ export default function AdminEventVolunteersPage() {
     <AdminShell title="Event Volunteers">
       <div className="mb-4 flex items-center justify-between">
         <div>
-          <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-            Registered Volunteers
-          </h5>
-          <small className="text-[var(--text-muted)]">{data?.event.event_name}</small>
+          <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Registered Volunteers</h5>
+          <small className="text-[var(--mu)]">{data?.event.event_name}</small>
         </div>
         <Link
           href="/admin/events"
-          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -55,11 +53,11 @@ export default function AdminEventVolunteersPage() {
           <Skeleton className="h-32 w-full" />
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Volunteer Name</th>
                   <th className="px-4 py-3">Email</th>
@@ -70,10 +68,7 @@ export default function AdminEventVolunteersPage() {
               <tbody>
                 {!data || data.volunteers.length === 0 ? (
                   <tr>
-                    <td
-                      colSpan={5}
-                      className="py-6 text-center text-[13.5px] text-[var(--text-muted)]"
-                    >
+                    <td colSpan={5} className="py-6 text-center text-[13.5px] text-[var(--mu)]">
                       No volunteers have applied for this event yet.
                     </td>
                   </tr>
@@ -81,14 +76,12 @@ export default function AdminEventVolunteersPage() {
                   data.volunteers.map((v, idx) => (
                     <tr
                       key={v.application_id}
-                      className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0"
+                      className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                     >
-                      <td className="px-4 py-3 text-[var(--text-sub)]">{idx + 1}</td>
-                      <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
-                        {v.volunteer_name}
-                      </td>
-                      <td className="px-4 py-3 text-[var(--text-sub)]">{v.volunteer_email}</td>
-                      <td className="px-4 py-3 text-[var(--text-sub)]">
+                      <td className="px-4 py-3 text-[var(--mu)]">{idx + 1}</td>
+                      <td className="px-4 py-3 font-medium text-[var(--tx)]">{v.volunteer_name}</td>
+                      <td className="px-4 py-3 text-[var(--mu)]">{v.volunteer_email}</td>
+                      <td className="px-4 py-3 text-[var(--mu)]">
                         {v.volunteer_department ?? '-'}
                       </td>
                       <td className="px-4 py-3">

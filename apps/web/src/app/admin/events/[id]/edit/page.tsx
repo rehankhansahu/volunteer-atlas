@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { AlertBanner } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -77,10 +78,10 @@ export default function AdminEditEventPage() {
   return (
     <AdminShell title="Edit Event">
       <div className="mb-4 flex items-center justify-between">
-        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">Edit Event</h5>
+        <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Edit Event</h5>
         <Link
           href="/admin/events"
-          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -94,42 +95,42 @@ export default function AdminEditEventPage() {
           ) : (
             <>
               {serverError && (
-                <div className="mb-4 rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3 text-[13.5px] text-[#ef4444]">
+                <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-4">
                   {serverError}
-                </div>
+                </AlertBanner>
               )}
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
                     Event Name
                   </label>
                   <Input {...register('eventName')} />
                   {errors.eventName && (
-                    <p className="mt-1 text-[12px] text-[#ef4444]">{errors.eventName.message}</p>
+                    <p className="mt-1 text-[12px] text-[var(--err)]">{errors.eventName.message}</p>
                   )}
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                    <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
                       Event Date
                     </label>
                     <Input type="date" {...register('eventDate')} />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                    <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
                       Venue
                     </label>
                     <Input {...register('venue')} />
                   </div>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
                     Description
                   </label>
                   <Textarea rows={6} {...register('description')} />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
                     Required Volunteers
                   </label>
                   <Input

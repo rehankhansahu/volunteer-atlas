@@ -5,7 +5,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { AlertBanner } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Select } from '@/components/ui/input';
@@ -96,11 +98,9 @@ export default function AdminManageAttendancePage() {
     <AdminShell title="Mark Attendance">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
-            Mark Attendance
-          </h5>
+          <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Mark Attendance</h5>
           {data?.event && (
-            <small className="text-[var(--text-muted)]">
+            <small className="text-[var(--mu)]">
               {data.event.event_name} &mdash; {formatDate(data.event.event_date)}
             </small>
           )}
@@ -112,7 +112,7 @@ export default function AdminManageAttendancePage() {
           </Button>
           <Link
             href="/admin/attendance"
-            className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline"
+            className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
           >
             <i className="bi bi-arrow-left mr-1.5" />
             Back
@@ -121,37 +121,36 @@ export default function AdminManageAttendancePage() {
       </div>
 
       {showQr && (
-        <Card className="mb-5 border-[var(--accent-border)]">
+        <Card className="mb-5 border-[var(--ac-border)]">
           <CardBody className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
             {qrLoading || !qrData ? (
               <Skeleton className="h-[190px] w-[190px]" />
             ) : (
               <>
-                <div className="shrink-0 rounded-[10px] border border-[var(--border)] bg-white p-2">
+                <div className="shrink-0 overflow-hidden rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-1.5">
                   <Image
                     src={qrData.qrDataUrl}
                     alt={`Check-In QR for ${qrData.eventName}`}
                     width={180}
                     height={180}
                     unoptimized
+                    className="rounded-[6px]"
                   />
                 </div>
                 <div className="min-w-0 flex-1 space-y-2.5">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-[#10b981]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#10b981]">
-                      Live Socket.IO Enabled
-                    </span>
-                    <span className="text-[12px] text-[var(--text-muted)]">
+                    <Badge variant="success">Live Socket.IO Enabled</Badge>
+                    <span className="text-[12px] text-[var(--mu)]">
                       Valid {qrData.expiresInHours}h
                     </span>
                   </div>
-                  <h6 className="m-0 text-[15px] font-bold text-[var(--text-primary)]">
+                  <h6 className="m-0 text-[15px] font-bold text-[var(--tx)]">
                     Volunteer Self Check-In QR
                   </h6>
-                  <p className="m-0 text-[13px] text-[var(--text-sub)]">
+                  <p className="m-0 text-[13px] text-[var(--mu)]">
                     Approved volunteers can scan this QR code or paste the check-in URL/token at{' '}
-                    <code className="text-[12px] text-[var(--accent)]">/volunteer/check-in</code>.
-                    This table updates automatically in real time as volunteers check in.
+                    <code className="text-[12px] text-[var(--ac)]">/volunteer/check-in</code>. This
+                    table updates automatically in real time as volunteers check in.
                   </p>
                   <div className="flex flex-wrap gap-2 pt-1">
                     <Button
@@ -185,16 +184,16 @@ export default function AdminManageAttendancePage() {
       {isLoading ? (
         <Skeleton className="h-44 w-full" />
       ) : !data || data.volunteers.length === 0 ? (
-        <div className="rounded-[8px] border border-[#eab308]/25 bg-[#eab308]/10 px-4 py-3.5 text-[14px] text-[#eab308]">
+        <AlertBanner tone="warning" icon="bi-exclamation-circle">
           No approved volunteers for this event yet.
-        </div>
+        </AlertBanner>
       ) : (
         <Card>
           <CardBody>
             <div className="mb-4 overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                  <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                     <th className="px-4 py-3">Volunteer</th>
                     <th className="px-4 py-3">Department</th>
                     <th className="px-4 py-3">Live DB Status</th>
@@ -205,25 +204,19 @@ export default function AdminManageAttendancePage() {
                   {data.volunteers.map((v) => (
                     <tr
                       key={v.volunteer_id}
-                      className="border-b border-[var(--table-border)] text-[13.5px] last:border-b-0"
+                      className="border-b border-[var(--bd)] text-[13.5px] last:border-b-0"
                     >
-                      <td className="px-4 py-3 font-medium">{v.volunteer_name}</td>
-                      <td className="px-4 py-3 text-[var(--text-sub)]">
+                      <td className="px-4 py-3 font-medium text-[var(--tx)]">{v.volunteer_name}</td>
+                      <td className="px-4 py-3 text-[var(--mu)]">
                         {v.volunteer_department ?? '-'}
                       </td>
                       <td className="px-4 py-3">
                         {v.attendance_status === 'present' ? (
-                          <span className="rounded-full bg-[#10b981]/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#10b981]">
-                            Present
-                          </span>
+                          <Badge variant="success">Present</Badge>
                         ) : v.attendance_status === 'absent' ? (
-                          <span className="rounded-full bg-[#ef4444]/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#ef4444]">
-                            Absent
-                          </span>
+                          <Badge variant="danger">Absent</Badge>
                         ) : (
-                          <span className="rounded-full bg-[var(--table-head)] px-2.5 py-0.5 text-[11.5px] text-[var(--text-muted)]">
-                            Not Marked
-                          </span>
+                          <Badge variant="neutral">Not Marked</Badge>
                         )}
                       </td>
                       <td className="px-4 py-3">

@@ -3,8 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
+import { EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
@@ -86,10 +88,10 @@ function AuditLogsContent() {
     <AdminShell title="Security Audit Logs">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
+          <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">
             Security &amp; Activity Audit Logs
           </h5>
-          <small className="text-[var(--text-muted)]">
+          <small className="text-[var(--mu)]">
             Tenant-scoped audit trail recorded via Apache Kafka &amp; PostgreSQL with request
             correlation IDs.
           </small>
@@ -115,7 +117,7 @@ function AuditLogsContent() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
             {isSuperAdmin && (
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-muted)]">
+                <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
                   Organization Scope
                 </label>
                 <Select
@@ -135,7 +137,7 @@ function AuditLogsContent() {
               </div>
             )}
             <div className={isSuperAdmin ? '' : 'md:col-span-2'}>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-muted)]">
+              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
                 Search
               </label>
               <Input
@@ -148,7 +150,7 @@ function AuditLogsContent() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-muted)]">
+              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
                 Action Type
               </label>
               <Select
@@ -167,7 +169,7 @@ function AuditLogsContent() {
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-muted)]">
+              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
                 From Date
               </label>
               <Input
@@ -180,7 +182,7 @@ function AuditLogsContent() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-muted)]">
+              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
                 To Date
               </label>
               <Input
@@ -201,15 +203,17 @@ function AuditLogsContent() {
           <Skeleton className="h-44 w-full" />
         </Card>
       ) : logs.length === 0 ? (
-        <div className="rounded-[8px] border border-[var(--accent-border)] bg-[var(--accent-light)] px-4 py-3.5 text-[14px] text-[var(--accent)]">
-          No audit log entries match the current filters for this organization.
-        </div>
+        <EmptyState
+          icon="bi-journal-text"
+          title="No audit log entries match your filters"
+          description="Try resetting search keywords, action filter, or date boundaries."
+        />
       ) : (
-        <Card className="overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-[var(--table-border)] bg-[var(--table-head)] text-[13px] font-semibold text-[var(--text-sub)]">
+                <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                   <th className="px-4 py-3">Timestamp</th>
                   <th className="px-4 py-3">Action</th>
                   <th className="px-4 py-3">Entity</th>
@@ -222,38 +226,36 @@ function AuditLogsContent() {
                 {logs.map((log) => (
                   <tr
                     key={log.id}
-                    className="border-b border-[var(--table-border)] text-[13px] last:border-b-0 hover:bg-[var(--table-hover)]"
+                    className="border-b border-[var(--bd)] text-[13px] last:border-b-0 hover:bg-[var(--ac-soft)]"
                   >
-                    <td className="px-4 py-3 whitespace-nowrap text-[var(--text-sub)]">
+                    <td className="px-4 py-3 whitespace-nowrap text-[var(--mu)]">
                       {new Date(log.created_at).toLocaleString()}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-[var(--accent-light)] px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--accent)]">
+                      <Badge variant="subtle" className="font-mono">
                         {log.action}
-                      </span>
+                      </Badge>
                     </td>
-                    <td className="px-4 py-3 text-[var(--text-primary)]">
+                    <td className="px-4 py-3 text-[var(--tx)]">
                       <span className="font-medium">{log.entity_type}</span>
                       {log.entity_id && (
-                        <div className="font-mono text-[11px] text-[var(--text-muted)]">
+                        <div className="font-mono text-[11px] text-[var(--mu)]">
                           {log.entity_id.slice(0, 8)}...
                         </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-[var(--text-primary)]">
+                      <div className="font-medium text-[var(--tx)]">
                         {log.actor_name ?? 'System / Worker'}
                       </div>
                       {log.actor_email && (
-                        <div className="text-[11.5px] text-[var(--text-muted)]">
-                          {log.actor_email}
-                        </div>
+                        <div className="text-[11.5px] text-[var(--mu)]">{log.actor_email}</div>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11.5px] text-[var(--text-muted)]">
+                    <td className="px-4 py-3 font-mono text-[11.5px] text-[var(--mu)]">
                       {log.request_id ? `${log.request_id.slice(0, 12)}...` : '—'}
                     </td>
-                    <td className="px-4 py-3 font-mono text-[11.5px] text-[var(--text-sub)]">
+                    <td className="px-4 py-3 font-mono text-[11.5px] text-[var(--mu)]">
                       {Object.keys(log.metadata ?? {}).length > 0
                         ? JSON.stringify(log.metadata)
                         : '—'}
@@ -264,7 +266,7 @@ function AuditLogsContent() {
             </table>
           </div>
           {meta && meta.totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-[var(--table-border)] px-4 py-3 text-[12.5px] text-[var(--text-muted)]">
+            <div className="flex items-center justify-between border-t border-[var(--bd)] px-4 py-3 text-[12.5px] text-[var(--mu)]">
               <span>
                 Page {meta.page} of {meta.totalPages} ({meta.total} entries)
               </span>
@@ -298,9 +300,9 @@ export default function AdminAuditLogsPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[var(--bg-portal-base)] text-[var(--text-muted)]">
-          Loading Audit Logs...
-        </div>
+        <AdminShell title="Security Audit Logs">
+          <Skeleton className="h-44 w-full" />
+        </AdminShell>
       }
     >
       <AuditLogsContent />
