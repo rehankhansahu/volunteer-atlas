@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
+import { LiveToast } from '@/components/clean-pro';
 import {
   apiFetch,
   refreshSessionTokens,
@@ -104,6 +105,19 @@ function SocketBridge({
   return null;
 }
 
+function resolveEffectiveTheme(): Theme {
+  if (typeof window === 'undefined') return 'light';
+  const attr = document.documentElement.dataset.theme;
+  if (attr === 'light' || attr === 'dark') return attr;
+  try {
+    const saved = window.localStorage.getItem('va_theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
     () =>
@@ -117,7 +131,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       })
   );
 
-  const [theme, setTheme] = useState<Theme>('dark');
+  const [theme, setTheme] = useState<Theme>('light');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [tenant, setTenant] = useState<TenantItem | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -125,18 +139,34 @@ export function Providers({ children }: { children: React.ReactNode }) {
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    const saved = (window.localStorage.getItem('va_theme') as Theme | null) ?? 'dark';
-    setTheme(saved);
-    document.documentElement.setAttribute('data-theme', saved);
+    setTheme(resolveEffectiveTheme());
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const onMediaChange = () => {
+      try {
+        const saved = window.localStorage.getItem('va_theme');
+        if (saved === 'light' || saved === 'dark') return;
+      } catch {
+        // Ignore storage access errors
+      }
+      setTheme(media.matches ? 'dark' : 'light');
+    };
+    media.addEventListener('change', onMediaChange);
+    return () => media.removeEventListener('change', onMediaChange);
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: Theme = prev === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', next);
+    const root = document.documentElement;
+    const currentIsDark = root.dataset.theme
+      ? root.dataset.theme === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const next: Theme = currentIsDark ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try {
       window.localStorage.setItem('va_theme', next);
-      return next;
-    });
+    } catch {
+      // Ignore storage access errors
+    }
+    setTheme(next);
   }, []);
 
   const setSession = useCallback(
@@ -160,6 +190,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setTenant(null);
     queryClient.clear();
   }, [queryClient]);
+
+  useEffect(() => {
+    if (!liveNotice) return;
+    const timer = window.setTimeout(() => setLiveNotice(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [liveNotice]);
 
   useEffect(() => {
     registerRefreshCallback(setSession);
@@ -193,6 +229,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         >
           <SocketBridge accessToken={accessToken} onNotice={setLiveNotice} />
           {children}
+          <LiveToast message={liveNotice} onDismiss={() => setLiveNotice(null)} />
         </AuthContext.Provider>
       </ThemeContext.Provider>
     </QueryClientProvider>
