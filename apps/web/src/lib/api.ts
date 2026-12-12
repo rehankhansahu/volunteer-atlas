@@ -153,12 +153,16 @@ export async function callRpc<T>(method: string, params: Record<string, unknown>
   return res.result as T;
 }
 
-export async function downloadProtectedFile(path: string, fallbackName: string): Promise<void> {
+export async function downloadProtectedFile(
+  path: string,
+  fallbackName: string,
+  tenantSlugOverride?: string
+): Promise<void> {
   const headers = new Headers();
   if (accessTokenStore) {
     headers.set('Authorization', `Bearer ${accessTokenStore}`);
   }
-  const slug = getTenantSlug();
+  const slug = tenantSlugOverride ?? getTenantSlug();
   if (slug) {
     headers.set('x-tenant-id', slug);
   }

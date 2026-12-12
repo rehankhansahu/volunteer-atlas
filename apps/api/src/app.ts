@@ -14,6 +14,7 @@ import { createApiRateLimiter } from './middleware/rate-limit.middleware.js';
 import { sanitizeInputs } from './middleware/sanitize.middleware.js';
 import { createApplicationsRouter } from './modules/applications/applications.routes.js';
 import { createAttendanceRouter } from './modules/attendance/attendance.routes.js';
+import { createAuditRouter } from './modules/audit/audit.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCertificatesRouter } from './modules/certificates/certificates.routes.js';
 import { createEventsRouter } from './modules/events/events.routes.js';
@@ -114,6 +115,7 @@ export function createApp(): Express {
   app.use('/api/v1/roles', createRolesRouter());
   app.use('/api/v1/attendance', createAttendanceRouter());
   app.use('/api/v1/certificates', createCertificatesRouter());
+  app.use('/api/v1/audit-logs', createAuditRouter());
   app.use('/api/v1/rpc', createRpcRouter());
 
   app.use(notFoundHandler);

@@ -25,6 +25,13 @@ export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }
         <div className="flex flex-wrap items-center gap-2">
           <ThemeToggle />
           <Link
+            href="/verify"
+            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-transparent px-3 py-1.5 text-[13px] font-medium text-[var(--text-sub)] no-underline transition-all hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]"
+          >
+            <i className="bi bi-patch-check" />
+            <span className="hidden sm:inline">Verify</span>
+          </Link>
+          <Link
             href="/volunteer/login"
             className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--btn-outline-border)] bg-transparent px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--btn-outline-color)] no-underline transition-all hover:border-[var(--accent)] hover:bg-[var(--accent-light)] hover:text-[var(--accent)]"
           >

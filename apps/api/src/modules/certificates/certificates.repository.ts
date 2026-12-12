@@ -21,11 +21,50 @@ export interface CertificateRow {
   organization_name?: string;
 }
 
+export interface CertificatePublicVerificationRow {
+  certificate_code: string;
+  issue_date: Date;
+  pdf_status: 'pending' | 'generated' | 'failed';
+  volunteer_name: string;
+  volunteer_department: string | null;
+  event_name: string;
+  event_date: Date;
+  venue: string;
+  organization_name: string;
+  organization_slug: string;
+}
+
 export class CertificatesRepository {
   async findByIdAnyTenant(id: string): Promise<CertificateRow | null> {
     const res = await query<CertificateRow>(`SELECT * FROM certificates WHERE id = $1 LIMIT 1`, [
       id,
     ]);
+    return res.rows[0] ?? null;
+  }
+
+  async findPublicByCode(
+    certificateCode: string
+  ): Promise<CertificatePublicVerificationRow | null> {
+    const res = await query<CertificatePublicVerificationRow>(
+      `SELECT
+         c.certificate_code,
+         c.issue_date,
+         c.pdf_status,
+         u.name AS volunteer_name,
+         u.department AS volunteer_department,
+         e.event_name,
+         e.event_date,
+         e.venue,
+         t.name AS organization_name,
+         t.slug AS organization_slug
+       FROM certificates c
+       JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
+       JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
+       JOIN tenants t ON t.id = c.tenant_id
+       WHERE UPPER(c.certificate_code) = UPPER($1) AND t.is_active = TRUE
+       LIMIT 1`,
+      [certificateCode.trim()]
+    );
     return res.rows[0] ?? null;
   }
 

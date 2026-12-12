@@ -50,7 +50,13 @@ export default function VolunteerLoginPage() {
         }),
       });
       setSession(res.data);
-      router.push('/volunteer/dashboard');
+      const nextParam =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('next')
+          : null;
+      const safeNext =
+        nextParam && nextParam.startsWith('/volunteer') ? nextParam : '/volunteer/dashboard';
+      router.push(safeNext);
     } catch (err) {
       setServerError(err instanceof ApiError ? err.message : 'Unable to sign in');
     }

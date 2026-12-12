@@ -20,6 +20,10 @@ const saveAttendanceSchema = z.object({
     .min(1),
 });
 
+const qrCheckInSchema = z.object({
+  token: z.string().trim().min(10),
+});
+
 export class AttendanceController {
   constructor(private readonly service = new AttendanceService()) {}
 
@@ -53,5 +57,26 @@ export class AttendanceController {
       records: body.records,
     });
     res.status(200).json({ data: saved });
+  };
+
+  getEventQr = async (req: Request, res: Response): Promise<void> => {
+    if (!req.tenant) throw unauthorized();
+    const qr = await this.service.getEventCheckInQr({
+      tenantId: req.tenant.id,
+      eventId: paramString(req.params.eventId, 'eventId'),
+    });
+    res.status(200).json({ data: qr });
+  };
+
+  checkInWithQr = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user || !req.tenant) throw unauthorized();
+    const body = qrCheckInSchema.parse(req.body);
+    const result = await this.service.checkInWithQrToken({
+      tenantId: req.tenant.id,
+      volunteerId: req.user.sub,
+      token: body.token,
+      requestId: req.requestId,
+    });
+    res.status(200).json({ data: result });
   };
 }

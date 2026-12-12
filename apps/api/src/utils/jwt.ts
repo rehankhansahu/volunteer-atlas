@@ -73,3 +73,32 @@ export function verifyOAuthState(state: string): { tenantSlug: string; nonce: st
     throw unauthorized('Invalid or expired OAuth state', 'INVALID_OAUTH_STATE');
   }
 }
+
+export function signEventCheckInToken(payload: { tenantId: string; eventId: string }): string {
+  return jwt.sign({ ...payload, purpose: 'event_checkin' }, getAccessSecret(), {
+    expiresIn: '12h',
+    issuer: 'volunteer-atlas-checkin',
+  });
+}
+
+export function verifyEventCheckInToken(token: string): { tenantId: string; eventId: string } {
+  try {
+    const decoded = jwt.verify(token, getAccessSecret(), {
+      issuer: 'volunteer-atlas-checkin',
+    });
+    if (
+      typeof decoded === 'string' ||
+      decoded.purpose !== 'event_checkin' ||
+      typeof decoded.tenantId !== 'string' ||
+      typeof decoded.eventId !== 'string'
+    ) {
+      throw unauthorized('Invalid event check-in QR token', 'INVALID_CHECKIN_TOKEN');
+    }
+    return { tenantId: decoded.tenantId, eventId: decoded.eventId };
+  } catch (err) {
+    if (err instanceof Error && err.name === 'TokenExpiredError') {
+      throw unauthorized('Event check-in QR code has expired', 'CHECKIN_TOKEN_EXPIRED');
+    }
+    throw unauthorized('Invalid or tampered event check-in QR code', 'INVALID_CHECKIN_TOKEN');
+  }
+}

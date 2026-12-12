@@ -10,6 +10,20 @@ export function createAttendanceRouter(): Router {
   const controller = new AttendanceController();
 
   router.get('/', requireAuth, resolveTenant(), asyncHandler(controller.list));
+  router.post(
+    '/check-in',
+    requireAuth,
+    resolveTenant(),
+    requireRole('VOLUNTEER'),
+    asyncHandler(controller.checkInWithQr)
+  );
+  router.get(
+    '/events/:eventId/qr',
+    requireAuth,
+    resolveTenant(),
+    requireRole('TENANT_ADMIN', 'SUPER_ADMIN'),
+    asyncHandler(controller.getEventQr)
+  );
   router.get(
     '/events/:eventId',
     requireAuth,

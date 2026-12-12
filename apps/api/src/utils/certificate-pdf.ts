@@ -1,4 +1,6 @@
 import PDFDocument from 'pdfkit';
+import QRCode from 'qrcode';
+import { loadEnv } from '../config/env.js';
 
 export interface CertificatePdfInput {
   certificateCode: string;
@@ -9,6 +11,7 @@ export interface CertificatePdfInput {
   eventDate: Date | string;
   venue: string;
   issueDate: Date | string;
+  verificationUrl?: string;
 }
 
 function formatDate(value: Date | string): string {
@@ -25,6 +28,15 @@ function formatDate(value: Date | string): string {
  * DomPDF certificate design with Volunteer Atlas branding.
  */
 export async function generateCertificatePdfBuffer(input: CertificatePdfInput): Promise<Buffer> {
+  const verifyUrl =
+    input.verificationUrl ??
+    `${loadEnv().FRONTEND_URL.replace(/\/+$/, '')}/verify/${encodeURIComponent(input.certificateCode)}`;
+  const qrBuffer = await QRCode.toBuffer(verifyUrl, {
+    width: 150,
+    margin: 1,
+    color: { dark: '#1a365d', light: '#ffffff' },
+  });
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
@@ -239,8 +251,22 @@ export async function generateCertificatePdfBuffer(input: CertificatePdfInput): 
       .font('Helvetica')
       .fontSize(8)
       .fillColor('#a0aec0')
-      .text(`Certificate No: ${input.certificateCode}`, 60, pageH - 64, {
+      .text(`Certificate No: ${input.certificateCode}  |  Verify: ${verifyUrl}`, 60, pageH - 64, {
         align: 'left',
+      });
+
+    // Embedded verification QR code (bottom-right inside gold border)
+    const qrSize = 54;
+    const qrX = pageW - 114;
+    const qrY = 480;
+    doc.image(qrBuffer, qrX, qrY, { width: qrSize, height: qrSize });
+    doc
+      .font('Helvetica')
+      .fontSize(6.5)
+      .fillColor(muted)
+      .text('Scan to Verify', qrX - 5, qrY + qrSize + 2, {
+        align: 'center',
+        width: qrSize + 10,
       });
 
     doc.end();

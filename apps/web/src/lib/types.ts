@@ -99,3 +99,54 @@ export interface VolunteerListItem {
   applications_count: number;
   certificates_count: number;
 }
+
+export interface CertificateVerificationResult {
+  valid: boolean;
+  certificateCode: string;
+  volunteerName: string;
+  volunteerDepartment: string;
+  organizationName: string;
+  organizationSlug: string;
+  eventName: string;
+  eventDate: string;
+  venue: string;
+  issueDate: string;
+  pdfStatus: 'pending' | 'generated' | 'failed';
+  verificationUrl: string;
+}
+
+export interface EventCheckInQrPayload {
+  eventId: string;
+  eventName: string;
+  eventDate: string;
+  venue: string;
+  token: string;
+  checkinUrl: string;
+  qrDataUrl: string;
+  expiresInHours: number;
+}
+
+export interface ManagedTenantItem extends TenantItem {
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  users_count: number;
+  events_count: number;
+  applications_count: number;
+  certificates_count: number;
+}
+
+export interface AuditLogItem {
+  id: string;
+  tenant_id: string;
+  actor_user_id: string | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  metadata: Record<string, unknown>;
+  request_id: string | null;
+  created_at: string;
+  actor_name: string | null;
+  actor_email: string | null;
+  actor_role: string | null;
+}

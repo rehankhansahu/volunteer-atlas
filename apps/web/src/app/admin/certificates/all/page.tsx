@@ -78,19 +78,28 @@ export default function AdminAllCertificatesPage() {
                       {formatDate(cert.issue_date)}
                     </td>
                     <td className="px-4 py-3">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          void downloadProtectedFile(
-                            `/certificates/${cert.id}/download`,
-                            `${cert.certificate_code}.pdf`
-                          )
-                        }
-                      >
-                        <i className="bi bi-download" />
-                        Download
-                      </Button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            void downloadProtectedFile(
+                              `/certificates/${cert.id}/download`,
+                              `${cert.certificate_code}.pdf`
+                            )
+                          }
+                        >
+                          <i className="bi bi-download" />
+                          Download
+                        </Button>
+                        <Link
+                          href={`/verify/${encodeURIComponent(cert.certificate_code)}`}
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1 text-[12px] text-[var(--text-sub)] no-underline transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        >
+                          <i className="bi bi-patch-check" />
+                          Verify
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

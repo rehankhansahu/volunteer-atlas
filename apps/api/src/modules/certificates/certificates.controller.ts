@@ -45,4 +45,9 @@ export class CertificatesController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.status(200).send(buffer);
   };
+
+  verifyPublic = async (req: Request, res: Response): Promise<void> => {
+    const result = await this.service.verifyCertificateCode(paramString(req.params.code, 'code'));
+    res.status(200).json({ data: result });
+  };
 }

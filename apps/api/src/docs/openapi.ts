@@ -412,6 +412,45 @@ export function buildOpenApiSpec(serverUrl = 'http://localhost:4000') {
           responses: { '200': { description: 'Attendance records' } },
         },
       },
+      '/api/v1/attendance/check-in': {
+        post: {
+          tags: ['Attendance'],
+          summary: 'Volunteer QR code self check-in (marks Present + emits Socket.IO update)',
+          security: [{ bearerAuth: [] }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['token'],
+                  properties: { token: { type: 'string' } },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': { description: 'Attendance marked present via QR' },
+            '403': { description: 'Not approved or cross-tenant QR token' },
+          },
+        },
+      },
+      '/api/v1/attendance/events/{eventId}/qr': {
+        get: {
+          tags: ['Attendance'],
+          summary: 'Generate signed Event QR check-in token and image data URL (Admin)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            {
+              in: 'path',
+              name: 'eventId',
+              required: true,
+              schema: { type: 'string', format: 'uuid' },
+            },
+          ],
+          responses: { '200': { description: 'Signed check-in QR payload' } },
+        },
+      },
       '/api/v1/attendance/events/{eventId}': {
         get: {
           tags: ['Attendance'],
@@ -448,6 +487,56 @@ export function buildOpenApiSpec(serverUrl = 'http://localhost:4000') {
           summary: 'List certificates',
           security: [{ bearerAuth: [] }],
           responses: { '200': { description: 'Paginated certificates' } },
+        },
+      },
+      '/api/v1/certificates/verify/{code}': {
+        get: {
+          tags: ['Certificates'],
+          summary: 'Publicly verify a certificate by code (no authentication required)',
+          parameters: [{ in: 'path', name: 'code', required: true, schema: { type: 'string' } }],
+          responses: {
+            '200': { description: 'Verified certificate metadata' },
+            '404': { description: 'Certificate code not found' },
+          },
+        },
+      },
+      '/api/v1/tenants/manage': {
+        get: {
+          tags: ['Tenants'],
+          summary: 'List all organizations with tenant statistics (SUPER_ADMIN only)',
+          security: [{ bearerAuth: [] }],
+          responses: { '200': { description: 'All tenants with statistics' } },
+        },
+      },
+      '/api/v1/tenants/{id}': {
+        patch: {
+          tags: ['Tenants'],
+          summary: 'Update organization metadata or active status (SUPER_ADMIN only)',
+          security: [{ bearerAuth: [] }],
+          parameters: [
+            { in: 'path', name: 'id', required: true, schema: { type: 'string', format: 'uuid' } },
+          ],
+          responses: { '200': { description: 'Tenant updated' } },
+        },
+      },
+      '/api/v1/audit-logs': {
+        get: {
+          tags: ['Audit'],
+          summary: 'List tenant-scoped security and activity audit logs (Admin)',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ $ref: '#/components/parameters/TenantHeader' }],
+          responses: { '200': { description: 'Paginated audit logs' } },
+        },
+      },
+      '/api/v1/audit-logs/export': {
+        get: {
+          tags: ['Audit'],
+          summary: 'Export filtered tenant audit logs as CSV (Admin)',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ $ref: '#/components/parameters/TenantHeader' }],
+          responses: {
+            '200': { description: 'CSV export', content: { 'text/csv': {} } },
+          },
         },
       },
       '/api/v1/certificates/events/{eventId}/generate': {

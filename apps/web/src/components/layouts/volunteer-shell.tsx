@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: '/volunteer/applications', label: 'My Applications', icon: 'bi-clipboard' },
   { href: '/volunteer/roles', label: 'My Roles', icon: 'bi-tag' },
   { href: '/volunteer/attendance', label: 'My Attendance', icon: 'bi-check2-square' },
+  { href: '/volunteer/check-in', label: 'QR Check-In', icon: 'bi-qr-code-scan' },
   { href: '/volunteer/certificates', label: 'My Certificates', icon: 'bi-award' },
 ];
 
@@ -24,9 +25,15 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isLoggingOut && !user) {
-      router.replace('/volunteer/login');
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const nextTarget = `${pathname}${search}`;
+      const loginHref =
+        pathname && pathname !== '/volunteer/dashboard'
+          ? `/volunteer/login?next=${encodeURIComponent(nextTarget)}`
+          : '/volunteer/login';
+      router.replace(loginHref);
     }
-  }, [isLoading, isLoggingOut, user, router]);
+  }, [isLoading, isLoggingOut, pathname, user, router]);
 
   if (isLoading || !user) {
     return (

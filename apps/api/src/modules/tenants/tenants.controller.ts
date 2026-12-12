@@ -15,6 +15,25 @@ const createTenantSchema = z.object({
     .min(2)
     .max(100),
   tagline: z.string().trim().max(255).optional(),
+  admin: z
+    .object({
+      name: z.string().trim().min(2).max(150),
+      username: z
+        .string()
+        .trim()
+        .min(3)
+        .max(100)
+        .regex(/^[a-zA-Z0-9_.-]+$/),
+      email: z.string().trim().email(),
+      password: z.string().min(8).max(100),
+    })
+    .optional(),
+});
+
+const updateTenantSchema = z.object({
+  name: z.string().trim().min(2).max(150).optional(),
+  tagline: z.string().trim().max(255).nullable().optional(),
+  isActive: z.boolean().optional(),
 });
 
 export class TenantsController {
@@ -24,6 +43,11 @@ export class TenantsController {
     const cached = await this.service.listPublicTenants();
     attachCacheHeaders(res, cached);
     res.status(200).json({ data: cached.value });
+  };
+
+  listManaged = async (_req: Request, res: Response): Promise<void> => {
+    const tenants = await this.service.listAllManagedTenants();
+    res.status(200).json({ data: tenants });
   };
 
   getById = async (req: Request, res: Response): Promise<void> => {
@@ -36,8 +60,24 @@ export class TenantsController {
   };
 
   create = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) throw unauthorized();
     const body = createTenantSchema.parse(req.body);
-    const tenant = await this.service.createTenant(body);
+    const tenant = await this.service.createTenant(body, {
+      userId: req.user.sub,
+      tenantId: req.user.tenantId,
+      requestId: req.requestId,
+    });
     res.status(201).json({ data: tenant });
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) throw unauthorized();
+    const body = updateTenantSchema.parse(req.body);
+    const tenant = await this.service.updateTenant(paramString(req.params.id), body, {
+      userId: req.user.sub,
+      tenantId: req.user.tenantId,
+      requestId: req.requestId,
+    });
+    res.status(200).json({ data: tenant });
   };
 }

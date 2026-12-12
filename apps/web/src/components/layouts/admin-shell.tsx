@@ -99,6 +99,26 @@ export function AdminShell({ title, children }: { title: string; children: React
           Certificates
         </Link>
 
+        <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
+          Security
+        </div>
+        <Link href="/admin/audit-logs" className={navLinkClass('/admin/audit-logs')}>
+          <i className="bi bi-journal-text" />
+          Audit Logs
+        </Link>
+
+        {user.role === 'SUPER_ADMIN' && (
+          <>
+            <div className="px-5 pt-4 pb-1 text-[10px] font-semibold tracking-[1.2px] text-[var(--section-color)] uppercase">
+              Platform
+            </div>
+            <Link href="/admin/super/tenants" className={navLinkClass('/admin/super/tenants')}>
+              <i className="bi bi-buildings" />
+              Organizations
+            </Link>
+          </>
+        )}
+
         <div className="mt-5 border-t border-[var(--border)] px-5 py-4">
           <button
             type="button"

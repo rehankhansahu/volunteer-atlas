@@ -1,4 +1,5 @@
 import type { Producer } from 'kafkajs';
+import { insertAuditLogEntry } from '../modules/audit/audit.repository.js';
 import { logger } from '../utils/logger.js';
 import { ensureKafkaTopics, getKafkaClient } from './kafka.client.js';
 import {
@@ -87,7 +88,26 @@ export async function publishCertificateJob(payload: CertificateJobPayload): Pro
 }
 
 export async function publishAuditEvent(payload: AuditEventPayload): Promise<boolean> {
-  return publishMessage(KAFKA_TOPICS.AUDIT, payload.tenantId, payload);
+  if (process.env.NODE_ENV !== 'test') {
+    const sent = await publishMessage(KAFKA_TOPICS.AUDIT, payload.tenantId, payload);
+    if (sent) return true;
+  }
+
+  try {
+    await insertAuditLogEntry(payload);
+    return true;
+  } catch (err) {
+    logger.warn(
+      {
+        event: 'AUDIT_FALLBACK_INSERT_ERROR',
+        tenantId: payload.tenantId,
+        action: payload.action,
+        error: err instanceof Error ? err.message : String(err),
+      },
+      'Direct audit log fallback failed'
+    );
+    return false;
+  }
 }
 
 export async function disconnectKafkaProducer(): Promise<void> {

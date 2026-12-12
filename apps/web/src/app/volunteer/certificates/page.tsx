@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { VolunteerShell } from '@/components/layouts/volunteer-shell';
 import { useAuth } from '@/components/providers';
 import { Button } from '@/components/ui/button';
@@ -60,19 +61,28 @@ export default function VolunteerCertificatesPage() {
                   <p className="mb-3 text-[12px] font-mono text-[var(--accent)]">
                     {cert.certificate_code}
                   </p>
-                  <Button
-                    variant="success"
-                    size="sm"
-                    onClick={() =>
-                      void downloadProtectedFile(
-                        `/certificates/${cert.id}/download`,
-                        `${cert.certificate_code}.pdf`
-                      )
-                    }
-                  >
-                    <i className="bi bi-download" />
-                    Download PDF
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      variant="success"
+                      size="sm"
+                      onClick={() =>
+                        void downloadProtectedFile(
+                          `/certificates/${cert.id}/download`,
+                          `${cert.certificate_code}.pdf`
+                        )
+                      }
+                    >
+                      <i className="bi bi-download" />
+                      Download PDF
+                    </Button>
+                    <Link
+                      href={`/verify/${encodeURIComponent(cert.certificate_code)}`}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-sub)] no-underline transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    >
+                      <i className="bi bi-patch-check" />
+                      Verify
+                    </Link>
+                  </div>
                 </div>
               </CardBody>
             </Card>

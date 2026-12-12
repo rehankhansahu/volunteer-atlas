@@ -16,6 +16,13 @@ export function createTenantsRouter(): Router {
     asyncHandler(controller.list)
   );
   router.get(
+    '/manage',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(controller.listManaged)
+  );
+  router.get(
     '/:id',
     requireAuth,
     resolveTenant({ allowSuperAdminHeaderOverride: true }),
@@ -27,6 +34,13 @@ export function createTenantsRouter(): Router {
     resolveTenant({ allowSuperAdminHeaderOverride: true }),
     requireRole('SUPER_ADMIN'),
     asyncHandler(controller.create)
+  );
+  router.patch(
+    '/:id',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(controller.update)
   );
 
   return router;

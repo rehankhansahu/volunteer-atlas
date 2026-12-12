@@ -1,5 +1,6 @@
 import type { Consumer, EachMessagePayload } from 'kafkajs';
 import { query } from '../config/database.js';
+import { insertAuditLogEntry } from '../modules/audit/audit.repository.js';
 import { CertificatesRepository } from '../modules/certificates/certificates.repository.js';
 import { emitCertificateReady } from '../sockets/socket.emitter.js';
 import { generateCertificatePdfBuffer } from '../utils/certificate-pdf.js';
@@ -98,19 +99,7 @@ async function handleCertificateMessage(payload: CertificateJobPayload): Promise
 }
 
 async function handleAuditMessage(payload: AuditEventPayload): Promise<void> {
-  await query(
-    `INSERT INTO audit_logs (tenant_id, actor_user_id, action, entity_type, entity_id, metadata, request_id)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
-    [
-      payload.tenantId,
-      payload.actorUserId,
-      payload.action,
-      payload.entityType,
-      payload.entityId,
-      JSON.stringify(payload.metadata ?? {}),
-      payload.requestId ?? null,
-    ]
-  );
+  await insertAuditLogEntry(payload);
 }
 
 async function routeKafkaMessage(msg: EachMessagePayload): Promise<void> {

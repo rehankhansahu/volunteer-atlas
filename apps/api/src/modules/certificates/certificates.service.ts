@@ -1,7 +1,8 @@
 import { invalidateTenantDashboardCache } from '../../cache/cache-keys.js';
+import { loadEnv } from '../../config/env.js';
 import { publishAuditEvent, publishCertificateJob } from '../../kafka/kafka.producer.js';
 import { generateCertificatePdfBuffer } from '../../utils/certificate-pdf.js';
-import { notFound } from '../../utils/errors.js';
+import { badRequest, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import { EventsRepository } from '../events/events.repository.js';
 import { CertificatesRepository, type CertificateRow } from './certificates.repository.js';
@@ -83,5 +84,46 @@ export class CertificatesService {
     const filename = rawName.replace(/[^A-Za-z0-9_.-]/g, '_');
 
     return { filename, buffer };
+  }
+
+  async verifyCertificateCode(code: string): Promise<{
+    valid: boolean;
+    certificateCode: string;
+    volunteerName: string;
+    volunteerDepartment: string;
+    organizationName: string;
+    organizationSlug: string;
+    eventName: string;
+    eventDate: Date;
+    venue: string;
+    issueDate: Date;
+    pdfStatus: 'pending' | 'generated' | 'failed';
+    verificationUrl: string;
+  }> {
+    const normalized = code.trim().toUpperCase();
+    if (!/^VA-[A-Z0-9-]{3,36}$/.test(normalized)) {
+      throw badRequest('Invalid certificate code format');
+    }
+
+    const row = await this.repo.findPublicByCode(normalized);
+    if (!row) {
+      throw notFound('No valid certificate matches this code');
+    }
+
+    const baseFrontend = loadEnv().FRONTEND_URL.replace(/\/+$/, '');
+    return {
+      valid: true,
+      certificateCode: row.certificate_code,
+      volunteerName: row.volunteer_name,
+      volunteerDepartment: row.volunteer_department ?? 'General',
+      organizationName: row.organization_name,
+      organizationSlug: row.organization_slug,
+      eventName: row.event_name,
+      eventDate: row.event_date,
+      venue: row.venue,
+      issueDate: row.issue_date,
+      pdfStatus: row.pdf_status,
+      verificationUrl: `${baseFrontend}/verify/${encodeURIComponent(row.certificate_code)}`,
+    };
   }
 }
