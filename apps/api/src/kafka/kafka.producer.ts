@@ -8,20 +8,32 @@ import {
 } from './topics.js';
 
 let producerInstance: Producer | null = null;
+let producerConnectPromise: Promise<Producer | null> | null = null;
 
 async function getConnectedProducer(): Promise<Producer | null> {
   const kafka = getKafkaClient();
   if (!kafka) return null;
 
-  if (!producerInstance) {
-    await ensureKafkaTopics();
-    producerInstance = kafka.producer({
-      allowAutoTopicCreation: true,
-      idempotent: false,
-    });
-    await producerInstance.connect();
+  if (producerInstance) {
+    return producerInstance;
   }
-  return producerInstance;
+
+  if (!producerConnectPromise) {
+    producerConnectPromise = (async () => {
+      await ensureKafkaTopics();
+      const producer = kafka.producer({
+        allowAutoTopicCreation: true,
+        idempotent: false,
+      });
+      await producer.connect();
+      producerInstance = producer;
+      return producer;
+    })().finally(() => {
+      producerConnectPromise = null;
+    });
+  }
+
+  return producerConnectPromise;
 }
 
 async function publishMessage(topic: string, key: string, payload: unknown): Promise<boolean> {
@@ -77,6 +89,9 @@ export async function publishAuditEvent(payload: AuditEventPayload): Promise<boo
 }
 
 export async function disconnectKafkaProducer(): Promise<void> {
+  if (producerConnectPromise) {
+    await producerConnectPromise.catch(() => undefined);
+  }
   if (producerInstance) {
     const p = producerInstance;
     producerInstance = null;

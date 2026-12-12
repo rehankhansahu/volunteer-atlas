@@ -480,6 +480,44 @@ export function buildOpenApiSpec(serverUrl = 'http://localhost:4000') {
           },
         },
       },
+      '/api/v1/rpc': {
+        post: {
+          tags: ['JSON-RPC 2.0'],
+          summary: 'Execute JSON-RPC 2.0 batch/action procedures (Admin)',
+          description:
+            'Supported methods: approveApplication, bulkMarkAttendance, generateEventCertificates. Supports single or array batch JSON-RPC 2.0 payloads.',
+          security: [{ bearerAuth: [] }],
+          parameters: [{ $ref: '#/components/parameters/TenantHeader' }],
+          requestBody: {
+            required: true,
+            content: {
+              'application/json': {
+                schema: {
+                  type: 'object',
+                  required: ['jsonrpc', 'method'],
+                  properties: {
+                    jsonrpc: { type: 'string', enum: ['2.0'] },
+                    id: { type: 'string', example: '1' },
+                    method: {
+                      type: 'string',
+                      enum: [
+                        'approveApplication',
+                        'bulkMarkAttendance',
+                        'generateEventCertificates',
+                      ],
+                    },
+                    params: { type: 'object' },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            '200': { description: 'JSON-RPC 2.0 response or batch array' },
+            '403': { description: 'RBAC or cross-tenant denied' },
+          },
+        },
+      },
     },
   };
 }

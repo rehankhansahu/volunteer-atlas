@@ -16,6 +16,7 @@ import { createEventsRouter } from './modules/events/events.routes.js';
 import { createRolesRouter } from './modules/roles/roles.routes.js';
 import { createTenantsRouter } from './modules/tenants/tenants.routes.js';
 import { createDashboardRouter, createUsersRouter } from './modules/users/users.routes.js';
+import { createRpcRouter } from './rpc/rpc.router.js';
 
 export function createApp(): Express {
   const env = loadEnv();
@@ -82,6 +83,7 @@ export function createApp(): Express {
   app.use('/api/v1/roles', createRolesRouter());
   app.use('/api/v1/attendance', createAttendanceRouter());
   app.use('/api/v1/certificates', createCertificatesRouter());
+  app.use('/api/v1/rpc', createRpcRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
