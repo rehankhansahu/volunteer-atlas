@@ -1,0 +1,24 @@
+@import 'tailwindcss';
+
+:root {
+  --bg-base: #f8f9fc;
+  --bg-card: #ffffff;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-sub: #475569;
+  --accent: #6366f1;
+}
+
+[data-theme='dark'] {
+  --bg-base: #0f1117;
+  --bg-card: #1a1d27;
+  --border: #2d3148;
+  --text-primary: #f1f5f9;
+  --text-sub: #94a3b8;
+  --accent: #6366f1;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+}
