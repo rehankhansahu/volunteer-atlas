@@ -1,0 +1,63 @@
+import {
+  getSocketServer,
+  tenantAdminsRoom,
+  tenantEventRoom,
+  tenantUserRoom,
+} from './socket.server.js';
+
+export interface ApplicationUpdatedEvent {
+  tenantId: string;
+  applicationId: string;
+  eventId: string;
+  volunteerId: string;
+  status: 'pending' | 'approved' | 'rejected';
+  updatedAt: string;
+}
+
+export interface AttendanceUpdatedEvent {
+  tenantId: string;
+  eventId: string;
+  volunteerId: string;
+  attendanceStatus: 'present' | 'absent';
+  updatedAt: string;
+}
+
+export interface RoleAssignedEvent {
+  tenantId: string;
+  eventId: string;
+  volunteerId: string;
+  roleName: string;
+  updatedAt: string;
+}
+
+export function emitApplicationUpdated(payload: ApplicationUpdatedEvent): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.to([
+    tenantAdminsRoom(payload.tenantId),
+    tenantUserRoom(payload.tenantId, payload.volunteerId),
+    tenantEventRoom(payload.tenantId, payload.eventId),
+  ]).emit('application:updated', payload);
+}
+
+export function emitAttendanceUpdated(payload: AttendanceUpdatedEvent): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.to([
+    tenantAdminsRoom(payload.tenantId),
+    tenantUserRoom(payload.tenantId, payload.volunteerId),
+    tenantEventRoom(payload.tenantId, payload.eventId),
+  ]).emit('attendance:updated', payload);
+}
+
+export function emitRoleAssigned(payload: RoleAssignedEvent): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.to([
+    tenantUserRoom(payload.tenantId, payload.volunteerId),
+    tenantEventRoom(payload.tenantId, payload.eventId),
+  ]).emit('role:assigned', payload);
+}

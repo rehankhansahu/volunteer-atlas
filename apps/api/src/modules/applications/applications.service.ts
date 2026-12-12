@@ -1,5 +1,6 @@
 import { invalidateTenantEventsCache } from '../../cache/cache-keys.js';
 import type { ApplicationStatus } from '../../domain/constants.js';
+import { emitApplicationUpdated } from '../../sockets/socket.emitter.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import { EventsRepository } from '../events/events.repository.js';
@@ -54,6 +55,14 @@ export class ApplicationsService {
 
     const created = await this.repo.create(input);
     await invalidateTenantEventsCache(input.tenantId, input.eventId);
+    emitApplicationUpdated({
+      tenantId: created.tenant_id,
+      applicationId: created.id,
+      eventId: created.event_id,
+      volunteerId: created.volunteer_id,
+      status: created.status,
+      updatedAt: new Date(created.updated_at).toISOString(),
+    });
     return created;
   }
 
@@ -68,6 +77,14 @@ export class ApplicationsService {
       throw notFound('Application not found in this organization');
     }
     await invalidateTenantEventsCache(input.tenantId, updated.event_id);
+    emitApplicationUpdated({
+      tenantId: updated.tenant_id,
+      applicationId: updated.id,
+      eventId: updated.event_id,
+      volunteerId: updated.volunteer_id,
+      status: updated.status,
+      updatedAt: new Date(updated.updated_at).toISOString(),
+    });
     return updated;
   }
 }

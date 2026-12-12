@@ -1,5 +1,6 @@
 import { query } from '../../config/database.js';
 import { VOLUNTEER_ROLES, type VolunteerRoleName } from '../../domain/constants.js';
+import { emitRoleAssigned } from '../../sockets/socket.emitter.js';
 import { badRequest, notFound } from '../../utils/errors.js';
 import { EventsRepository } from '../events/events.repository.js';
 import {
@@ -62,6 +63,16 @@ export class RolesService {
       }
     }
 
-    return this.repo.upsertRolesForEvent(input);
+    const saved = await this.repo.upsertRolesForEvent(input);
+    for (const row of saved) {
+      emitRoleAssigned({
+        tenantId: row.tenant_id,
+        eventId: row.event_id,
+        volunteerId: row.volunteer_id,
+        roleName: row.role_name,
+        updatedAt: new Date(row.updated_at).toISOString(),
+      });
+    }
+    return saved;
   }
 }

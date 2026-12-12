@@ -1,5 +1,6 @@
 import { query } from '../../config/database.js';
 import type { AttendanceStatus } from '../../domain/constants.js';
+import { emitAttendanceUpdated } from '../../sockets/socket.emitter.js';
 import { badRequest, notFound } from '../../utils/errors.js';
 import { EventsRepository } from '../events/events.repository.js';
 import {
@@ -61,6 +62,16 @@ export class AttendanceService {
       }
     }
 
-    return this.repo.upsertAttendanceForEvent(input);
+    const saved = await this.repo.upsertAttendanceForEvent(input);
+    for (const row of saved) {
+      emitAttendanceUpdated({
+        tenantId: row.tenant_id,
+        eventId: row.event_id,
+        volunteerId: row.volunteer_id,
+        attendanceStatus: row.attendance_status,
+        updatedAt: new Date(row.updated_at).toISOString(),
+      });
+    }
+    return saved;
   }
 }
