@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 import { loadEnv } from './config/env.js';
 import { buildOpenApiSpec } from './docs/openapi.js';
 import { attachRequestId, errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { createApiRateLimiter } from './middleware/rate-limit.middleware.js';
 import { sanitizeInputs } from './middleware/sanitize.middleware.js';
 import { createApplicationsRouter } from './modules/applications/applications.routes.js';
 import { createAttendanceRouter } from './modules/attendance/attendance.routes.js';
@@ -35,11 +36,13 @@ export function createApp(): Express {
     cors({
       origin: allowedOrigins,
       credentials: true,
+      exposedHeaders: ['X-Request-Id', 'X-Cache', 'X-Cache-Key', 'X-Cache-Latency-Ms', 'ETag'],
     })
   );
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(sanitizeInputs);
+  app.use('/api/v1', createApiRateLimiter());
 
   app.get('/healthz', (_req: Request, res: Response) => {
     res.status(200).json({

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
+import { httpCache } from '../../middleware/http-cache.middleware.js';
 import { requireOwnershipOrAdmin, requireRole } from '../../middleware/rbac.middleware.js';
 import { resolveTenant } from '../../middleware/tenant.middleware.js';
 import { asyncHandler, paramString } from '../../utils/request.js';
@@ -43,6 +44,7 @@ export function createDashboardRouter(): Router {
     requireAuth,
     resolveTenant(),
     requireRole('TENANT_ADMIN', 'SUPER_ADMIN'),
+    httpCache({ maxAgeSeconds: 20, isPublic: false }),
     asyncHandler(controller.adminDashboard)
   );
 

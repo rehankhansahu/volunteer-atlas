@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
+import { httpCache } from '../../middleware/http-cache.middleware.js';
 import { requireRole } from '../../middleware/rbac.middleware.js';
 import { resolveTenant } from '../../middleware/tenant.middleware.js';
 import { asyncHandler } from '../../utils/request.js';
@@ -9,7 +10,12 @@ export function createEventsRouter(): Router {
   const router = Router();
   const controller = new EventsController();
 
-  router.get('/public', resolveTenant({ required: true }), asyncHandler(controller.listPublic));
+  router.get(
+    '/public',
+    resolveTenant({ required: true }),
+    httpCache({ maxAgeSeconds: 60, staleWhileRevalidateSeconds: 120, isPublic: true }),
+    asyncHandler(controller.listPublic)
+  );
 
   router.post(
     '/generate-description',
@@ -19,8 +25,20 @@ export function createEventsRouter(): Router {
     asyncHandler(controller.generateDescription)
   );
 
-  router.get('/', requireAuth, resolveTenant(), asyncHandler(controller.list));
-  router.get('/:id', requireAuth, resolveTenant(), asyncHandler(controller.getById));
+  router.get(
+    '/',
+    requireAuth,
+    resolveTenant(),
+    httpCache({ maxAgeSeconds: 30, isPublic: false }),
+    asyncHandler(controller.list)
+  );
+  router.get(
+    '/:id',
+    requireAuth,
+    resolveTenant(),
+    httpCache({ maxAgeSeconds: 30, isPublic: false }),
+    asyncHandler(controller.getById)
+  );
   router.post(
     '/',
     requireAuth,

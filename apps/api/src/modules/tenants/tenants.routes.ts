@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
+import { httpCache } from '../../middleware/http-cache.middleware.js';
 import { requireRole } from '../../middleware/rbac.middleware.js';
 import { resolveTenant } from '../../middleware/tenant.middleware.js';
 import { asyncHandler } from '../../utils/request.js';
@@ -9,7 +10,11 @@ export function createTenantsRouter(): Router {
   const router = Router();
   const controller = new TenantsController();
 
-  router.get('/', asyncHandler(controller.list));
+  router.get(
+    '/',
+    httpCache({ maxAgeSeconds: 120, staleWhileRevalidateSeconds: 300, isPublic: true }),
+    asyncHandler(controller.list)
+  );
   router.get(
     '/:id',
     requireAuth,

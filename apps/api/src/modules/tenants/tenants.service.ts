@@ -1,20 +1,37 @@
+import { cacheAside, type CacheAsideResult } from '../../cache/cache-aside.js';
+import {
+  buildPublicTenantsKey,
+  CACHE_TTL,
+  invalidatePublicTenantsCache,
+} from '../../cache/cache-keys.js';
 import type { Role, TenantRecord } from '../../domain/types.js';
 import { conflict, forbidden, notFound } from '../../utils/errors.js';
 import { TenantsRepository } from './tenants.repository.js';
 
+export interface PublicTenantItem {
+  id: string;
+  name: string;
+  slug: string;
+  tagline: string | null;
+}
+
 export class TenantsService {
   constructor(private readonly repo = new TenantsRepository()) {}
 
-  async listPublicTenants(): Promise<
-    Array<{ id: string; name: string; slug: string; tagline: string | null }>
-  > {
-    const tenants = await this.repo.listActive();
-    return tenants.map((t) => ({
-      id: t.id,
-      name: t.name,
-      slug: t.slug,
-      tagline: t.tagline,
-    }));
+  async listPublicTenants(): Promise<CacheAsideResult<PublicTenantItem[]>> {
+    return cacheAside({
+      key: buildPublicTenantsKey(),
+      ttlSeconds: CACHE_TTL.PUBLIC_TENANTS,
+      fetcher: async () => {
+        const tenants = await this.repo.listActive();
+        return tenants.map((t) => ({
+          id: t.id,
+          name: t.name,
+          slug: t.slug,
+          tagline: t.tagline,
+        }));
+      },
+    });
   }
 
   async getTenantForActor(
@@ -43,6 +60,8 @@ export class TenantsService {
     if (existing) {
       throw conflict(`Organization slug '${input.slug}' already exists`);
     }
-    return this.repo.create(input);
+    const created = await this.repo.create(input);
+    await invalidatePublicTenantsCache();
+    return created;
   }
 }

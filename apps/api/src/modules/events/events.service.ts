@@ -1,3 +1,11 @@
+import { cacheAside, type CacheAsideResult } from '../../cache/cache-aside.js';
+import {
+  buildEventDetailKey,
+  buildEventsListKey,
+  CACHE_TTL,
+  getTenantEventsVersion,
+  invalidateTenantEventsCache,
+} from '../../cache/cache-keys.js';
 import { loadEnv } from '../../config/env.js';
 import { AppError, badRequest, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -15,17 +23,44 @@ export class EventsService {
     upcomingOnly?: boolean;
     sortBy: 'event_date' | 'created_at' | 'event_name';
     sortOrder: 'asc' | 'desc';
-  }): Promise<PaginatedResult<EventRow>> {
-    const { rows, total } = await this.repo.listInTenant(input);
-    return buildPaginatedResult(rows, total, input.page, input.limit);
+  }): Promise<CacheAsideResult<PaginatedResult<EventRow>>> {
+    const version = await getTenantEventsVersion(input.tenantId);
+    const key = buildEventsListKey(input.tenantId, version, input.volunteerId, {
+      page: input.page,
+      limit: input.limit,
+      search: input.search,
+      upcomingOnly: input.upcomingOnly,
+      sortBy: input.sortBy,
+      sortOrder: input.sortOrder,
+    });
+
+    return cacheAside({
+      key,
+      ttlSeconds: CACHE_TTL.EVENTS_LIST,
+      fetcher: async () => {
+        const { rows, total } = await this.repo.listInTenant(input);
+        return buildPaginatedResult(rows, total, input.page, input.limit);
+      },
+    });
   }
 
-  async getEvent(eventId: string, tenantId: string, volunteerId?: string): Promise<EventRow> {
-    const event = await this.repo.findByIdInTenant(eventId, tenantId, volunteerId);
-    if (!event) {
-      throw notFound('Event not found in this organization');
-    }
-    return event;
+  async getEvent(
+    eventId: string,
+    tenantId: string,
+    volunteerId?: string
+  ): Promise<CacheAsideResult<EventRow>> {
+    const key = buildEventDetailKey(tenantId, eventId, volunteerId);
+    return cacheAside({
+      key,
+      ttlSeconds: CACHE_TTL.EVENT_DETAIL,
+      fetcher: async () => {
+        const event = await this.repo.findByIdInTenant(eventId, tenantId, volunteerId);
+        if (!event) {
+          throw notFound('Event not found in this organization');
+        }
+        return event;
+      },
+    });
   }
 
   async createEvent(input: {
@@ -41,7 +76,9 @@ export class EventsService {
     if (input.eventDate < today) {
       throw badRequest('Event date must be today or in the future');
     }
-    return this.repo.create(input);
+    const created = await this.repo.create(input);
+    await invalidateTenantEventsCache(input.tenantId, created.id);
+    return created;
   }
 
   async updateEvent(
@@ -59,6 +96,7 @@ export class EventsService {
     if (!updated) {
       throw notFound('Event not found in this organization');
     }
+    await invalidateTenantEventsCache(tenantId, eventId);
     return updated;
   }
 
@@ -67,15 +105,16 @@ export class EventsService {
     if (!deleted) {
       throw notFound('Event not found in this organization');
     }
+    await invalidateTenantEventsCache(tenantId, eventId);
   }
 
   async listEventVolunteers(
     eventId: string,
     tenantId: string
   ): Promise<{ event: EventRow; volunteers: EventVolunteerRow[] }> {
-    const event = await this.getEvent(eventId, tenantId);
+    const eventResult = await this.getEvent(eventId, tenantId);
     const volunteers = await this.repo.listEventVolunteers(eventId, tenantId);
-    return { event, volunteers };
+    return { event: eventResult.value, volunteers };
   }
 
   async generateDescription(eventName: string): Promise<string> {

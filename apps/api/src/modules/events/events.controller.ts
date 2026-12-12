@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { attachCacheHeaders } from '../../cache/cache-aside.js';
 import { unauthorized } from '../../utils/errors.js';
 import { paginationQuerySchema } from '../../utils/pagination.js';
 import { paramString } from '../../utils/request.js';
@@ -30,7 +31,7 @@ export class EventsController {
   listPublic = async (req: Request, res: Response): Promise<void> => {
     if (!req.tenant) throw unauthorized('Tenant context required');
     const q = listEventsQuerySchema.parse(req.query);
-    const result = await this.service.listEvents({
+    const cached = await this.service.listEvents({
       tenantId: req.tenant.id,
       page: q.page,
       limit: q.limit,
@@ -39,13 +40,14 @@ export class EventsController {
       sortBy: q.sortBy,
       sortOrder: q.sortOrder,
     });
-    res.status(200).json({ data: result.items, meta: result.meta });
+    attachCacheHeaders(res, cached);
+    res.status(200).json({ data: cached.value.items, meta: cached.value.meta });
   };
 
   list = async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.tenant) throw unauthorized();
     const q = listEventsQuerySchema.parse(req.query);
-    const result = await this.service.listEvents({
+    const cached = await this.service.listEvents({
       tenantId: req.tenant.id,
       volunteerId: req.user.role === 'VOLUNTEER' ? req.user.sub : undefined,
       page: q.page,
@@ -55,17 +57,19 @@ export class EventsController {
       sortBy: q.sortBy,
       sortOrder: q.sortOrder,
     });
-    res.status(200).json({ data: result.items, meta: result.meta });
+    attachCacheHeaders(res, cached);
+    res.status(200).json({ data: cached.value.items, meta: cached.value.meta });
   };
 
   getById = async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.tenant) throw unauthorized();
-    const event = await this.service.getEvent(
+    const cached = await this.service.getEvent(
       paramString(req.params.id),
       req.tenant.id,
       req.user.role === 'VOLUNTEER' ? req.user.sub : undefined
     );
-    res.status(200).json({ data: event });
+    attachCacheHeaders(res, cached);
+    res.status(200).json({ data: cached.value });
   };
 
   create = async (req: Request, res: Response): Promise<void> => {

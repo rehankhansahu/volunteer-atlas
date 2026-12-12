@@ -1,3 +1,4 @@
+import { invalidateTenantEventsCache } from '../../cache/cache-keys.js';
 import type { ApplicationStatus } from '../../domain/constants.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -51,7 +52,9 @@ export class ApplicationsService {
       throw conflict('You have already applied to this event');
     }
 
-    return this.repo.create(input);
+    const created = await this.repo.create(input);
+    await invalidateTenantEventsCache(input.tenantId, input.eventId);
+    return created;
   }
 
   async reviewApplication(input: {
@@ -64,6 +67,7 @@ export class ApplicationsService {
     if (!updated) {
       throw notFound('Application not found in this organization');
     }
+    await invalidateTenantEventsCache(input.tenantId, updated.event_id);
     return updated;
   }
 }

@@ -1,3 +1,5 @@
+import { cacheAside, type CacheAsideResult } from '../../cache/cache-aside.js';
+import { buildAdminDashboardKey, CACHE_TTL } from '../../cache/cache-keys.js';
 import { toSafeUser, type SafeUser } from '../../domain/types.js';
 import { notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -39,8 +41,12 @@ export class UsersService {
     return { user: toSafeUser(user), activities };
   }
 
-  async getAdminDashboard(tenantId: string): Promise<AdminDashboardStats> {
-    return this.repo.getAdminDashboardStats(tenantId);
+  async getAdminDashboard(tenantId: string): Promise<CacheAsideResult<AdminDashboardStats>> {
+    return cacheAside({
+      key: buildAdminDashboardKey(tenantId),
+      ttlSeconds: CACHE_TTL.ADMIN_DASHBOARD,
+      fetcher: () => this.repo.getAdminDashboardStats(tenantId),
+    });
   }
 
   async getVolunteerDashboard(

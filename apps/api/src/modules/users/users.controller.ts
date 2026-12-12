@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { attachCacheHeaders } from '../../cache/cache-aside.js';
 import { unauthorized } from '../../utils/errors.js';
 import { paginationQuerySchema } from '../../utils/pagination.js';
 import { paramString } from '../../utils/request.js';
@@ -39,8 +40,9 @@ export class UsersController {
 
   adminDashboard = async (req: Request, res: Response): Promise<void> => {
     if (!req.tenant) throw unauthorized();
-    const stats = await this.service.getAdminDashboard(req.tenant.id);
-    res.status(200).json({ data: stats });
+    const cached = await this.service.getAdminDashboard(req.tenant.id);
+    attachCacheHeaders(res, cached);
+    res.status(200).json({ data: cached.value });
   };
 
   volunteerDashboard = async (req: Request, res: Response): Promise<void> => {

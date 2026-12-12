@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
+import { attachCacheHeaders } from '../../cache/cache-aside.js';
 import { unauthorized } from '../../utils/errors.js';
 import { paramString } from '../../utils/request.js';
 import { TenantsService } from './tenants.service.js';
@@ -20,8 +21,9 @@ export class TenantsController {
   constructor(private readonly service = new TenantsService()) {}
 
   list = async (_req: Request, res: Response): Promise<void> => {
-    const tenants = await this.service.listPublicTenants();
-    res.status(200).json({ data: tenants });
+    const cached = await this.service.listPublicTenants();
+    attachCacheHeaders(res, cached);
+    res.status(200).json({ data: cached.value });
   };
 
   getById = async (req: Request, res: Response): Promise<void> => {

@@ -1,3 +1,4 @@
+import { invalidateTenantDashboardCache } from '../../cache/cache-keys.js';
 import { generateCertificatePdfBuffer } from '../../utils/certificate-pdf.js';
 import { notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -31,6 +32,7 @@ export class CertificatesService {
       throw notFound('Event not found in this organization');
     }
     const certificates = await this.repo.generateForPresentVolunteers(input);
+    await invalidateTenantDashboardCache(input.tenantId);
     return { count: certificates.length, certificates };
   }
 
