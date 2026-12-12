@@ -1,0 +1,139 @@
+import crypto from 'node:crypto';
+import { query, withTransaction } from '../../config/database.js';
+
+export interface CertificateRow {
+  id: string;
+  tenant_id: string;
+  volunteer_id: string;
+  event_id: string;
+  certificate_code: string;
+  issue_date: Date;
+  pdf_status: 'pending' | 'generated' | 'failed';
+  pdf_generated_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+  volunteer_name?: string;
+  volunteer_email?: string;
+  volunteer_department?: string | null;
+  event_name?: string;
+  event_date?: Date;
+  venue?: string;
+  organization_name?: string;
+}
+
+export class CertificatesRepository {
+  async findByIdAnyTenant(id: string): Promise<CertificateRow | null> {
+    const res = await query<CertificateRow>(`SELECT * FROM certificates WHERE id = $1 LIMIT 1`, [
+      id,
+    ]);
+    return res.rows[0] ?? null;
+  }
+
+  async findDetailedByIdInTenant(id: string, tenantId: string): Promise<CertificateRow | null> {
+    const res = await query<CertificateRow>(
+      `SELECT
+         c.*,
+         u.name AS volunteer_name,
+         u.email AS volunteer_email,
+         u.department AS volunteer_department,
+         e.event_name,
+         e.event_date,
+         e.venue,
+         t.name AS organization_name
+       FROM certificates c
+       JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
+       JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
+       JOIN tenants t ON t.id = c.tenant_id
+       WHERE c.id = $1 AND c.tenant_id = $2
+       LIMIT 1`,
+      [id, tenantId]
+    );
+    return res.rows[0] ?? null;
+  }
+
+  async listInTenant(input: {
+    tenantId: string;
+    volunteerId?: string;
+    eventId?: string;
+    page: number;
+    limit: number;
+  }): Promise<{ rows: CertificateRow[]; total: number }> {
+    const conditions: string[] = ['c.tenant_id = $1'];
+    const params: unknown[] = [input.tenantId];
+
+    if (input.volunteerId) {
+      params.push(input.volunteerId);
+      conditions.push(`c.volunteer_id = $${params.length}`);
+    }
+    if (input.eventId) {
+      params.push(input.eventId);
+      conditions.push(`c.event_id = $${params.length}`);
+    }
+
+    const whereSql = conditions.join(' AND ');
+    const countRes = await query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total FROM certificates c WHERE ${whereSql}`,
+      params
+    );
+    const total = countRes.rows[0]?.total ?? 0;
+
+    const offset = (input.page - 1) * input.limit;
+    const listParams = [...params, input.limit, offset];
+    const listRes = await query<CertificateRow>(
+      `SELECT
+         c.*,
+         u.name AS volunteer_name,
+         u.email AS volunteer_email,
+         u.department AS volunteer_department,
+         e.event_name,
+         e.event_date,
+         e.venue,
+         t.name AS organization_name
+       FROM certificates c
+       JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
+       JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
+       JOIN tenants t ON t.id = c.tenant_id
+       WHERE ${whereSql}
+       ORDER BY c.issue_date DESC, c.created_at DESC
+       LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+      listParams
+    );
+
+    return { rows: listRes.rows, total };
+  }
+
+  async generateForPresentVolunteers(input: {
+    tenantId: string;
+    tenantSlug: string;
+    eventId: string;
+  }): Promise<CertificateRow[]> {
+    return withTransaction(async (client) => {
+      const presentRes = await client.query<{ volunteer_id: string }>(
+        `SELECT volunteer_id FROM attendance
+         WHERE tenant_id = $1 AND event_id = $2 AND attendance_status = 'present'`,
+        [input.tenantId, input.eventId]
+      );
+
+      const generated: CertificateRow[] = [];
+      const prefix = `VA-${input.tenantSlug.slice(0, 3).toUpperCase()}`;
+
+      for (const row of presentRes.rows) {
+        const suffix = crypto.randomBytes(3).toString('hex').toUpperCase();
+        const certCode = `${prefix}-${suffix}`;
+        const res = await client.query<CertificateRow>(
+          `INSERT INTO certificates (tenant_id, volunteer_id, event_id, certificate_code, issue_date, pdf_status, pdf_generated_at)
+           VALUES ($1, $2, $3, $4, CURRENT_DATE, 'generated', NOW())
+           ON CONFLICT (tenant_id, volunteer_id, event_id) DO UPDATE
+             SET pdf_status = 'generated',
+                 pdf_generated_at = COALESCE(certificates.pdf_generated_at, NOW()),
+                 updated_at = NOW()
+           RETURNING *`,
+          [input.tenantId, row.volunteer_id, input.eventId, certCode]
+        );
+        generated.push(res.rows[0]);
+      }
+
+      return generated;
+    });
+  }
+}

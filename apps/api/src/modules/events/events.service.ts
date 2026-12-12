@@ -1,0 +1,121 @@
+import { loadEnv } from '../../config/env.js';
+import { AppError, badRequest, notFound } from '../../utils/errors.js';
+import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
+import { EventsRepository, type EventRow, type EventVolunteerRow } from './events.repository.js';
+
+export class EventsService {
+  constructor(private readonly repo = new EventsRepository()) {}
+
+  async listEvents(input: {
+    tenantId: string;
+    volunteerId?: string;
+    page: number;
+    limit: number;
+    search?: string;
+    upcomingOnly?: boolean;
+    sortBy: 'event_date' | 'created_at' | 'event_name';
+    sortOrder: 'asc' | 'desc';
+  }): Promise<PaginatedResult<EventRow>> {
+    const { rows, total } = await this.repo.listInTenant(input);
+    return buildPaginatedResult(rows, total, input.page, input.limit);
+  }
+
+  async getEvent(eventId: string, tenantId: string, volunteerId?: string): Promise<EventRow> {
+    const event = await this.repo.findByIdInTenant(eventId, tenantId, volunteerId);
+    if (!event) {
+      throw notFound('Event not found in this organization');
+    }
+    return event;
+  }
+
+  async createEvent(input: {
+    tenantId: string;
+    createdBy: string;
+    eventName: string;
+    eventDate: string;
+    venue: string;
+    description: string;
+    requiredVolunteers: number;
+  }): Promise<EventRow> {
+    const today = new Date().toISOString().slice(0, 10);
+    if (input.eventDate < today) {
+      throw badRequest('Event date must be today or in the future');
+    }
+    return this.repo.create(input);
+  }
+
+  async updateEvent(
+    eventId: string,
+    tenantId: string,
+    input: Partial<{
+      eventName: string;
+      eventDate: string;
+      venue: string;
+      description: string;
+      requiredVolunteers: number;
+    }>
+  ): Promise<EventRow> {
+    const updated = await this.repo.updateInTenant(eventId, tenantId, input);
+    if (!updated) {
+      throw notFound('Event not found in this organization');
+    }
+    return updated;
+  }
+
+  async deleteEvent(eventId: string, tenantId: string): Promise<void> {
+    const deleted = await this.repo.deleteInTenant(eventId, tenantId);
+    if (!deleted) {
+      throw notFound('Event not found in this organization');
+    }
+  }
+
+  async listEventVolunteers(
+    eventId: string,
+    tenantId: string
+  ): Promise<{ event: EventRow; volunteers: EventVolunteerRow[] }> {
+    const event = await this.getEvent(eventId, tenantId);
+    const volunteers = await this.repo.listEventVolunteers(eventId, tenantId);
+    return { event, volunteers };
+  }
+
+  async generateDescription(eventName: string): Promise<string> {
+    const env = loadEnv();
+    if (!env.GEMINI_API_KEY) {
+      throw new AppError(500, 'GEMINI_NOT_CONFIGURED', 'Gemini API key is not configured');
+    }
+
+    const prompt =
+      `Create an engaging, professional, and clear volunteer event description for an event titled: '${eventName}'. ` +
+      `Include sections like 'About the Event', 'What Volunteers Will Do', and 'Benefits of Joining'. ` +
+      `Keep the tone inspiring. Do not use any markdown formatting like asterisks (**) or hashes (#), write in clean plain text with standard spacing.`;
+
+    const url = `https://generativelanguage.googleapis.com/v1/models/${encodeURIComponent(env.GEMINI_MODEL)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+      }),
+    });
+
+    const json = (await response.json()) as {
+      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+      error?: { message?: string };
+    };
+
+    if (!response.ok) {
+      throw new AppError(
+        502,
+        'GEMINI_UPSTREAM_ERROR',
+        json.error?.message ?? 'Failed to generate event description via Gemini'
+      );
+    }
+
+    const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+    if (!text) {
+      throw new AppError(502, 'GEMINI_EMPTY_RESPONSE', 'Gemini returned an empty description');
+    }
+    return text;
+  }
+}

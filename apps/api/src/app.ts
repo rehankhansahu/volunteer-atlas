@@ -2,11 +2,19 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
+import swaggerUi from 'swagger-ui-express';
 import { loadEnv } from './config/env.js';
+import { buildOpenApiSpec } from './docs/openapi.js';
 import { attachRequestId, errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { sanitizeInputs } from './middleware/sanitize.middleware.js';
+import { createApplicationsRouter } from './modules/applications/applications.routes.js';
+import { createAttendanceRouter } from './modules/attendance/attendance.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { createCertificatesRouter } from './modules/certificates/certificates.routes.js';
+import { createEventsRouter } from './modules/events/events.routes.js';
+import { createRolesRouter } from './modules/roles/roles.routes.js';
 import { createTenantsRouter } from './modules/tenants/tenants.routes.js';
-import { createUsersRouter } from './modules/users/users.routes.js';
+import { createDashboardRouter, createUsersRouter } from './modules/users/users.routes.js';
 
 export function createApp(): Express {
   const env = loadEnv();
@@ -17,7 +25,12 @@ export function createApp(): Express {
 
   app.set('trust proxy', 1);
   app.use(attachRequestId);
-  app.use(helmet());
+  app.use((req, res, next) => {
+    if (req.path.startsWith('/api/docs')) {
+      return helmet({ contentSecurityPolicy: false })(req, res, next);
+    }
+    return helmet()(req, res, next);
+  });
   app.use(
     cors({
       origin: allowedOrigins,
@@ -26,6 +39,7 @@ export function createApp(): Express {
   );
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
+  app.use(sanitizeInputs);
 
   app.get('/healthz', (_req: Request, res: Response) => {
     res.status(200).json({
@@ -34,6 +48,19 @@ export function createApp(): Express {
       timestamp: new Date().toISOString(),
     });
   });
+
+  app.get('/api/docs.json', (req: Request, res: Response) => {
+    const baseUrl = `${req.protocol}://${req.get('host') ?? `localhost:${env.PORT}`}`;
+    res.status(200).json(buildOpenApiSpec(baseUrl));
+  });
+
+  app.use(
+    '/api/docs',
+    swaggerUi.serve,
+    swaggerUi.setup(buildOpenApiSpec(), {
+      customSiteTitle: 'Volunteer Atlas — Swagger API Docs',
+    })
+  );
 
   app.get('/api/v1', (_req: Request, res: Response) => {
     res.status(200).json({
@@ -46,6 +73,12 @@ export function createApp(): Express {
   app.use('/api/v1/tenants', createTenantsRouter());
   app.use('/api/v1/auth', createAuthRouter());
   app.use('/api/v1/users', createUsersRouter());
+  app.use('/api/v1/dashboard', createDashboardRouter());
+  app.use('/api/v1/events', createEventsRouter());
+  app.use('/api/v1/applications', createApplicationsRouter());
+  app.use('/api/v1/roles', createRolesRouter());
+  app.use('/api/v1/attendance', createAttendanceRouter());
+  app.use('/api/v1/certificates', createCertificatesRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

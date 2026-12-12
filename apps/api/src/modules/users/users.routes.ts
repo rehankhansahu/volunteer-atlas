@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
-import { requireOwnershipOrAdmin } from '../../middleware/rbac.middleware.js';
+import { requireOwnershipOrAdmin, requireRole } from '../../middleware/rbac.middleware.js';
 import { resolveTenant } from '../../middleware/tenant.middleware.js';
 import { asyncHandler, paramString } from '../../utils/request.js';
 import { UsersController } from './users.controller.js';
@@ -12,6 +12,14 @@ export function createUsersRouter(): Router {
   const usersRepo = new UsersRepository();
 
   router.get(
+    '/',
+    requireAuth,
+    resolveTenant(),
+    requireRole('TENANT_ADMIN', 'SUPER_ADMIN'),
+    asyncHandler(controller.list)
+  );
+
+  router.get(
     '/:id',
     requireAuth,
     resolveTenant(),
@@ -21,6 +29,28 @@ export function createUsersRouter(): Router {
       return { tenantId: target.tenant_id, ownerUserId: target.id };
     }),
     asyncHandler(controller.getById)
+  );
+
+  return router;
+}
+
+export function createDashboardRouter(): Router {
+  const router = Router();
+  const controller = new UsersController();
+
+  router.get(
+    '/admin',
+    requireAuth,
+    resolveTenant(),
+    requireRole('TENANT_ADMIN', 'SUPER_ADMIN'),
+    asyncHandler(controller.adminDashboard)
+  );
+
+  router.get(
+    '/volunteer',
+    requireAuth,
+    resolveTenant(),
+    asyncHandler(controller.volunteerDashboard)
   );
 
   return router;
