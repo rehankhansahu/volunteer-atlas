@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 
@@ -20,12 +20,13 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, tenant, isLoading, logout, liveNotice, clearNotice } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (!isLoading && !user) {
+    if (!isLoading && !isLoggingOut && !user) {
       router.replace('/volunteer/login');
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, isLoggingOut, user, router]);
 
   if (isLoading || !user) {
     return (
@@ -60,8 +61,9 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
           <button
             type="button"
             onClick={async () => {
+              setIsLoggingOut(true);
               await logout();
-              router.push('/');
+              router.replace('/');
             }}
             className="cursor-pointer rounded-[6px] border border-[var(--border)] bg-transparent px-2.5 py-1 text-[12px] text-[var(--text-sub)] transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]"
           >

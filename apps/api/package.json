@@ -13,7 +13,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:benchmark": "tsx src/db/benchmark-explain.ts",
     "worker:kafka": "tsx src/kafka/worker.ts",
-    "test": "echo \"Tests will be added in Phase 11\" && exit 0"
+    "test": "vitest run"
   },
   "dependencies": {
     "@socket.io/redis-adapter": "^8.3.0",
@@ -47,9 +47,12 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
     "@types/swagger-ui-express": "^4.1.8",
     "socket.io-client": "^4.8.4",
+    "supertest": "^7.3.2",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.3"
+    "typescript": "^5.7.3",
+    "vitest": "^5.1.2"
   }
 }

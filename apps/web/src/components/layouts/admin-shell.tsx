@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 
@@ -11,16 +11,17 @@ export function AdminShell({ title, children }: { title: string; children: React
   const pathname = usePathname();
   const router = useRouter();
   const { user, tenant, isLoading, logout, liveNotice, clearNotice } = useAuth();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
-    if (!isLoading) {
+    if (!isLoading && !isLoggingOut) {
       if (!user) {
         router.replace('/admin/login');
       } else if (user.role === 'VOLUNTEER') {
         router.replace('/volunteer/dashboard');
       }
     }
-  }, [isLoading, user, router]);
+  }, [isLoading, isLoggingOut, user, router]);
 
   if (isLoading || !user || user.role === 'VOLUNTEER') {
     return (
@@ -102,8 +103,9 @@ export function AdminShell({ title, children }: { title: string; children: React
           <button
             type="button"
             onClick={async () => {
+              setIsLoggingOut(true);
               await logout();
-              router.push('/');
+              router.replace('/');
             }}
             className="w-full cursor-pointer rounded-[6px] border border-[#ef4444]/40 bg-transparent px-3 py-1.5 text-[13px] font-medium text-[#ef4444] transition-colors hover:bg-[#ef4444]/10"
           >

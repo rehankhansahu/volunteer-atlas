@@ -10,6 +10,39 @@ jobs:
   quality-and-build:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: volunteer_atlas
+          POSTGRES_PASSWORD: ci_test_password
+          POSTGRES_DB: volunteer_atlas_ci
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - '6379:6379'
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://volunteer_atlas:ci_test_password@localhost:5432/volunteer_atlas_ci?sslmode=disable
+      DATABASE_URL_POOLED: postgresql://volunteer_atlas:ci_test_password@localhost:5432/volunteer_atlas_ci?sslmode=disable
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-test-access-secret-minimum-32-characters-long
+      JWT_REFRESH_SECRET: ci-test-refresh-secret-minimum-32-characters-long
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -35,5 +68,10 @@ jobs:
       - name: Build workspaces
         run: npm run build
 
-      - name: Run tests
+      - name: Run database migrations and seed
+        run: |
+          npm run db:migrate --workspace=apps/api
+          npm run db:seed --workspace=apps/api
+
+      - name: Run API integration tests
         run: npm test
