@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
+import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Volunteer Atlas — A Smart Multi-Tenant Volunteer Management Platform',
+  title: {
+    default: 'Volunteer Atlas — A Smart Multi-Tenant Volunteer Management Platform',
+    template: '%s — Volunteer Atlas',
+  },
   description:
-    'Volunteer Atlas helps organizations manage events, volunteers, roles, attendance, and participation certificates.',
+    'Volunteer Atlas is a smart multi-tenant SaaS platform empowering organizations to manage events, volunteer applications, roles, attendance, and PDF certificates.',
 };
 
 export default function RootLayout({
@@ -13,8 +17,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="dark">
-      <body>{children}</body>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <body>
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

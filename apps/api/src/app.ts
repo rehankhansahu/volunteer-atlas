@@ -3,9 +3,13 @@ import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
+import { pingRedis } from './cache/redis.js';
+import { query } from './config/database.js';
 import { loadEnv } from './config/env.js';
 import { buildOpenApiSpec } from './docs/openapi.js';
+import { checkKafkaHealth } from './kafka/kafka.client.js';
 import { attachRequestId, errorHandler, notFoundHandler } from './middleware/error.middleware.js';
+import { httpLogger } from './middleware/logger.middleware.js';
 import { createApiRateLimiter } from './middleware/rate-limit.middleware.js';
 import { sanitizeInputs } from './middleware/sanitize.middleware.js';
 import { createApplicationsRouter } from './modules/applications/applications.routes.js';
@@ -18,6 +22,16 @@ import { createTenantsRouter } from './modules/tenants/tenants.routes.js';
 import { createDashboardRouter, createUsersRouter } from './modules/users/users.routes.js';
 import { createRpcRouter } from './rpc/rpc.router.js';
 
+async function checkPostgresHealth(): Promise<{ ok: boolean; latencyMs: number | null }> {
+  const start = performance.now();
+  try {
+    await query('SELECT 1');
+    return { ok: true, latencyMs: Number((performance.now() - start).toFixed(2)) };
+  } catch {
+    return { ok: false, latencyMs: Number((performance.now() - start).toFixed(2)) };
+  }
+}
+
 export function createApp(): Express {
   const env = loadEnv();
   const app = express();
@@ -27,6 +41,7 @@ export function createApp(): Express {
 
   app.set('trust proxy', 1);
   app.use(attachRequestId);
+  app.use(httpLogger);
   app.use((req, res, next) => {
     if (req.path.startsWith('/api/docs')) {
       return helmet({ contentSecurityPolicy: false })(req, res, next);
@@ -45,11 +60,27 @@ export function createApp(): Express {
   app.use(sanitizeInputs);
   app.use('/api/v1', createApiRateLimiter());
 
-  app.get('/healthz', (_req: Request, res: Response) => {
-    res.status(200).json({
-      status: 'ok',
+  app.get('/healthz', async (req: Request, res: Response) => {
+    const deep = req.query.deep !== 'false';
+    const [postgres, redis, kafka] = await Promise.all([
+      checkPostgresHealth(),
+      pingRedis(),
+      deep ? checkKafkaHealth() : Promise.resolve({ configured: false, ok: true, latencyMs: null }),
+    ]);
+
+    const redisRequired = Boolean(env.REDIS_URL);
+    const healthy = postgres.ok && (!redisRequired || redis.ok) && (!kafka.configured || kafka.ok);
+
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? 'ready' : 'degraded',
       service: 'volunteer-atlas-api',
+      requestId: req.requestId ?? null,
       timestamp: new Date().toISOString(),
+      dependencies: {
+        postgres,
+        redis: { configured: redisRequired, ...redis },
+        kafka,
+      },
     });
   });
 

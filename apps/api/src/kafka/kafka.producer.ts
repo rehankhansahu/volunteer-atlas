@@ -1,4 +1,5 @@
 import type { Producer } from 'kafkajs';
+import { logger } from '../utils/logger.js';
 import { ensureKafkaTopics, getKafkaClient } from './kafka.client.js';
 import {
   KAFKA_TOPICS,
@@ -52,25 +53,26 @@ async function publishMessage(topic: string, key: string, payload: unknown): Pro
     });
 
     const first = result[0];
-    process.stdout.write(
-      JSON.stringify({
+    logger.info(
+      {
         event: 'KAFKA_PRODUCE',
         topic,
         partitionKey: key,
         partition: first?.partition ?? null,
         offset: first?.baseOffset ?? null,
-        timestamp: new Date().toISOString(),
-      }) + '\n'
+      },
+      'Kafka event produced'
     );
     return true;
   } catch (err) {
-    process.stderr.write(
-      JSON.stringify({
+    logger.error(
+      {
         event: 'KAFKA_PRODUCE_ERROR',
         topic,
         partitionKey: key,
         error: err instanceof Error ? err.message : String(err),
-      }) + '\n'
+      },
+      'Kafka produce failed'
     );
     return false;
   }

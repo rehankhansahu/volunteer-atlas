@@ -3,6 +3,7 @@ import { query } from '../config/database.js';
 import { CertificatesRepository } from '../modules/certificates/certificates.repository.js';
 import { emitCertificateReady } from '../sockets/socket.emitter.js';
 import { generateCertificatePdfBuffer } from '../utils/certificate-pdf.js';
+import { logger, maskEmail } from '../utils/logger.js';
 import { ensureKafkaTopics, getKafkaClient } from './kafka.client.js';
 import { publishEmailEvent } from './kafka.producer.js';
 import { sendTransactionalEmail } from './mailer.js';
@@ -19,22 +20,25 @@ const certsRepo = new CertificatesRepository();
 async function handleEmailMessage(payload: EmailEventPayload): Promise<void> {
   try {
     const res = await sendTransactionalEmail(payload);
-    process.stdout.write(
-      JSON.stringify({
+    logger.info(
+      {
         event: 'KAFKA_EMAIL_PROCESSED',
         type: payload.type,
         tenantId: payload.tenantId,
+        recipientMasked: maskEmail(payload.recipientEmail),
         sent: res.sent,
         skippedReason: res.skippedReason ?? null,
-      }) + '\n'
+      },
+      'Kafka email message processed'
     );
   } catch (err) {
-    process.stderr.write(
-      JSON.stringify({
+    logger.error(
+      {
         event: 'KAFKA_EMAIL_ERROR',
         tenantId: payload.tenantId,
         error: err instanceof Error ? err.message : String(err),
-      }) + '\n'
+      },
+      'Kafka email processing failed'
     );
   }
 }
@@ -114,15 +118,15 @@ async function routeKafkaMessage(msg: EachMessagePayload): Promise<void> {
   if (!rawValue) return;
 
   const key = msg.message.key?.toString('utf8') ?? null;
-  process.stdout.write(
-    JSON.stringify({
+  logger.info(
+    {
       event: 'KAFKA_CONSUME',
       topic: msg.topic,
       partition: msg.partition,
       offset: msg.message.offset,
       partitionKey: key,
-      timestamp: new Date().toISOString(),
-    }) + '\n'
+    },
+    'Kafka message consumed'
   );
 
   const parsed = JSON.parse(rawValue) as unknown;

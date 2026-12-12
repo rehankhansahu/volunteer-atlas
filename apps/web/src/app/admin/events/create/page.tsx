@@ -1,0 +1,186 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { AdminShell } from '@/components/layouts/admin-shell';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody } from '@/components/ui/card';
+import { Input, Textarea } from '@/components/ui/input';
+import { ApiError, apiFetch } from '@/lib/api';
+
+const createEventSchema = z.object({
+  eventName: z.string().trim().min(2, 'Event name is required').max(255),
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Please pick a valid date'),
+  venue: z.string().trim().min(2, 'Venue is required').max(255),
+  description: z.string().trim().min(10, 'Description must be at least 10 characters'),
+  requiredVolunteers: z.number().int().min(1, 'At least 1 volunteer required'),
+});
+
+type CreateEventValues = z.infer<typeof createEventSchema>;
+
+export default function AdminCreateEventPage() {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [aiLoading, setAiLoading] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateEventValues>({
+    resolver: zodResolver(createEventSchema),
+  });
+
+  const handleGenerateAi = async () => {
+    const eventName = getValues('eventName')?.trim();
+    if (!eventName) {
+      setServerError('Please enter an Event Name first so Gemini AI can write a description.');
+      return;
+    }
+    setServerError(null);
+    setAiLoading(true);
+    try {
+      const res = await apiFetch<{ data: { description: string } }>(
+        '/events/generate-description',
+        {
+          method: 'POST',
+          body: JSON.stringify({ eventName }),
+        }
+      );
+      setValue('description', res.data.description, { shouldValidate: true });
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err.message : 'Failed to generate AI description');
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const onSubmit = async (values: CreateEventValues) => {
+    setServerError(null);
+    try {
+      await apiFetch('/events', {
+        method: 'POST',
+        body: JSON.stringify(values),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['events'] });
+      await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      router.push('/admin/events');
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err.message : 'Could not create event');
+    }
+  };
+
+  return (
+    <AdminShell title="Create Event">
+      <div className="mb-4 flex items-center justify-between">
+        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">
+          Create New Event
+        </h5>
+        <Link
+          href="/admin/events"
+          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline hover:border-[var(--accent)]"
+        >
+          <i className="bi bi-arrow-left mr-1.5" />
+          Back
+        </Link>
+      </div>
+
+      <Card>
+        <CardBody className="p-6">
+          {serverError && (
+            <div className="mb-4 rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3 text-[13.5px] text-[#ef4444]">
+              {serverError}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div>
+              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                Event Name <span className="text-[#ef4444]">*</span>
+              </label>
+              <Input placeholder="e.g. Clean Green Plantation Drive" {...register('eventName')} />
+              {errors.eventName && (
+                <p className="mt-1 text-[12px] text-[#ef4444]">{errors.eventName.message}</p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                  Event Date <span className="text-[#ef4444]">*</span>
+                </label>
+                <Input type="date" {...register('eventDate')} />
+                {errors.eventDate && (
+                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.eventDate.message}</p>
+                )}
+              </div>
+              <div>
+                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                  Venue <span className="text-[#ef4444]">*</span>
+                </label>
+                <Input placeholder="e.g. Main Auditorium / City Park" {...register('venue')} />
+                {errors.venue && (
+                  <p className="mt-1 text-[12px] text-[#ef4444]">{errors.venue.message}</p>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <label className="text-[13px] font-semibold text-[var(--text-sub)]">
+                  Description <span className="text-[#ef4444]">*</span>
+                </label>
+                <Button
+                  type="button"
+                  variant="outlinePrimary"
+                  size="sm"
+                  disabled={aiLoading}
+                  onClick={() => void handleGenerateAi()}
+                >
+                  {aiLoading ? '⏳ Writing Description...' : '✨ Generate with Gemini AI'}
+                </Button>
+              </div>
+              <Textarea
+                rows={8}
+                placeholder="Enter event details or write title above and click the AI button..."
+                {...register('description')}
+              />
+              {errors.description && (
+                <p className="mt-1 text-[12px] text-[#ef4444]">{errors.description.message}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                Required Volunteers <span className="text-[#ef4444]">*</span>
+              </label>
+              <Input
+                type="number"
+                min={1}
+                {...register('requiredVolunteers', { valueAsNumber: true })}
+              />
+              {errors.requiredVolunteers && (
+                <p className="mt-1 text-[12px] text-[#ef4444]">
+                  {errors.requiredVolunteers.message}
+                </p>
+              )}
+            </div>
+
+            <Button type="submit" disabled={isSubmitting}>
+              <i className="bi bi-check-circle" />
+              {isSubmitting ? 'Creating...' : 'Create Event'}
+            </Button>
+          </form>
+        </CardBody>
+      </Card>
+    </AdminShell>
+  );
+}

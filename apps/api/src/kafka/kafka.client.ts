@@ -106,3 +106,33 @@ export function resetKafkaClientForTest(): void {
   kafkaInstance = null;
   topicsEnsured = false;
 }
+
+export async function checkKafkaHealth(): Promise<{
+  configured: boolean;
+  ok: boolean;
+  latencyMs: number | null;
+}> {
+  const kafka = getKafkaClient();
+  if (!kafka) {
+    return { configured: false, ok: true, latencyMs: null };
+  }
+  const start = performance.now();
+  const admin = kafka.admin();
+  try {
+    await admin.connect();
+    await admin.listTopics();
+    return {
+      configured: true,
+      ok: true,
+      latencyMs: Number((performance.now() - start).toFixed(2)),
+    };
+  } catch {
+    return {
+      configured: true,
+      ok: false,
+      latencyMs: Number((performance.now() - start).toFixed(2)),
+    };
+  } finally {
+    await admin.disconnect().catch(() => undefined);
+  }
+}

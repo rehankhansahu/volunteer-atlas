@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/errors.js';
+import { logger } from '../utils/logger.js';
 
 export function attachRequestId(req: Request, res: Response, next: NextFunction): void {
   const incoming = req.header('x-request-id');
@@ -79,6 +80,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
       return;
     }
   }
+
+  logger.error({ err, requestId, path: req.originalUrl, method: req.method }, 'Unhandled error');
 
   res.status(500).json({
     error: {

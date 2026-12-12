@@ -7,6 +7,7 @@ import { isKafkaConfigured } from './kafka/kafka.client.js';
 import { startKafkaConsumers, stopKafkaConsumers } from './kafka/kafka.consumer.js';
 import { disconnectKafkaProducer } from './kafka/kafka.producer.js';
 import { closeSocketServer, initSocketServer } from './sockets/socket.server.js';
+import { logger } from './utils/logger.js';
 
 async function bootstrap(): Promise<void> {
   const env = loadEnv();
@@ -17,15 +18,16 @@ async function bootstrap(): Promise<void> {
 
   if (isKafkaConfigured() && env.NODE_ENV !== 'test') {
     void startKafkaConsumers().catch((err: unknown) => {
-      process.stderr.write(`Kafka consumer startup warning: ${String(err)}\n`);
+      logger.warn({ err }, 'Kafka consumer startup warning');
     });
   }
 
   httpServer.listen(env.PORT, () => {
-    process.stdout.write(`Volunteer Atlas API + Socket.IO listening on port ${env.PORT}\n`);
+    logger.info({ port: env.PORT }, 'Volunteer Atlas API + Socket.IO listening');
   });
 
   const shutdown = async () => {
+    logger.info('Shutting down Volunteer Atlas API');
     await stopKafkaConsumers();
     await disconnectKafkaProducer();
     await closeSocketServer();

@@ -30,6 +30,8 @@
     "nodemailer": "^10.6.6",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "rate-limit-redis": "^6.0.2",
     "socket.io": "^4.8.4",
     "swagger-ui-express": "^5.0.1",

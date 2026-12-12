@@ -1,0 +1,152 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { AdminShell } from '@/components/layouts/admin-shell';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody } from '@/components/ui/card';
+import { Input, Textarea } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ApiError, apiFetch } from '@/lib/api';
+import type { EventItem } from '@/lib/types';
+
+const editEventSchema = z.object({
+  eventName: z.string().trim().min(2).max(255),
+  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  venue: z.string().trim().min(2).max(255),
+  description: z.string().trim().min(10),
+  requiredVolunteers: z.number().int().min(1),
+});
+
+type EditEventValues = z.infer<typeof editEventSchema>;
+
+export default function AdminEditEventPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const { data: event, isLoading } = useQuery({
+    queryKey: ['events', 'detail', id],
+    queryFn: async () => {
+      const res = await apiFetch<{ data: EventItem }>(`/events/${id}`);
+      return res.data;
+    },
+  });
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<EditEventValues>({
+    resolver: zodResolver(editEventSchema),
+  });
+
+  useEffect(() => {
+    if (event) {
+      reset({
+        eventName: event.event_name,
+        eventDate: String(event.event_date).slice(0, 10),
+        venue: event.venue,
+        description: event.description,
+        requiredVolunteers: event.required_volunteers,
+      });
+    }
+  }, [event, reset]);
+
+  const onSubmit = async (values: EditEventValues) => {
+    setServerError(null);
+    try {
+      await apiFetch(`/events/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(values),
+      });
+      await queryClient.invalidateQueries({ queryKey: ['events'] });
+      router.push('/admin/events');
+    } catch (err) {
+      setServerError(err instanceof ApiError ? err.message : 'Failed to update event');
+    }
+  };
+
+  return (
+    <AdminShell title="Edit Event">
+      <div className="mb-4 flex items-center justify-between">
+        <h5 className="m-0 text-[19px] font-semibold text-[var(--text-primary)]">Edit Event</h5>
+        <Link
+          href="/admin/events"
+          className="inline-flex items-center rounded-[7px] border border-[var(--border)] px-3 py-1.5 text-[12.5px] text-[var(--text-sub)] no-underline"
+        >
+          <i className="bi bi-arrow-left mr-1.5" />
+          Back
+        </Link>
+      </div>
+
+      <Card>
+        <CardBody className="p-6">
+          {isLoading ? (
+            <Skeleton className="h-64 w-full" />
+          ) : (
+            <>
+              {serverError && (
+                <div className="mb-4 rounded-[8px] border border-[#ef4444]/25 bg-[#ef4444]/10 px-4 py-3 text-[13.5px] text-[#ef4444]">
+                  {serverError}
+                </div>
+              )}
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <div>
+                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                    Event Name
+                  </label>
+                  <Input {...register('eventName')} />
+                  {errors.eventName && (
+                    <p className="mt-1 text-[12px] text-[#ef4444]">{errors.eventName.message}</p>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                      Event Date
+                    </label>
+                    <Input type="date" {...register('eventDate')} />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                      Venue
+                    </label>
+                    <Input {...register('venue')} />
+                  </div>
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                    Description
+                  </label>
+                  <Textarea rows={6} {...register('description')} />
+                </div>
+                <div>
+                  <label className="mb-1.5 block text-[13px] font-semibold text-[var(--text-sub)]">
+                    Required Volunteers
+                  </label>
+                  <Input
+                    type="number"
+                    min={1}
+                    {...register('requiredVolunteers', { valueAsNumber: true })}
+                  />
+                </div>
+                <Button type="submit" disabled={isSubmitting}>
+                  <i className="bi bi-check-circle" />
+                  {isSubmitting ? 'Updating...' : 'Update Event'}
+                </Button>
+              </form>
+            </>
+          )}
+        </CardBody>
+      </Card>
+    </AdminShell>
+  );
+}
