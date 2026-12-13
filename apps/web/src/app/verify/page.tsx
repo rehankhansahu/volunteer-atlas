@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import { PublicFooter, PublicNav } from '@/components/layouts/public-nav';
-import { Card, CardBody } from '@/components/ui/card';
+import { AuthShell } from '@/components/auth/auth-shell';
 import { VerifyLookupForm } from '@/components/verify-lookup-form';
 
 export const metadata: Metadata = {
@@ -10,26 +9,29 @@ export const metadata: Metadata = {
 
 export default function VerifyIndexPage() {
   return (
-    <div className="flex min-h-screen flex-col text-[var(--tx)]">
-      <PublicNav />
-      <main className="mx-auto w-full max-w-[720px] flex-1 px-5 py-12">
-        <Card spotlight={false} className="overflow-hidden">
-          <CardBody className="p-7 md:p-9">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[var(--ac-border)] bg-[var(--ac-soft)] text-[22px] text-[var(--ac)]">
-              <i className="bi bi-patch-check-fill" />
-            </div>
-            <h1 className="mb-2 text-[26px] font-bold text-[var(--tx)]">
-              Certificate Verification
-            </h1>
-            <p className="mb-6 text-[14.5px] text-[var(--mu)]">
-              Enter the unique certificate code printed on any Volunteer Atlas PDF certificate (or
-              scan its QR code) to verify authenticity across participating organizations.
-            </p>
-            <VerifyLookupForm />
-          </CardBody>
-        </Card>
-      </main>
-      <PublicFooter />
-    </div>
+    <AuthShell variant="verify">
+      <div className="mx-auto w-full max-w-[440px]">
+        <div className="mb-5 text-center">
+          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] border border-[var(--ac-border)] bg-[var(--ac-tint)] text-[20px] text-[var(--ac-text)]">
+            <i className="bi bi-patch-check-fill" aria-hidden="true" />
+          </div>
+          <h1 className="m-0 text-[clamp(22px,2.4vw,27px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
+            Certificate Verification
+          </h1>
+          <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-[var(--mu)]">
+            Enter the unique code printed on any Volunteer Atlas PDF certificate (or scan its QR
+            code) to confirm authenticity across participating organizations.
+          </p>
+        </div>
+
+        <VerifyLookupForm variant="underline" />
+
+        <div className="mt-5 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] px-3.5 py-2.5 text-[12px] text-[var(--mu)]">
+          <strong className="font-semibold text-[var(--tx)]">Code format:</strong>{' '}
+          <code className="font-mono text-[var(--ac-text)]">VA-ORG-XXXXXX</code> &mdash; zero login
+          required, instant public check.
+        </div>
+      </div>
+    </AuthShell>
   );
 }

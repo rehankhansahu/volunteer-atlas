@@ -6,12 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AlertBanner, SpotlightCard } from '@/components/clean-pro';
-import { PublicFooter, PublicNav } from '@/components/layouts/public-nav';
+import { AuthField, AuthPasswordField } from '@/components/auth/auth-field';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AlertBanner } from '@/components/clean-pro';
 import { useAuth } from '@/components/providers';
 import { TenantSelector } from '@/components/tenant-selector';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
@@ -65,83 +65,81 @@ export default function VolunteerLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col text-[var(--tx)]">
-      <PublicNav />
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <SpotlightCard spotlight={false} className="w-full max-w-[420px] px-8 py-9">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--ac-border)] bg-[var(--ac-soft)] text-[20px] text-[var(--ac)]">
-            <i className="bi bi-box-arrow-in-right" />
-          </div>
-          <h1 className="mb-1 text-[24px] font-bold text-[var(--tx)]">Welcome back</h1>
-          <p className="mb-6 text-[14px] text-[var(--mu)]">
-            Sign in to your Volunteer Atlas account.
+    <AuthShell variant="volunteer">
+      <div className="mx-auto w-full max-w-[390px]">
+        <div className="mb-4 text-center">
+          <h1 className="m-0 text-[clamp(22px,2.4vw,27px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
+            Welcome back
+          </h1>
+          <p className="mt-1 mb-0 text-[13px] text-[var(--mu)]">
+            Sign in to your Volunteer Atlas organization workspace.
           </p>
+        </div>
 
-          {serverError && (
-            <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-5">
-              {serverError}
-            </AlertBanner>
-          )}
+        {serverError && (
+          <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-3.5 py-2">
+            {serverError}
+          </AlertBanner>
+        )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <TenantSelector value={tenantSlug} onChange={setTenantSlug} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+          <TenantSelector variant="underline" compact value={tenantSlug} onChange={setTenantSlug} />
 
-            <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                Email Address
-              </label>
-              <Input
-                type="email"
-                placeholder="ayesha.khan@comsats-welfare.org"
-                {...register('email')}
-              />
-              {errors.email && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.email.message}</p>
-              )}
-            </div>
+          <AuthField
+            label="Email Address"
+            type="email"
+            autoComplete="email"
+            placeholder="ayesha.khan@comsats-welfare.org"
+            requiredMark
+            error={errors.email?.message}
+            {...register('email')}
+          />
 
-            <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                Password
-              </label>
-              <Input type="password" placeholder="Your password" {...register('password')} />
-              {errors.password && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.password.message}</p>
-              )}
-            </div>
+          <AuthPasswordField
+            label="Password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            requiredMark
+            error={errors.password?.message}
+            {...register('password')}
+          />
 
-            <Button type="submit" disabled={isSubmitting} className="w-full py-2.5 text-[15px]">
-              {isSubmitting ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </form>
+          <Button type="submit" disabled={isSubmitting} className="mt-1 w-full py-2.5 text-[14px]">
+            {isSubmitting ? (
+              <>
+                <i className="bi bi-arrow-repeat animate-spin" aria-hidden="true" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              'Sign In'
+            )}
+          </Button>
+        </form>
 
-          <div className="my-4 flex items-center gap-3 text-[12px] text-[var(--mu)]">
-            <span className="h-px flex-1 bg-[var(--bd)]" />
-            <span>OR</span>
-            <span className="h-px flex-1 bg-[var(--bd)]" />
-          </div>
+        <div className="my-3.5 flex items-center gap-3 text-[12px] text-[var(--mu)]">
+          <span className="h-px flex-1 bg-[var(--bd)]" />
+          <span>or</span>
+          <span className="h-px flex-1 bg-[var(--bd)]" />
+        </div>
 
-          <a
-            href={`/api/v1/auth/oauth/google?tenant=${encodeURIComponent(tenantSlug)}`}
-            className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] py-2.5 text-[14px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac)]"
+        <a
+          href={`/api/v1/auth/oauth/google?tenant=${encodeURIComponent(tenantSlug)}`}
+          className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] py-2 text-[13.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac-text)]"
+        >
+          <i className="bi bi-google text-[var(--ac-text)]" aria-hidden="true" />
+          <span>Continue with Google</span>
+        </a>
+
+        <p className="mt-4 mb-0 text-center text-[13px] text-[var(--mu)]">
+          New to Volunteer Atlas?{' '}
+          <Link
+            href="/volunteer/register"
+            className="font-semibold text-[var(--ac-text)] no-underline hover:underline"
           >
-            <i className="bi bi-google text-[var(--ac)]" />
-            <span>Continue with Google</span>
-          </a>
-
-          <hr className="my-5 border-[var(--bd)]" />
-          <div className="text-center text-[13.5px] text-[var(--mu)]">
-            Don&apos;t have an account?{' '}
-            <Link
-              href="/volunteer/register"
-              className="font-medium text-[var(--ac)] no-underline hover:underline"
-            >
-              Register free
-            </Link>
-          </div>
-        </SpotlightCard>
+            Create Account
+          </Link>
+        </p>
       </div>
-      <PublicFooter />
-    </div>
+    </AuthShell>
   );
 }

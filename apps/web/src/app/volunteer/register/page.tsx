@@ -6,12 +6,12 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AlertBanner, SpotlightCard } from '@/components/clean-pro';
-import { PublicFooter, PublicNav } from '@/components/layouts/public-nav';
+import { AuthField, AuthPasswordField } from '@/components/auth/auth-field';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AlertBanner } from '@/components/clean-pro';
 import { useAuth } from '@/components/providers';
 import { TenantSelector } from '@/components/tenant-selector';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
@@ -71,117 +71,118 @@ export default function VolunteerRegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col text-[var(--tx)]">
-      <PublicNav />
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <SpotlightCard spotlight={false} className="w-full max-w-[520px] px-8 py-9">
-          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--ac-border)] bg-[var(--ac-soft)] text-[20px] text-[var(--ac)]">
-            <i className="bi bi-person-plus" />
-          </div>
-          <h1 className="mb-1 text-[24px] font-bold text-[var(--tx)]">Create your account</h1>
-          <p className="mb-6 text-[14px] text-[var(--mu)]">
-            Join Volunteer Atlas — a smart multi-tenant volunteer community.
+    <AuthShell variant="volunteer">
+      <div className="mx-auto w-full max-w-[440px]">
+        <div className="mb-3.5 text-center">
+          <h1 className="m-0 text-[clamp(21px,2.3vw,26px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
+            Create your account
+          </h1>
+          <p className="mt-1 mb-0 text-[12.5px] text-[var(--mu)]">
+            Join an organization community on Volunteer Atlas.
           </p>
+        </div>
 
-          {serverError && (
-            <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-5">
-              {serverError}
-            </AlertBanner>
-          )}
+        {serverError && (
+          <AlertBanner
+            tone="danger"
+            icon="bi-exclamation-triangle"
+            className="mb-3 py-2 text-[12.5px]"
+          >
+            {serverError}
+          </AlertBanner>
+        )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <TenantSelector value={tenantSlug} onChange={setTenantSlug} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-2.5">
+          <TenantSelector variant="underline" compact value={tenantSlug} onChange={setTenantSlug} />
 
-            <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                Full Name <span className="text-[var(--err)]">*</span>
-              </label>
-              <Input type="text" placeholder="John Doe" {...register('name')} />
-              {errors.name && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.name.message}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                Email Address <span className="text-[var(--err)]">*</span>
-              </label>
-              <Input type="email" placeholder="john@example.com" {...register('email')} />
-              {errors.email && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.email.message}</p>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                  Phone Number <span className="text-[var(--err)]">*</span>
-                </label>
-                <Input type="text" placeholder="+92 300 0000000" {...register('phone')} />
-                {errors.phone && (
-                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.phone.message}</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                  Department <span className="text-[var(--err)]">*</span>
-                </label>
-                <Input
-                  type="text"
-                  placeholder="e.g. Computer Science"
-                  {...register('department')}
-                />
-                {errors.department && (
-                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.department.message}</p>
-                )}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                  Password <span className="text-[var(--err)]">*</span>
-                </label>
-                <Input type="password" placeholder="Min. 6 characters" {...register('password')} />
-                {errors.password && (
-                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.password.message}</p>
-                )}
-              </div>
-              <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                  Confirm Password <span className="text-[var(--err)]">*</span>
-                </label>
-                <Input
-                  type="password"
-                  placeholder="Repeat password"
-                  {...register('passwordConfirmation')}
-                />
-                {errors.passwordConfirmation && (
-                  <p className="mt-1 text-[12px] text-[var(--err)]">
-                    {errors.passwordConfirmation.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <Button type="submit" disabled={isSubmitting} className="w-full py-2.5 text-[15px]">
-              {isSubmitting ? 'Creating Account...' : 'Create Account'}
-            </Button>
-          </form>
-
-          <hr className="my-5 border-[var(--bd)]" />
-          <div className="text-center text-[13.5px] text-[var(--mu)]">
-            Already have an account?{' '}
-            <Link
-              href="/volunteer/login"
-              className="font-medium text-[var(--ac)] no-underline hover:underline"
-            >
-              Sign in
-            </Link>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+            <AuthField
+              compact
+              label="Full Name"
+              type="text"
+              autoComplete="name"
+              placeholder="John Doe"
+              requiredMark
+              error={errors.name?.message}
+              {...register('name')}
+            />
+            <AuthField
+              compact
+              label="Department"
+              type="text"
+              placeholder="e.g. Computer Science"
+              requiredMark
+              error={errors.department?.message}
+              {...register('department')}
+            />
           </div>
-        </SpotlightCard>
+
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+            <AuthField
+              compact
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              placeholder="john@example.com"
+              requiredMark
+              error={errors.email?.message}
+              {...register('email')}
+            />
+            <AuthField
+              compact
+              label="Phone Number"
+              type="text"
+              autoComplete="tel"
+              placeholder="+92 300 0000000"
+              requiredMark
+              error={errors.phone?.message}
+              {...register('phone')}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
+            <AuthPasswordField
+              compact
+              label="Password"
+              autoComplete="new-password"
+              placeholder="Min. 6 characters"
+              requiredMark
+              error={errors.password?.message}
+              {...register('password')}
+            />
+            <AuthPasswordField
+              compact
+              label="Confirm Password"
+              autoComplete="new-password"
+              placeholder="Repeat password"
+              requiredMark
+              error={errors.passwordConfirmation?.message}
+              {...register('passwordConfirmation')}
+            />
+          </div>
+
+          <Button type="submit" disabled={isSubmitting} className="mt-1 w-full py-2 text-[14px]">
+            {isSubmitting ? (
+              <>
+                <i className="bi bi-arrow-repeat animate-spin" aria-hidden="true" />
+                <span>Creating Account...</span>
+              </>
+            ) : (
+              'Create Account'
+            )}
+          </Button>
+        </form>
+
+        <p className="mt-3.5 mb-0 text-center text-[12.5px] text-[var(--mu)]">
+          Already have an account?{' '}
+          <Link
+            href="/volunteer/login"
+            className="font-semibold text-[var(--ac-text)] no-underline hover:underline"
+          >
+            Sign in
+          </Link>
+        </p>
       </div>
-      <PublicFooter />
-    </div>
+    </AuthShell>
   );
 }

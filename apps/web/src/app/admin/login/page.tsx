@@ -6,13 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AlertBanner, SpotlightCard } from '@/components/clean-pro';
-import { PublicFooter, PublicNav } from '@/components/layouts/public-nav';
+import { AuthField, AuthPasswordField } from '@/components/auth/auth-field';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AlertBanner } from '@/components/clean-pro';
 import { useAuth } from '@/components/providers';
 import { TenantSelector } from '@/components/tenant-selector';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ApiError, apiFetch } from '@/lib/api';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
@@ -57,77 +57,93 @@ export default function AdminLoginPage() {
         return;
       }
       setSession(res.data);
-      router.push('/admin/dashboard');
+      const nextParam =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('next')
+          : null;
+      const safeNext = nextParam && nextParam.startsWith('/admin') ? nextParam : '/admin/dashboard';
+      router.push(safeNext);
     } catch (err) {
       setServerError(err instanceof ApiError ? err.message : 'Invalid admin credentials');
     }
   };
 
   return (
-    <div className="flex min-h-screen flex-col text-[var(--tx)]">
-      <PublicNav hideAdminLink />
-      <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <SpotlightCard spotlight={false} className="w-full max-w-[410px] px-8 py-9 text-center">
-          <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[var(--err-border)] bg-[var(--err-soft)] text-[22px] text-[var(--err)]">
-            <i className="bi bi-shield-lock-fill" />
-          </div>
-
-          <div className="mb-3">
-            <Badge variant="danger" className="gap-1.5 px-3 py-1 uppercase">
-              <i className="bi bi-shield-fill-check" />
+    <AuthShell variant="admin" hideAdminLink>
+      <div className="mx-auto w-full max-w-[390px]">
+        <div className="mb-4 text-center">
+          <div className="mb-2 flex justify-center">
+            <Badge variant="danger" className="gap-1.5 px-2.5 py-0.5 uppercase">
+              <i className="bi bi-shield-fill-check" aria-hidden="true" />
               Organization / Super Admin
             </Badge>
           </div>
-
-          <h1 className="mb-1 text-[24px] font-bold text-[var(--tx)]">Admin Login</h1>
-          <p className="mb-6 text-[13.5px] text-[var(--mu)]">
-            Restricted area — authorized personnel only.
+          <h1 className="m-0 text-[clamp(22px,2.4vw,27px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
+            Admin Login
+          </h1>
+          <p className="mt-1 mb-0 text-[12.5px] text-[var(--mu)]">
+            Organization Admin &amp; SuperAdmin access — authorized personnel only.
           </p>
+        </div>
 
-          {serverError && (
-            <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-5 text-left">
-              {serverError}
-            </AlertBanner>
-          )}
+        {serverError && (
+          <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-3.5 py-2">
+            {serverError}
+          </AlertBanner>
+        )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 text-left">
-            <TenantSelector value={tenantSlug} onChange={setTenantSlug} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+          <TenantSelector variant="underline" compact value={tenantSlug} onChange={setTenantSlug} />
 
-            <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                Username or Email
-              </label>
-              <Input type="text" placeholder="admin_cui" {...register('username')} />
-              {errors.username && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.username.message}</p>
-              )}
-            </div>
+          <AuthField
+            label="Username or Email"
+            type="text"
+            autoComplete="username"
+            placeholder="admin_cui"
+            requiredMark
+            error={errors.username?.message}
+            {...register('username')}
+          />
 
-            <div>
-              <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
-                Password
-              </label>
-              <Input type="password" placeholder="Your password" {...register('password')} />
-              {errors.password && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.password.message}</p>
-              )}
-            </div>
+          <AuthPasswordField
+            label="Password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            requiredMark
+            error={errors.password?.message}
+            {...register('password')}
+          />
 
-            <Button type="submit" disabled={isSubmitting} className="w-full py-2.5 text-[15px]">
-              <i className="bi bi-shield-lock" />
-              <span>{isSubmitting ? 'Signing in...' : 'Login as Admin'}</span>
-            </Button>
-          </form>
+          <Button type="submit" disabled={isSubmitting} className="mt-1 w-full py-2.5 text-[14px]">
+            {isSubmitting ? (
+              <>
+                <i className="bi bi-arrow-repeat animate-spin" aria-hidden="true" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              <>
+                <i className="bi bi-shield-lock" aria-hidden="true" />
+                <span>Login as Admin</span>
+              </>
+            )}
+          </Button>
+        </form>
 
-          <hr className="my-5 border-[var(--bd)]" />
-          <div className="text-center text-[13px] text-[var(--mu)]">
-            <Link href="/" className="text-[var(--ac)] no-underline hover:underline">
-              &larr; Back to Home
-            </Link>
-          </div>
-        </SpotlightCard>
+        <div className="my-3.5 h-px w-full bg-[var(--bd)]" />
+
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12.5px] text-[var(--mu)]">
+          <Link
+            href="/volunteer/login"
+            className="font-medium text-[var(--ac-text)] no-underline hover:underline"
+          >
+            Volunteer Sign In
+          </Link>
+          <span aria-hidden="true">&middot;</span>
+          <Link href="/" className="text-[var(--mu)] no-underline hover:text-[var(--tx)]">
+            &larr; Back to Home
+          </Link>
+        </div>
       </div>
-      <PublicFooter />
-    </div>
+    </AuthShell>
   );
 }
