@@ -10,10 +10,14 @@ export function TenantSelector({
   value,
   onChange,
   id = 'tenantSlug',
+  variant = 'default',
+  compact = false,
 }: {
   value: string;
   onChange: (slug: string) => void;
   id?: string;
+  variant?: 'default' | 'underline';
+  compact?: boolean;
 }) {
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ['tenants'],
@@ -31,7 +35,12 @@ export function TenantSelector({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+      <label
+        htmlFor={id}
+        className={`block font-medium text-[var(--mu)] ${
+          compact ? 'mb-0.5 text-[12px]' : 'mb-1.5 text-[13px]'
+        }`}
+      >
         Organization
       </label>
       <Select
@@ -40,6 +49,11 @@ export function TenantSelector({
         onChange={(e) => onChange(e.target.value)}
         disabled={isLoading}
         required
+        className={
+          variant === 'underline'
+            ? 'auth-underline-input rounded-t-[6px] rounded-b-none border-x-0 border-t-0 border-b-[1.5px] px-0.5 py-1.5 text-[13.5px] focus:ring-0'
+            : undefined
+        }
       >
         {isLoading ? (
           <option value="">Loading organizations...</option>

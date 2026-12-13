@@ -29,6 +29,11 @@
   --info-soft: rgba(8, 145, 178, 0.12);
   --info-border: rgba(8, 145, 178, 0.28);
 
+  /* Accessible >=4.5:1 foreground tokens matching Clean Pro hues */
+  --ac-text: #4338ca;
+  --ok-text: #047857;
+  --err-text: #b91c1c;
+
   /* Opaque tinted surfaces (identical visual weight, blocks spotlight bleed-through) */
   --ac-tint: var(--sf);
   --ac-tint: color-mix(in srgb, var(--ac) 11%, var(--sf));
@@ -65,6 +70,9 @@
     --info: #22d3ee;
     --info-soft: rgba(34, 211, 238, 0.12);
     --info-border: rgba(34, 211, 238, 0.28);
+    --ac-text: #a5b4fc;
+    --ok-text: #34d399;
+    --err-text: #f87171;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
 }
@@ -87,6 +95,9 @@
   --info: #22d3ee;
   --info-soft: rgba(34, 211, 238, 0.12);
   --info-border: rgba(34, 211, 238, 0.28);
+  --ac-text: #a5b4fc;
+  --ok-text: #34d399;
+  --err-text: #f87171;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
@@ -112,60 +123,62 @@
   --color-ring: var(--ac);
 }
 
-html {
-  scroll-padding-top: env(safe-area-inset-top, 0px);
-}
+@layer base {
+  html {
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+  }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--bg) radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 22px 22px;
-  color: var(--tx);
-  font:
-    15px/1.6 system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  transition:
-    background-color 0.3s,
-    color 0.3s;
-}
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg) radial-gradient(var(--dot) 1px, transparent 1px) 0 0 / 22px 22px;
+    color: var(--tx);
+    font:
+      15px/1.6 system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    transition:
+      background-color 0.3s,
+      color 0.3s;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  letter-spacing: -0.025em;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    letter-spacing: -0.025em;
+  }
 
-h1 {
-  font-size: clamp(30px, 5vw, 50px);
-  line-height: 1.12;
-}
+  h1 {
+    font-size: clamp(30px, 5vw, 50px);
+    line-height: 1.12;
+  }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 
-a:focus-visible,
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--ac);
-  outline-offset: 2px;
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px;
+  }
 }
 
 /* Clean Pro Surfaces & Controls */
@@ -273,37 +286,41 @@ textarea:focus-visible {
   z-index: 0;
 }
 
-/* Form & auth cards: sit above global .spot overlay so glow never covers typing/forms */
-.no-spotlight {
-  position: relative;
-  z-index: 6;
-}
+@layer components {
+  /* Form & auth cards: sit above global .spot overlay so glow never covers typing/forms */
+  .no-spotlight {
+    position: relative;
+    z-index: 6;
+  }
 
-/* Central interactive layer: keep all buttons, button-styled links, and form controls opaque above .spot */
-button,
-[role='button'],
-.btn-clean,
-a[class*='rounded-[7px]'],
-a[class*='rounded-[8px]'],
-input,
-select,
-textarea,
-[role='listbox'],
-[role='menu'],
-[role='dialog'] {
-  position: relative;
-  z-index: 10;
-}
+  /* Central interactive layer: keep static buttons, button-styled links, and form controls opaque above .spot */
+  :where(
+    button,
+    [role='button'],
+    .btn-clean,
+    a[class*='rounded-[7px]'],
+    a[class*='rounded-[8px]'],
+    input,
+    select,
+    textarea,
+    [role='listbox'],
+    [role='menu'],
+    [role='dialog']
+  ) {
+    position: relative;
+    z-index: 10;
+  }
 
-input:not([type='checkbox']):not([type='radio']),
-select,
-textarea {
-  background-color: var(--sf);
-}
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    background-color: var(--sf);
+  }
 
-input[type='checkbox'],
-input[type='radio'] {
-  accent-color: var(--ac);
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--ac);
+  }
 }
 
 .spotlight:hover::before {
@@ -316,6 +333,73 @@ input[type='radio'] {
   }
   .spotlight::before {
     display: none;
+  }
+}
+
+/* Auth & Verify Split-Card Helpers */
+@layer components {
+  .auth-underline-input {
+    width: 100%;
+    border: 0;
+    border-bottom: 1.5px solid var(--bd);
+    border-radius: 6px 6px 0 0;
+    background-color: var(--sf);
+    padding: 7px 2px;
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--tx);
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .auth-underline-input::placeholder {
+    color: var(--mu);
+    opacity: 0.85;
+  }
+
+  .auth-underline-input:focus {
+    border-bottom-color: var(--ac);
+    outline: none;
+    box-shadow: 0 2px 0 0 var(--ac);
+  }
+
+  .auth-underline-input:focus-visible {
+    outline: 2px solid var(--ac);
+    outline-offset: 2px;
+  }
+
+  .auth-brand-surface {
+    background-color: var(--ac-tint);
+    background-image: radial-gradient(var(--dot) 1.25px, transparent 1.25px);
+    background-size: 20px 20px;
+  }
+}
+
+@keyframes auth-float-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.65;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale(1.03);
+    opacity: 0.9;
+  }
+}
+
+.auth-float-a {
+  animation: auth-float-drift 7s ease-in-out infinite;
+}
+
+.auth-float-b {
+  animation: auth-float-drift 9s ease-in-out 1.4s infinite reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-float-a,
+  .auth-float-b {
+    animation: none !important;
   }
 }
 

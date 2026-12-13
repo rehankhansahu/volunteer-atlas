@@ -170,10 +170,10 @@ export function LiveToast({
 }
 
 const ALERT_TONES = {
-  info: 'border-[var(--ac-border)] bg-[var(--ac-soft)] text-[var(--ac)]',
-  success: 'border-[var(--ok-border)] bg-[var(--ok-soft)] text-[var(--ok)]',
-  warning: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
-  danger: 'border-[var(--err-border)] bg-[var(--err-soft)] text-[var(--err)]',
+  info: 'border-[var(--ac-border)] bg-[var(--ac-tint)] text-[var(--ac-text)]',
+  success: 'border-[var(--ok-border)] bg-[var(--ok-tint)] text-[var(--ok-text)]',
+  warning: 'border-[var(--warn-border)] bg-[var(--warn-tint)] text-[var(--warn)]',
+  danger: 'border-[var(--err-border)] bg-[var(--err-tint)] text-[var(--err-text)]',
 } as const;
 
 export function AlertBanner({

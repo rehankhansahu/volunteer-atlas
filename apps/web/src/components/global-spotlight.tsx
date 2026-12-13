@@ -8,6 +8,7 @@ export const SPOTLIGHT_DISABLED_ROUTES = [
   '/volunteer/register',
   '/admin/login',
   '/auth/callback',
+  '/verify',
 ] as const;
 
 function isSpotlightDisabledRoute(pathname: string | null): boolean {

@@ -7,12 +7,12 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'border-[var(--ac)] bg-[var(--ac)] text-white',
-        success: 'border-[var(--ok-border)] bg-[var(--ok-soft)] text-[var(--ok)]',
-        danger: 'border-[var(--err-border)] bg-[var(--err-soft)] text-[var(--err)]',
-        warning: 'border-[var(--warn-border)] bg-[var(--warn-soft)] text-[var(--warn)]',
-        info: 'border-[var(--info-border)] bg-[var(--info-soft)] text-[var(--info)]',
-        subtle: 'border-[var(--ac-border)] bg-[var(--ac-soft)] text-[var(--ac)]',
+        primary: 'border-[var(--ac-hover)] bg-[var(--ac-hover)] text-white',
+        success: 'border-[var(--ok-border)] bg-[var(--ok-tint)] text-[var(--ok-text)]',
+        danger: 'border-[var(--err-border)] bg-[var(--err-tint)] text-[var(--err-text)]',
+        warning: 'border-[var(--warn-border)] bg-[var(--warn-tint)] text-[var(--warn)]',
+        info: 'border-[var(--info-border)] bg-[var(--info-tint)] text-[var(--info)]',
+        subtle: 'border-[var(--ac-border)] bg-[var(--ac-tint)] text-[var(--ac-text)]',
         neutral: 'border-[var(--bd)] bg-[var(--bg)] text-[var(--mu)]',
       },
     },
