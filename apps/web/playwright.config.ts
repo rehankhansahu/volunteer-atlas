@@ -26,6 +26,10 @@ export default defineConfig({
       command: 'npm run start --workspace=apps/api',
       cwd: '../..',
       url: 'http://127.0.0.1:4000/api/v1',
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+      },
       timeout: 60_000,
       reuseExistingServer: true,
     },
