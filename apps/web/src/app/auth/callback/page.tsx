@@ -48,7 +48,7 @@ function CallbackInner() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <SpotlightCard className="w-full max-w-[400px] p-8 text-center">
+      <SpotlightCard spotlight={false} className="w-full max-w-[400px] p-8 text-center">
         {error ? (
           <>
             <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--err-border)] bg-[var(--err-soft)] text-[22px] text-[var(--err)]">

@@ -130,7 +130,7 @@ export default function VolunteerDashboardPage() {
             <div className="grid gap-2.5">
               <Link
                 href="/volunteer/events"
-                className="flex items-center rounded-[8px] border border-[var(--ac-border)] bg-[var(--ac-soft)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ac)] no-underline transition-colors hover:border-[var(--ac)]"
+                className="flex items-center rounded-[8px] border border-[var(--ac-border)] bg-[var(--ac-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ac)] no-underline transition-colors hover:border-[var(--ac)]"
               >
                 <i className="bi bi-calendar-event mr-2" />
                 Browse Available Events
@@ -151,7 +151,7 @@ export default function VolunteerDashboardPage() {
               </Link>
               <Link
                 href="/volunteer/certificates"
-                className="flex items-center rounded-[8px] border border-[var(--ok-border)] bg-[var(--ok-soft)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ok)] no-underline transition-colors hover:border-[var(--ok)]"
+                className="flex items-center rounded-[8px] border border-[var(--ok-border)] bg-[var(--ok-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ok)] no-underline transition-colors hover:border-[var(--ok)]"
               >
                 <i className="bi bi-award mr-2" />
                 My Certificates

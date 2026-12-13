@@ -67,7 +67,7 @@ export default function AdminVolunteersPage() {
                     <td className="px-4 py-3">
                       <Link
                         href={`/admin/volunteers/${vol.id}`}
-                        className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--info-border)] bg-[var(--info-soft)] px-2.5 py-1 text-[12px] font-medium text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
+                        className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--info-border)] bg-[var(--info-tint)] px-2.5 py-1 text-[12px] font-medium text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
                       >
                         <i className="bi bi-eye" />
                         View

@@ -98,14 +98,14 @@ export default async function HomePage() {
             </Link>
             <Link
               href="/volunteer/login"
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac)]"
             >
               <i className="bi bi-box-arrow-in-right" />
               Sign In
             </Link>
             <Link
               href="/verify"
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--bd)] bg-transparent px-4 py-2.5 text-[14px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-4 py-2.5 text-[14px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
             >
               <i className="bi bi-patch-check" />
               Verify Certificate
@@ -255,7 +255,7 @@ export default async function HomePage() {
             </Link>
             <Link
               href="/volunteer/login"
-              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
+              className="inline-flex items-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-5 py-2.5 text-[14.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac)]"
             >
               <i className="bi bi-box-arrow-in-right" />
               Sign In

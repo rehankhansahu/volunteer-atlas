@@ -51,7 +51,7 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen text-[var(--tx)]">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-5 py-3 backdrop-blur">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-5 py-3 backdrop-blur">
         <Link
           href="/volunteer/dashboard"
           className="flex min-w-0 items-center gap-2 text-[15px] font-bold tracking-[-0.02em] text-[var(--tx)] no-underline"

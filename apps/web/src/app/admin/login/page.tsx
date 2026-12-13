@@ -67,7 +67,7 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen flex-col text-[var(--tx)]">
       <PublicNav hideAdminLink />
       <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <SpotlightCard className="w-full max-w-[410px] px-8 py-9 text-center">
+        <SpotlightCard spotlight={false} className="w-full max-w-[410px] px-8 py-9 text-center">
           <div className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[var(--err-border)] bg-[var(--err-soft)] text-[22px] text-[var(--err)]">
             <i className="bi bi-shield-lock-fill" />
           </div>

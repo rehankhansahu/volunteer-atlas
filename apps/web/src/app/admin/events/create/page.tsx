@@ -92,7 +92,7 @@ export default function AdminCreateEventPage() {
         </Link>
       </div>
 
-      <Card>
+      <Card spotlight={false}>
         <CardBody className="p-6">
           {serverError && (
             <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-4">

@@ -112,7 +112,7 @@ function AuditLogsContent() {
         </Button>
       </div>
 
-      <Card className="mb-5">
+      <Card spotlight={false} className="mb-5">
         <CardBody>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
             {isSuperAdmin && (

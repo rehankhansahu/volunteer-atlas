@@ -13,7 +13,7 @@ export default function VerifyIndexPage() {
     <div className="flex min-h-screen flex-col text-[var(--tx)]">
       <PublicNav />
       <main className="mx-auto w-full max-w-[720px] flex-1 px-5 py-12">
-        <Card className="overflow-hidden">
+        <Card spotlight={false} className="overflow-hidden">
           <CardBody className="p-7 md:p-9">
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[12px] border border-[var(--ac-border)] bg-[var(--ac-soft)] text-[22px] text-[var(--ac)]">
               <i className="bi bi-patch-check-fill" />

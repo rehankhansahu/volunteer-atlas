@@ -211,7 +211,7 @@ export default function SuperAdminTenantsPage() {
       </div>
 
       {showCreate && (
-        <Card className="mb-5 border-[var(--ac-border)]">
+        <Card spotlight={false} className="mb-5 border-[var(--ac-border)]">
           <CardBody>
             <h6 className="mb-3 text-[15px] font-semibold text-[var(--tx)]">
               Onboard New Organization (Tenant)

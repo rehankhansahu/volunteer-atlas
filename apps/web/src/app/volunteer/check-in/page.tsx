@@ -124,7 +124,7 @@ function CheckInContent() {
           </AlertBanner>
         )}
 
-        <Card>
+        <Card spotlight={false}>
           <CardBody>
             <form
               onSubmit={(e) => {

@@ -27,14 +27,14 @@ export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }
           <ThemeToggle />
           <Link
             href="/verify"
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac)]"
           >
             <i className="bi bi-patch-check" />
             <span className="hidden sm:inline">Verify</span>
           </Link>
           <Link
             href="/volunteer/login"
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
+            className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3.5 py-1.5 text-[13.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac)]"
           >
             <i className="bi bi-box-arrow-in-right" />
             <span className="hidden sm:inline">Login</span>
@@ -49,7 +49,7 @@ export function PublicNav({ hideAdminLink = false }: { hideAdminLink?: boolean }
           {!hideAdminLink && (
             <Link
               href="/admin/login"
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-transparent px-3 py-1.5 text-[12.5px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-soft)] hover:text-[var(--ac)]"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac)]"
             >
               <i className="bi bi-shield-lock" />
               <span className="hidden sm:inline">Admin</span>

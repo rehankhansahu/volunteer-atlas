@@ -74,7 +74,7 @@ export default function VolunteerRegisterPage() {
     <div className="flex min-h-screen flex-col text-[var(--tx)]">
       <PublicNav />
       <div className="flex flex-1 items-center justify-center px-4 py-10">
-        <SpotlightCard className="w-full max-w-[520px] px-8 py-9">
+        <SpotlightCard spotlight={false} className="w-full max-w-[520px] px-8 py-9">
           <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-[10px] border border-[var(--ac-border)] bg-[var(--ac-soft)] text-[20px] text-[var(--ac)]">
             <i className="bi bi-person-plus" />
           </div>

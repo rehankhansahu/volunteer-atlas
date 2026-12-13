@@ -135,7 +135,7 @@ export function AdminShell({ title, children }: { title: string; children: React
               await logout();
               router.replace('/');
             }}
-            className="w-full cursor-pointer rounded-[8px] border border-[var(--err-border)] bg-transparent px-3 py-1.5 text-[13px] font-medium text-[var(--err)] transition-colors hover:bg-[var(--err-soft)]"
+            className="w-full cursor-pointer rounded-[8px] border border-[var(--err-border)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--err)] transition-colors hover:bg-[var(--err-tint)]"
           >
             <i className="bi bi-box-arrow-left mr-1.5" />
             Logout
@@ -145,7 +145,7 @@ export function AdminShell({ title, children }: { title: string; children: React
       </aside>
 
       <div className="min-w-0 md:ml-[232px]">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-6 py-3 backdrop-blur">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-6 py-3 backdrop-blur">
           <span className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--tx)]">
             {title}
           </span>

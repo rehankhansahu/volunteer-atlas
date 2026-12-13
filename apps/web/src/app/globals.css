@@ -29,6 +29,18 @@
   --info-soft: rgba(8, 145, 178, 0.12);
   --info-border: rgba(8, 145, 178, 0.28);
 
+  /* Opaque tinted surfaces (identical visual weight, blocks spotlight bleed-through) */
+  --ac-tint: var(--sf);
+  --ac-tint: color-mix(in srgb, var(--ac) 11%, var(--sf));
+  --ok-tint: var(--sf);
+  --ok-tint: color-mix(in srgb, var(--ok) 12%, var(--sf));
+  --warn-tint: var(--sf);
+  --warn-tint: color-mix(in srgb, var(--warn) 12%, var(--sf));
+  --err-tint: var(--sf);
+  --err-tint: color-mix(in srgb, var(--err) 11%, var(--sf));
+  --info-tint: var(--sf);
+  --info-tint: color-mix(in srgb, var(--info) 12%, var(--sf));
+
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -216,7 +228,7 @@ textarea:focus-visible {
 .spot {
   position: fixed;
   inset: 0;
-  z-index: 40;
+  z-index: 5;
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.3s;
@@ -231,6 +243,10 @@ textarea:focus-visible {
   opacity: 0.7;
 }
 
+:root[data-spotlight='off'] .spot {
+  display: none;
+}
+
 /* Panel Spotlight Hover */
 .spotlight {
   position: relative;
@@ -239,7 +255,6 @@ textarea:focus-visible {
 
 .spotlight > * {
   position: relative;
-  z-index: 1;
 }
 
 .spotlight::before {
@@ -256,6 +271,39 @@ textarea:focus-visible {
   transition: opacity 0.25s;
   pointer-events: none;
   z-index: 0;
+}
+
+/* Form & auth cards: sit above global .spot overlay so glow never covers typing/forms */
+.no-spotlight {
+  position: relative;
+  z-index: 6;
+}
+
+/* Central interactive layer: keep all buttons, button-styled links, and form controls opaque above .spot */
+button,
+[role='button'],
+.btn-clean,
+a[class*='rounded-[7px]'],
+a[class*='rounded-[8px]'],
+input,
+select,
+textarea,
+[role='listbox'],
+[role='menu'],
+[role='dialog'] {
+  position: relative;
+  z-index: 10;
+}
+
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  background-color: var(--sf);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--ac);
 }
 
 .spotlight:hover::before {

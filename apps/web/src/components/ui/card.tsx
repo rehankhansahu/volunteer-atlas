@@ -21,7 +21,7 @@ export function Card({ className, spotlight = true, onPointerMove, ...props }: C
     <div
       onPointerMove={handlePointerMove}
       className={cn(
-        spotlight && 'spotlight',
+        spotlight ? 'spotlight' : 'no-spotlight',
         'rounded-[12px] border border-[var(--bd)] bg-[var(--sf)] transition-colors',
         className
       )}

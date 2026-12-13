@@ -141,7 +141,7 @@ export default async function VerifyCertificateCodePage({
           </Card>
         )}
 
-        <Card>
+        <Card spotlight={false}>
           <CardBody>
             <h2 className="mb-2 text-[15px] font-semibold text-[var(--tx)]">
               Verify Another Certificate

@@ -88,7 +88,7 @@ export default function AdminEditEventPage() {
         </Link>
       </div>
 
-      <Card>
+      <Card spotlight={false}>
         <CardBody className="p-6">
           {isLoading ? (
             <Skeleton className="h-64 w-full" />

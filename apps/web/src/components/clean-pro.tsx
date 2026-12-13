@@ -3,14 +3,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 
+export interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  spotlight?: boolean;
+}
+
 export function SpotlightCard({
   className,
+  spotlight = true,
   children,
   onPointerMove,
   ...props
-}: React.HTMLAttributes<HTMLDivElement>) {
+}: SpotlightCardProps) {
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'touch') {
+    if (spotlight && e.pointerType !== 'touch') {
       const rect = e.currentTarget.getBoundingClientRect();
       e.currentTarget.style.setProperty('--x', `${e.clientX - rect.left}px`);
       e.currentTarget.style.setProperty('--y', `${e.clientY - rect.top}px`);
@@ -22,7 +27,8 @@ export function SpotlightCard({
     <div
       onPointerMove={handlePointerMove}
       className={cn(
-        'spotlight rounded-[12px] border border-[var(--bd)] bg-[var(--sf)] p-5',
+        spotlight ? 'spotlight' : 'no-spotlight',
+        'rounded-[12px] border border-[var(--bd)] bg-[var(--sf)] p-5',
         className
       )}
       {...props}
