@@ -70,6 +70,7 @@ function AdminApplicationsContent() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">All Event Applications</h5>
         <Select
+          aria-label="Filter applications by status"
           value={statusFilter}
           onChange={(e) => {
             const next = new URLSearchParams(searchParams.toString());

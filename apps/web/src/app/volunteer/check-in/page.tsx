@@ -139,10 +139,14 @@ function CheckInContent() {
               className="space-y-4"
             >
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]">
+                <label
+                  htmlFor="checkin-token-input"
+                  className="mb-1.5 block text-[13px] font-medium text-[var(--mu)]"
+                >
                   Check-In Token or QR URL *
                 </label>
                 <Input
+                  id="checkin-token-input"
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
                   placeholder="Paste QR link or check-in token..."

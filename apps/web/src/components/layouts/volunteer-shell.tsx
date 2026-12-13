@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DeveloperCredit } from '../developer-credit';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
+import { SiteFooter } from './public-nav';
 
 const NAV_ITEMS = [
   { href: '/volunteer/dashboard', label: 'Dashboard', icon: 'bi-house' },
@@ -50,7 +51,7 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen text-[var(--tx)]">
+    <div className="flex min-h-dvh flex-col text-[var(--tx)]">
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-5 py-3 backdrop-blur">
         <Link
           href="/volunteer/dashboard"
@@ -59,7 +60,7 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
           <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={22} height={22} />
           <span>Volunteer Atlas</span>
           {tenant && (
-            <span className="ml-1 truncate rounded-full border border-[var(--ac-border)] bg-[var(--ac-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ac)]">
+            <span className="ml-1 truncate rounded-full border border-[var(--ac-border)] bg-[var(--ac-tint)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ac-text)]">
               {tenant.name}
             </span>
           )}
@@ -78,7 +79,7 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
               await logout();
               router.replace('/');
             }}
-            className="cursor-pointer rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--mu)] transition-colors hover:border-[var(--ac)] hover:text-[var(--ac)]"
+            className="cursor-pointer rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-2.5 py-1.5 text-[12.5px] font-medium text-[var(--mu)] transition-colors hover:border-[var(--ac)] hover:text-[var(--ac-text)]"
           >
             <i className="bi bi-box-arrow-left mr-1" />
             Logout
@@ -86,8 +87,8 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <div className="flex min-h-[calc(100vh-53px)] flex-col md:flex-row">
-        <aside className="flex w-full shrink-0 flex-col border-b border-[var(--bd)] bg-[var(--sf)]/95 pt-3 md:sticky md:top-[53px] md:h-[calc(100vh-53px)] md:w-[220px] md:border-r md:border-b-0">
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <aside className="flex w-full shrink-0 flex-col border-b border-[var(--bd)] bg-[var(--sf)]/95 pt-3 md:sticky md:top-[53px] md:h-[calc(100dvh-53px)] md:w-[220px] md:border-r md:border-b-0">
           <div className="px-5 pt-2 pb-1.5 text-[10.5px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase">
             Menu
           </div>
@@ -100,7 +101,7 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   className={`flex items-center gap-2.5 border-l-3 px-5 py-2.5 text-[13.5px] font-medium whitespace-nowrap no-underline transition-colors ${
                     active
-                      ? 'border-[var(--ac)] bg-[var(--ac-soft)] text-[var(--ac)]'
+                      ? 'border-[var(--ac)] bg-[var(--ac-tint)] text-[var(--ac-text)]'
                       : 'border-transparent text-[var(--mu)] hover:bg-[var(--ac-soft)] hover:text-[var(--tx)]'
                   }`}
                 >
@@ -111,11 +112,14 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
           <div className="border-t border-[var(--bd)] px-5 py-2.5 md:mt-auto md:py-3.5">
-            <DeveloperCredit />
+            <DeveloperCredit compact />
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 p-5 md:p-7">{children}</main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main className="min-w-0 flex-1 p-5 md:p-7">{children}</main>
+          <SiteFooter variant="portal" />
+        </div>
       </div>
     </div>
   );

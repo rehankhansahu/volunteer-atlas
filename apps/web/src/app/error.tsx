@@ -12,11 +12,11 @@ export default function GlobalErrorPage({
   reset: () => void;
 }) {
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <PublicNav />
       <main className="mx-auto flex w-full max-w-[720px] flex-1 items-center px-5 py-12">
         <SpotlightCard className="w-full border-[var(--err-border)] p-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--err-soft)] text-[22px] text-[var(--err)]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-[12px] bg-[var(--err-tint)] text-[22px] text-[var(--err-text)]">
             <i className="bi bi-exclamation-octagon" />
           </div>
           <h1 className="mb-2 text-[26px] font-bold text-[var(--tx)]">Something went wrong</h1>

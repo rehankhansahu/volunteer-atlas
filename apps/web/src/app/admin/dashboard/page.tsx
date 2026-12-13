@@ -87,21 +87,21 @@ export default function AdminDashboardPage() {
             <div className="grid gap-2.5">
               <Link
                 href="/admin/events/create"
-                className="flex items-center rounded-[8px] border border-[var(--ac-border)] bg-[var(--ac-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ac)] no-underline transition-colors hover:border-[var(--ac)]"
+                className="flex items-center rounded-[8px] border border-[var(--ac-border)] bg-[var(--ac-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--ac-text)] no-underline transition-colors hover:border-[var(--ac)]"
               >
                 <i className="bi bi-plus-circle mr-2" />
                 Create New Event
               </Link>
               <Link
                 href="/admin/applications"
-                className="flex items-center rounded-[8px] border border-[var(--warn-border)] bg-[var(--warn-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--warn)] no-underline transition-colors hover:border-[var(--warn)]"
+                className="flex items-center rounded-[8px] border border-[var(--warn-border)] bg-[var(--warn-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--warn-text)] no-underline transition-colors hover:border-[var(--warn)]"
               >
                 <i className="bi bi-clipboard-check mr-2" />
                 Review Applications
               </Link>
               <Link
                 href="/admin/certificates"
-                className="flex items-center rounded-[8px] border border-[var(--info-border)] bg-[var(--info-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
+                className="flex items-center rounded-[8px] border border-[var(--info-border)] bg-[var(--info-tint)] px-3.5 py-2.5 text-[13px] font-medium text-[var(--info-text)] no-underline transition-colors hover:border-[var(--info)]"
               >
                 <i className="bi bi-award mr-2" />
                 Generate Certificates

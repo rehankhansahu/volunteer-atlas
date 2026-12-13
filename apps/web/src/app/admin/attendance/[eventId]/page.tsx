@@ -221,6 +221,7 @@ export default function AdminManageAttendancePage() {
                       </td>
                       <td className="px-4 py-3">
                         <Select
+                          aria-label={`Attendance status for ${v.volunteer_name}`}
                           value={statusMap[v.volunteer_id] ?? 'present'}
                           onChange={(e) => {
                             const val = e.target.value as 'present' | 'absent';

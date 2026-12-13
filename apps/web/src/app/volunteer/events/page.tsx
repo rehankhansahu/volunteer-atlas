@@ -123,12 +123,14 @@ function VolunteerEventsContent() {
           className="flex flex-wrap items-center gap-2"
         >
           <Input
+            aria-label="Search events or venue"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search events or venue..."
             className="w-[200px] py-1.5 text-[13px]"
           />
           <Select
+            aria-label="Sort events"
             value={`${sortBy}:${sortOrder}`}
             onChange={(e) => {
               const [sb, so] = e.target.value.split(':');
@@ -191,7 +193,7 @@ function VolunteerEventsContent() {
 
                 <div className="border-t border-[var(--bd)] px-5 py-3.5">
                   {event.my_application_status ? (
-                    <span className="inline-flex w-full items-center justify-center rounded-[8px] border border-[var(--ok-border)] bg-[var(--ok-soft)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--ok)] capitalize">
+                    <span className="inline-flex w-full items-center justify-center rounded-[8px] border border-[var(--ok-border)] bg-[var(--ok-tint)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--ok-text)] capitalize">
                       <i className="bi bi-check-circle mr-1.5" />
                       Applied ({event.my_application_status})
                     </span>
@@ -199,7 +201,7 @@ function VolunteerEventsContent() {
                     <div className="flex gap-2">
                       <Link
                         href={`/volunteer/events/${event.id}`}
-                        className="inline-flex items-center justify-center rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
+                        className="inline-flex items-center justify-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac-text)]"
                       >
                         View Details
                       </Link>

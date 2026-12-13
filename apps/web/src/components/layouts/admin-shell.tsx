@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DeveloperCredit } from '../developer-credit';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
+import { SiteFooter } from './public-nav';
 
 export function AdminShell({ title, children }: { title: string; children: React.ReactNode }) {
   const pathname = usePathname();
@@ -41,14 +42,14 @@ export function AdminShell({ title, children }: { title: string; children: React
     const active = pathname === href || pathname.startsWith(`${href}/`);
     return `flex items-center gap-2.5 border-l-3 px-5 py-2.5 text-[13.5px] font-medium whitespace-nowrap no-underline transition-colors ${
       active
-        ? 'border-[var(--ac)] bg-[var(--ac-soft)] text-[var(--ac)]'
+        ? 'border-[var(--ac)] bg-[var(--ac-tint)] text-[var(--ac-text)]'
         : 'border-transparent text-[var(--mu)] hover:bg-[var(--ac-soft)] hover:text-[var(--tx)]'
     }`;
   };
 
   return (
-    <div className="min-h-screen text-[var(--tx)]">
-      <aside className="flex flex-col border-b border-[var(--bd)] bg-[var(--sf)] md:fixed md:top-0 md:left-0 md:h-screen md:w-[232px] md:border-r md:border-b-0">
+    <div className="flex min-h-dvh flex-col text-[var(--tx)] md:block">
+      <aside className="flex flex-col border-b border-[var(--bd)] bg-[var(--sf)] md:fixed md:top-0 md:left-0 md:h-dvh md:w-[232px] md:border-r md:border-b-0">
         <div className="flex items-center gap-2 border-b border-[var(--bd)] px-5 py-4 text-[15px] font-bold tracking-[-0.02em] text-[var(--tx)]">
           <Image src="/volunteer-atlas-mark.svg" alt="Volunteer Atlas" width={20} height={20} />
           <span>Volunteer Atlas</span>
@@ -59,7 +60,7 @@ export function AdminShell({ title, children }: { title: string; children: React
             <div className="text-[10px] font-semibold tracking-[0.08em] text-[var(--mu)] uppercase">
               Organization
             </div>
-            <div className="truncate text-[12.5px] font-semibold text-[var(--ac)]">
+            <div className="truncate text-[12.5px] font-semibold text-[var(--ac-text)]">
               {tenant.name}
             </div>
           </div>
@@ -135,16 +136,16 @@ export function AdminShell({ title, children }: { title: string; children: React
               await logout();
               router.replace('/');
             }}
-            className="w-full cursor-pointer rounded-[8px] border border-[var(--err-border)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--err)] transition-colors hover:bg-[var(--err-tint)]"
+            className="w-full cursor-pointer rounded-[8px] border border-[var(--err-border)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--err-text)] transition-colors hover:bg-[var(--err-tint)]"
           >
             <i className="bi bi-box-arrow-left mr-1.5" />
             Logout
           </button>
-          <DeveloperCredit className="mt-2.5 text-center md:text-left" />
+          <DeveloperCredit compact className="mt-2.5 text-center md:text-left" />
         </div>
       </aside>
 
-      <div className="min-w-0 md:ml-[232px]">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:min-h-dvh md:ml-[232px]">
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[var(--bd)] bg-[var(--sf)]/90 px-6 py-3 backdrop-blur">
           <span className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--tx)]">
             {title}
@@ -152,13 +153,14 @@ export function AdminShell({ title, children }: { title: string; children: React
           <div className="flex items-center gap-2.5">
             <ThemeToggle />
             <span className="text-[12px] text-[var(--mu)]">
-              <i className="bi bi-shield-check mr-1 text-[var(--ac)]" />
+              <i className="bi bi-shield-check mr-1 text-[var(--ac-text)]" />
               {user.role === 'SUPER_ADMIN' ? 'Super Admin' : 'Organization Admin'}
             </span>
           </div>
         </header>
 
-        <main className="min-w-0 p-5 md:p-7">{children}</main>
+        <main className="min-w-0 flex-1 p-5 md:p-7">{children}</main>
+        <SiteFooter variant="portal" />
       </div>
     </div>
   );

@@ -222,32 +222,50 @@ export default function SuperAdminTenantsPage() {
             >
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]">
+                  <label
+                    htmlFor="tenant-name"
+                    className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]"
+                  >
                     Organization Name *
                   </label>
-                  <Input placeholder="e.g. Edhi Youth Wing" {...register('name')} />
+                  <Input
+                    id="tenant-name"
+                    placeholder="e.g. Edhi Youth Wing"
+                    {...register('name')}
+                  />
                   {errors.name && (
-                    <p className="mt-1 text-[12px] text-[var(--err)]">{errors.name.message}</p>
+                    <p className="mt-1 text-[12px] text-[var(--err-text)]">{errors.name.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]">
+                  <label
+                    htmlFor="tenant-slug"
+                    className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]"
+                  >
                     Slug *
                   </label>
                   <Input
+                    id="tenant-slug"
                     placeholder="e.g. edhi-youth"
                     className="font-mono"
                     {...register('slug')}
                   />
                   {errors.slug && (
-                    <p className="mt-1 text-[12px] text-[var(--err)]">{errors.slug.message}</p>
+                    <p className="mt-1 text-[12px] text-[var(--err-text)]">{errors.slug.message}</p>
                   )}
                 </div>
                 <div>
-                  <label className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]">
+                  <label
+                    htmlFor="tenant-tagline"
+                    className="mb-1 block text-[12.5px] font-medium text-[var(--mu)]"
+                  >
                     Tagline
                   </label>
-                  <Input placeholder="Serving communities nationwide" {...register('tagline')} />
+                  <Input
+                    id="tenant-tagline"
+                    placeholder="Serving communities nationwide"
+                    {...register('tagline')}
+                  />
                 </div>
               </div>
 
@@ -259,30 +277,54 @@ export default function SuperAdminTenantsPage() {
               {createAdminEnabled && (
                 <div className="grid grid-cols-1 gap-4 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-4 md:grid-cols-4">
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--mu)]">
+                    <label
+                      htmlFor="tenant-admin-name"
+                      className="mb-1 block text-[12px] text-[var(--mu)]"
+                    >
                       Admin Full Name *
                     </label>
-                    <Input placeholder="Dr. Sana Tariq" {...register('adminName')} />
+                    <Input
+                      id="tenant-admin-name"
+                      placeholder="Dr. Sana Tariq"
+                      {...register('adminName')}
+                    />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--mu)]">
+                    <label
+                      htmlFor="tenant-admin-username"
+                      className="mb-1 block text-[12px] text-[var(--mu)]"
+                    >
                       Admin Username *
                     </label>
-                    <Input placeholder="admin_edhi" {...register('adminUsername')} />
+                    <Input
+                      id="tenant-admin-username"
+                      placeholder="admin_edhi"
+                      {...register('adminUsername')}
+                    />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--mu)]">Admin Email *</label>
+                    <label
+                      htmlFor="tenant-admin-email"
+                      className="mb-1 block text-[12px] text-[var(--mu)]"
+                    >
+                      Admin Email *
+                    </label>
                     <Input
+                      id="tenant-admin-email"
                       type="email"
                       placeholder="admin@edhi-youth.org"
                       {...register('adminEmail')}
                     />
                   </div>
                   <div>
-                    <label className="mb-1 block text-[12px] text-[var(--mu)]">
+                    <label
+                      htmlFor="tenant-admin-password"
+                      className="mb-1 block text-[12px] text-[var(--mu)]"
+                    >
                       Initial Password *
                     </label>
                     <Input
+                      id="tenant-admin-password"
                       type="password"
                       placeholder="Min 8 characters"
                       {...register('adminPassword')}
@@ -306,7 +348,12 @@ export default function SuperAdminTenantsPage() {
         </Card>
       ) : (
         <Card className="overflow-hidden p-0">
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Organizations table"
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--ac)]"
+          >
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">

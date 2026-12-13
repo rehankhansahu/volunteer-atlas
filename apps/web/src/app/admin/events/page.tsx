@@ -72,6 +72,7 @@ function AdminEventsContent() {
             className="flex gap-2"
           >
             <Input
+              aria-label="Search events"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search events..."
@@ -137,14 +138,14 @@ function AdminEventsContent() {
                           <Link
                             href={`/admin/events/${event.id}/volunteers`}
                             title="Volunteers"
-                            className="inline-flex rounded-[7px] border border-[var(--info-border)] bg-[var(--info-tint)] px-2.5 py-1 text-[12px] text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
+                            className="inline-flex rounded-[7px] border border-[var(--info-border)] bg-[var(--info-tint)] px-2.5 py-1 text-[12px] text-[var(--info-text)] no-underline transition-colors hover:border-[var(--info)]"
                           >
                             <i className="bi bi-people" />
                           </Link>
                           <Link
                             href={`/admin/events/${event.id}/edit`}
                             title="Edit"
-                            className="inline-flex rounded-[7px] border border-[var(--warn-border)] bg-[var(--warn-tint)] px-2.5 py-1 text-[12px] text-[var(--warn)] no-underline transition-colors hover:border-[var(--warn)]"
+                            className="inline-flex rounded-[7px] border border-[var(--warn-border)] bg-[var(--warn-tint)] px-2.5 py-1 text-[12px] text-[var(--warn-text)] no-underline transition-colors hover:border-[var(--warn)]"
                           >
                             <i className="bi bi-pencil" />
                           </Link>

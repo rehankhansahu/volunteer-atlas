@@ -115,6 +115,7 @@ export default function AdminAssignRolesPage() {
                       </td>
                       <td className="px-4 py-3">
                         <Select
+                          aria-label={`Role for ${v.volunteer_name}`}
                           value={roleMap[v.volunteer_id] ?? ''}
                           onChange={(e) =>
                             setRoleMap((prev) => ({ ...prev, [v.volunteer_id]: e.target.value }))

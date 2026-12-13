@@ -43,7 +43,7 @@ export default function AdminCertificatesIndexPage() {
         <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Generate Certificates</h5>
         <Link
           href="/admin/certificates/all"
-          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--info-border)] bg-[var(--info-tint)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--info)] no-underline transition-colors hover:border-[var(--info)]"
+          className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--info-border)] bg-[var(--info-tint)] px-3 py-1.5 text-[12.5px] font-semibold text-[var(--info-text)] no-underline transition-colors hover:border-[var(--info)]"
         >
           <i className="bi bi-list-ul" />
           View All Certificates

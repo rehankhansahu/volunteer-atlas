@@ -85,7 +85,7 @@ export default function AdminCreateEventPage() {
         <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">Create New Event</h5>
         <Link
           href="/admin/events"
-          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
+          className="inline-flex items-center rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac-text)]"
         >
           <i className="bi bi-arrow-left mr-1.5" />
           Back
@@ -102,40 +102,64 @@ export default function AdminCreateEventPage() {
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
-                Event Name <span className="text-[var(--err)]">*</span>
+              <label
+                htmlFor="create-event-name"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
+              >
+                Event Name <span className="text-[var(--err-text)]">*</span>
               </label>
-              <Input placeholder="e.g. Clean Green Plantation Drive" {...register('eventName')} />
+              <Input
+                id="create-event-name"
+                placeholder="e.g. Clean Green Plantation Drive"
+                {...register('eventName')}
+              />
               {errors.eventName && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.eventName.message}</p>
+                <p className="mt-1 text-[12px] text-[var(--err-text)]">
+                  {errors.eventName.message}
+                </p>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
-                  Event Date <span className="text-[var(--err)]">*</span>
+                <label
+                  htmlFor="create-event-date"
+                  className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
+                >
+                  Event Date <span className="text-[var(--err-text)]">*</span>
                 </label>
-                <Input type="date" {...register('eventDate')} />
+                <Input id="create-event-date" type="date" {...register('eventDate')} />
                 {errors.eventDate && (
-                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.eventDate.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err-text)]">
+                    {errors.eventDate.message}
+                  </p>
                 )}
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
-                  Venue <span className="text-[var(--err)]">*</span>
+                <label
+                  htmlFor="create-event-venue"
+                  className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
+                >
+                  Venue <span className="text-[var(--err-text)]">*</span>
                 </label>
-                <Input placeholder="e.g. Main Auditorium / City Park" {...register('venue')} />
+                <Input
+                  id="create-event-venue"
+                  placeholder="e.g. Main Auditorium / City Park"
+                  {...register('venue')}
+                />
                 {errors.venue && (
-                  <p className="mt-1 text-[12px] text-[var(--err)]">{errors.venue.message}</p>
+                  <p className="mt-1 text-[12px] text-[var(--err-text)]">{errors.venue.message}</p>
                 )}
               </div>
             </div>
 
             <div>
               <div className="mb-2 flex items-center justify-between gap-2">
-                <label className="text-[13px] font-semibold text-[var(--mu)]">
-                  Description <span className="text-[var(--err)]">*</span>
+                <label
+                  htmlFor="create-event-description"
+                  className="text-[13px] font-semibold text-[var(--mu)]"
+                >
+                  Description <span className="text-[var(--err-text)]">*</span>
                 </label>
                 <Button
                   type="button"
@@ -148,20 +172,27 @@ export default function AdminCreateEventPage() {
                 </Button>
               </div>
               <Textarea
+                id="create-event-description"
                 rows={8}
                 placeholder="Enter event details or write title above and click the AI button..."
                 {...register('description')}
               />
               {errors.description && (
-                <p className="mt-1 text-[12px] text-[var(--err)]">{errors.description.message}</p>
+                <p className="mt-1 text-[12px] text-[var(--err-text)]">
+                  {errors.description.message}
+                </p>
               )}
             </div>
 
             <div>
-              <label className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]">
-                Required Volunteers <span className="text-[var(--err)]">*</span>
+              <label
+                htmlFor="create-event-volunteers"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
+              >
+                Required Volunteers <span className="text-[var(--err-text)]">*</span>
               </label>
               <Input
+                id="create-event-volunteers"
                 type="number"
                 min={1}
                 {...register('requiredVolunteers', { valueAsNumber: true })}

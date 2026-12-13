@@ -117,10 +117,14 @@ function AuditLogsContent() {
           <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
             {isSuperAdmin && (
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
+                <label
+                  htmlFor="audit-org-scope"
+                  className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]"
+                >
                   Organization Scope
                 </label>
                 <Select
+                  id="audit-org-scope"
                   value={selectedTenantSlug}
                   onChange={(e) => {
                     setSelectedTenantSlug(e.target.value);
@@ -137,10 +141,14 @@ function AuditLogsContent() {
               </div>
             )}
             <div className={isSuperAdmin ? '' : 'md:col-span-2'}>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
+              <label
+                htmlFor="audit-search"
+                className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]"
+              >
                 Search
               </label>
               <Input
+                id="audit-search"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -150,10 +158,14 @@ function AuditLogsContent() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
+              <label
+                htmlFor="audit-action-type"
+                className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]"
+              >
                 Action Type
               </label>
               <Select
+                id="audit-action-type"
                 value={actionFilter}
                 onChange={(e) => {
                   setActionFilter(e.target.value);
@@ -169,10 +181,14 @@ function AuditLogsContent() {
               </Select>
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
+              <label
+                htmlFor="audit-from-date"
+                className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]"
+              >
                 From Date
               </label>
               <Input
+                id="audit-from-date"
                 type="date"
                 value={fromDate}
                 onChange={(e) => {
@@ -182,10 +198,14 @@ function AuditLogsContent() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]">
+              <label
+                htmlFor="audit-to-date"
+                className="mb-1 block text-[11.5px] font-medium text-[var(--mu)]"
+              >
                 To Date
               </label>
               <Input
+                id="audit-to-date"
                 type="date"
                 value={toDate}
                 onChange={(e) => {
@@ -210,7 +230,12 @@ function AuditLogsContent() {
         />
       ) : (
         <Card className="overflow-hidden p-0">
-          <div className="overflow-x-auto">
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Security audit logs table"
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--ac)]"
+          >
             <table className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
