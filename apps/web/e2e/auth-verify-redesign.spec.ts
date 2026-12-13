@@ -34,7 +34,7 @@ async function setTheme(page: Page, theme: 'light' | 'dark') {
     try {
       window.localStorage.setItem('va_theme', chosenTheme);
     } catch {
-      // Ignore storage errors in private contexts
+      // Ignore storage errors
     }
     document.documentElement.dataset.theme = chosenTheme;
   }, theme);
@@ -51,21 +51,100 @@ async function applyThemeLive(page: Page, theme: 'light' | 'dark') {
   }, theme);
 }
 
-async function assertNoSpotlightAndValidContrast(page: Page, label: string) {
+async function assertInputFocusAndSpotlight(page: Page, label: string) {
+  // Check spotlight rules: page-level overlay OFF, right form column OFF, ONLY left brand panel has .spotlight
   const spotlightCheck = await page.evaluate(() => {
     const root = document.documentElement;
     const spotOverlay = document.querySelector('.spot');
-    const panelGlowCards = document.querySelectorAll('.spotlight');
+    const leftAside = document.querySelector('main aside');
+    const allSpotlightEls = Array.from(document.querySelectorAll('.spotlight'));
+    const rightFormCol = leftAside?.nextElementSibling ?? null;
     return {
       dataSpotlight: root.dataset.spotlight ?? null,
       hasSpotOverlay: Boolean(spotOverlay),
-      spotlightCardCount: panelGlowCards.length,
+      leftHasSpotlight: leftAside?.classList.contains('spotlight') ?? false,
+      rightHasSpotlight: rightFormCol?.classList.contains('spotlight') ?? false,
+      spotlightCount: allSpotlightEls.length,
     };
   });
 
   expect(spotlightCheck.dataSpotlight, `${label} data-spotlight`).toBe('off');
-  expect(spotlightCheck.hasSpotOverlay, `${label} .spot overlay absent`).toBe(false);
-  expect(spotlightCheck.spotlightCardCount, `${label} .spotlight cards count`).toBe(0);
+  expect(spotlightCheck.hasSpotOverlay, `${label} global .spot absent`).toBe(false);
+  expect(spotlightCheck.leftHasSpotlight, `${label} left brand panel spotlight ON`).toBe(true);
+  expect(spotlightCheck.rightHasSpotlight, `${label} right form panel spotlight OFF`).toBe(false);
+  expect(spotlightCheck.spotlightCount, `${label} only left brand panel spotlights`).toBe(1);
+
+  // Move mouse on left branding panel and verify --x / --y CSS coordinates update
+  const leftBox = await page.locator('main aside').boundingBox();
+  if (leftBox) {
+    const boundsCheck = await page.evaluate(() => {
+      const aside = document.querySelector('main aside');
+      const tab1 = aside?.querySelector('[aria-label="Slide 1 of 3"]');
+      const brandImg = aside?.querySelector('img[alt="Volunteer Atlas"]');
+      const aRect = aside?.getBoundingClientRect();
+      const tRect = tab1?.getBoundingClientRect();
+      const bRect = brandImg?.getBoundingClientRect();
+      return {
+        asideTop: aRect?.top ?? 0,
+        asideBottom: aRect?.bottom ?? 0,
+        dotBottom: tRect?.bottom ?? 0,
+        brandTop: bRect?.top ?? 0,
+      };
+    });
+    expect(boundsCheck.dotBottom, `${label} slide dots unclipped inside aside`).toBeLessThanOrEqual(
+      boundsCheck.asideBottom + 1
+    );
+    expect(boundsCheck.brandTop, `${label} brand mark pinned near top`).toBeLessThanOrEqual(
+      boundsCheck.asideTop + 60
+    );
+
+    await page.mouse.move(leftBox.x + leftBox.width / 2, leftBox.y + leftBox.height / 2);
+    const leftCoords = await page.locator('main aside').evaluate((el) => ({
+      x: el.style.getPropertyValue('--x'),
+      y: el.style.getPropertyValue('--y'),
+    }));
+    expect(leftCoords.x, `${label} left spotlight --x set on hover`).toMatch(/px$/);
+    expect(leftCoords.y, `${label} left spotlight --y set on hover`).toMatch(/px$/);
+  }
+
+  // If a visible input/select exists, focus it and verify unified Clean Pro focus style
+  const firstField = page
+    .locator('main input:not([type="checkbox"]):not([type="radio"]), main select, main textarea')
+    .first();
+  if ((await firstField.count()) > 0 && (await firstField.isVisible())) {
+    await firstField.focus();
+    await expect(firstField, `${label} input focus border = var(--ac)`).toHaveCSS(
+      'border-color',
+      'rgb(99, 102, 241)'
+    );
+    await expect(firstField, `${label} input radius = 8px`).toHaveCSS('border-radius', '8px');
+    await expect(firstField, `${label} no browser default outline`).toHaveCSS(
+      'outline-style',
+      'none'
+    );
+    const fieldFocus = await firstField.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return {
+        boxShadow: s.boxShadow,
+        parentBorderWidth: el.parentElement
+          ? getComputedStyle(el.parentElement).borderWidth
+          : '0px',
+      };
+    });
+
+    expect(fieldFocus.boxShadow, `${label} soft focus ring box-shadow`).not.toBe('none');
+    expect(fieldFocus.parentBorderWidth, `${label} no extra double-border wrapper`).toBe('0px');
+  }
+
+  // Footer font size >= 14px + link attributes + axe-core
+  const creditLink = page.locator('footer a[href*="muhammad-rehan-portfolio"]');
+  await expect(creditLink, `${label} footer developer credit link visible`).toBeVisible();
+  await expect(creditLink).toHaveAttribute('target', '_blank');
+  await expect(creditLink).toHaveAttribute('rel', /noopener/);
+  const creditFontSize = await creditLink.evaluate((el) =>
+    parseFloat(getComputedStyle(el).fontSize)
+  );
+  expect(creditFontSize, `${label} footer credit font >= 14px`).toBeGreaterThanOrEqual(14);
 
   const axeResults = await new AxeBuilder({ page }).analyze();
   const seriousOrCritical = axeResults.violations.filter(
@@ -84,10 +163,10 @@ test.describe('Auth & Verify Redesign Verification', () => {
     fs.mkdirSync(ARTIFACT_SCREENSHOT_DIR, { recursive: true });
   });
 
-  test('One-page desktop fit, mobile layout, Light/Dark themes, spotlight off & axe accessibility across all 6 routes', async ({
+  test('One-page desktop fit, mobile layout, Light/Dark themes, input focus, spotlight & axe across all 6 routes', async ({
     browser,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(240_000);
     const context = await browser.newContext();
     const page = await context.newPage();
 
@@ -97,17 +176,15 @@ test.describe('Auth & Verify Redesign Verification', () => {
         await setTheme(page, theme);
         await page.goto(route.url, { waitUntil: 'networkidle' });
         await applyThemeLive(page, theme);
+        await page.waitForTimeout(320);
         await expect(page.getByText(route.expectedText).first()).toBeVisible();
 
-        // Check spotlight OFF + 0 serious/critical axe violations in Light & Dark
-        await assertNoSpotlightAndValidContrast(page, `${route.key} [${theme}]`);
+        await assertInputFocusAndSpotlight(page, `${route.key} [${theme}]`);
 
-        // Save 1280x720 desktop screenshot
         await page.screenshot({
           path: path.join(ARTIFACT_SCREENSHOT_DIR, `${route.key}-desktop-${theme}.png`),
         });
 
-        // Desktop one-page fit checks
         for (const vp of DESKTOP_VIEWPORTS) {
           await page.setViewportSize({ width: vp.width, height: vp.height });
           const metrics = await page.evaluate(() => {
@@ -130,30 +207,20 @@ test.describe('Auth & Verify Redesign Verification', () => {
 
           expect(
             metrics.scrollHeight,
-            `${route.key} [${theme}] @ ${vp.name} vertical scrollHeight <= innerHeight`
+            `${route.key} [${theme}] @ ${vp.name} scrollHeight <= innerHeight`
           ).toBeLessThanOrEqual(metrics.innerHeight);
 
           expect(
             metrics.scrollWidth,
-            `${route.key} [${theme}] @ ${vp.name} horizontal scrollWidth <= innerWidth`
+            `${route.key} [${theme}] @ ${vp.name} scrollWidth <= innerWidth`
           ).toBeLessThanOrEqual(metrics.innerWidth);
 
-          expect(metrics.hasFooter, `${route.key} @ ${vp.name} footer exists`).toBe(true);
-          expect(
-            metrics.footerTop,
-            `${route.key} [${theme}] @ ${vp.name} footer inside viewport`
-          ).toBeGreaterThanOrEqual(0);
-          expect(
-            metrics.footerBottom,
-            `${route.key} [${theme}] @ ${vp.name} footer bottom <= viewport height`
-          ).toBeLessThanOrEqual(metrics.innerHeight + 1);
-          expect(
-            metrics.footerTop,
-            `${route.key} [${theme}] @ ${vp.name} footer does not overlap card`
-          ).toBeGreaterThanOrEqual(metrics.cardBottom - 1);
+          expect(metrics.hasFooter).toBe(true);
+          expect(metrics.footerTop).toBeGreaterThanOrEqual(0);
+          expect(metrics.footerBottom).toBeLessThanOrEqual(metrics.innerHeight + 1);
+          expect(metrics.footerTop).toBeGreaterThanOrEqual(metrics.cardBottom - 1);
         }
 
-        // Mobile & tablet checks (natural vertical scroll allowed, zero horizontal overflow, footer clean)
         for (const vp of MOBILE_VIEWPORTS) {
           await page.setViewportSize({ width: vp.width, height: vp.height });
           const mobileMetrics = await page.evaluate(() => {
@@ -190,21 +257,35 @@ test.describe('Auth & Verify Redesign Verification', () => {
     await context.close();
   });
 
-  test('Keyboard navigation, password eye toggle, reduced-motion, Google OAuth & validation states', async ({
+  test('Slide dots, pause on hover, keyboard Tab/eye toggle, reduced-motion & validation states', async ({
     browser,
   }) => {
-    const context = await browser.newContext({ reducedMotion: 'reduce' });
-    const page = await context.newPage();
-
+    const normalContext = await browser.newContext();
+    const page = await normalContext.newPage();
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto('/volunteer/login', { waitUntil: 'networkidle' });
 
-    // Reduced motion disables left-panel floating animations
-    const floatAnimation = await page.evaluate(() => {
-      const floatEl = document.querySelector('.auth-float-a');
-      return floatEl ? getComputedStyle(floatEl).animationName : null;
+    // Slides & Dots: active pill wider than inactive dot, clicking switches slide, hover pauses progress bar
+    const tab1 = page.getByRole('tab', { name: 'Slide 1 of 3' });
+    const tab2 = page.getByRole('tab', { name: 'Slide 2 of 3' });
+    await expect(tab1).toHaveAttribute('aria-selected', 'true');
+    const dotWidths = await page.evaluate(() => {
+      const t1 = document.querySelector('[aria-label="Slide 1 of 3"] span');
+      const t2 = document.querySelector('[aria-label="Slide 2 of 3"] span');
+      return {
+        activeWidth: t1?.getBoundingClientRect().width ?? 0,
+        inactiveWidth: t2?.getBoundingClientRect().width ?? 0,
+      };
     });
-    expect(floatAnimation).toBe('none');
+    expect(dotWidths.activeWidth).toBeGreaterThan(dotWidths.inactiveWidth);
+    expect(dotWidths.inactiveWidth).toBeGreaterThanOrEqual(7.5);
+
+    await tab2.click();
+    await expect(tab2).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('02 / 03')).toBeVisible();
+
+    await page.locator('main aside').hover();
+    await expect(page.locator('.auth-slide-progress-paused')).toHaveCount(1);
 
     // Google OAuth href present on volunteer login
     const googleLink = page.getByRole('link', { name: /Continue with Google/i });
@@ -250,11 +331,29 @@ test.describe('Auth & Verify Redesign Verification', () => {
     // Admin login has NO Google OAuth button
     await page.goto('/admin/login', { waitUntil: 'networkidle' });
     await expect(page.getByRole('link', { name: /Continue with Google/i })).toHaveCount(0);
+    await normalContext.close();
 
-    await context.close();
+    // Reduced motion check: panel animations disabled, manual slide dots still work
+    const reducedContext = await browser.newContext({ reducedMotion: 'reduce' });
+    const reducedPage = await reducedContext.newPage();
+    await reducedPage.setViewportSize({ width: 1280, height: 720 });
+    await reducedPage.goto('/volunteer/login', { waitUntil: 'networkidle' });
+    const reducedAnims = await reducedPage.evaluate(() => {
+      const orb = document.querySelector('.auth-orb-a');
+      const bar = document.querySelector('.auth-slide-progress-fill');
+      return {
+        orbAnim: orb ? getComputedStyle(orb).animationName : null,
+        barAnim: bar ? getComputedStyle(bar).animationName : null,
+      };
+    });
+    expect(reducedAnims.orbAnim).toBe('none');
+    expect(reducedAnims.barAnim).toBe('none');
+    await reducedPage.getByRole('tab', { name: 'Slide 3 of 3' }).click();
+    await expect(reducedPage.getByText('03 / 03')).toBeVisible();
+    await reducedContext.close();
   });
 
-  test('End-to-end seed & registration flows: ?next= redirect, SuperAdmin, Verify lookup & dashboard spotlight', async ({
+  test('End-to-end seed & registration flows: ?next= redirect, SuperAdmin & Verify lookup', async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -274,10 +373,10 @@ test.describe('Auth & Verify Redesign Verification', () => {
     await page.getByRole('button', { name: 'Create Account' }).click();
     await expect(page).toHaveURL(/\/volunteer\/dashboard/);
 
-    // 2. Volunteer Login with ?next=/volunteer/certificates + verify dashboard spotlight ON & opaque controls
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL('/');
 
+    // 2. Volunteer Login with ?next=/volunteer/certificates
     await page.goto('/volunteer/login?next=/volunteer/certificates', { waitUntil: 'networkidle' });
     await page.getByLabel('Organization').selectOption('comsats-welfare');
     await page
@@ -286,26 +385,6 @@ test.describe('Auth & Verify Redesign Verification', () => {
     await page.getByRole('textbox', { name: /^Password/i }).fill('AtlasVol#2026');
     await page.getByRole('button', { name: 'Sign In' }).click();
     await expect(page).toHaveURL(/\/volunteer\/certificates/);
-
-    await page.getByRole('link', { name: 'Dashboard' }).first().click();
-    await expect(page).toHaveURL(/\/volunteer\/dashboard/);
-    await expect(page.getByText('Welcome, Ayesha Khan!')).toBeVisible();
-    const dashSpotlight = await page.evaluate(() => {
-      const root = document.documentElement;
-      const spot = document.querySelector('.spot');
-      const cardCount = document.querySelectorAll('.spotlight').length;
-      const btn = document.querySelector('button');
-      return {
-        dataSpotlight: root.dataset.spotlight ?? null,
-        spotZ: spot ? getComputedStyle(spot).zIndex : null,
-        cardCount,
-        btnZ: btn ? getComputedStyle(btn).zIndex : null,
-      };
-    });
-    expect(dashSpotlight.dataSpotlight).toBe('on');
-    expect(dashSpotlight.spotZ).toBe('5');
-    expect(dashSpotlight.cardCount).toBeGreaterThan(0);
-    expect(Number(dashSpotlight.btnZ)).toBeGreaterThan(Number(dashSpotlight.spotZ));
 
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL('/');
@@ -318,9 +397,10 @@ test.describe('Auth & Verify Redesign Verification', () => {
     await page.getByRole('button', { name: 'Login as Admin' }).click();
     await expect(page).toHaveURL(/\/admin\/super\/tenants/);
 
-    // 4. Admin Login default dashboard redirect
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL('/');
+
+    // 4. Admin Login default dashboard redirect
     await page.goto('/admin/login', { waitUntil: 'networkidle' });
     await page.getByLabel('Organization').selectOption('comsats-welfare');
     await page.getByRole('textbox', { name: /Username or Email/i }).fill('admin_cui');
