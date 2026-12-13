@@ -10,20 +10,20 @@ const buttonVariants = cva(
         primary:
           'bg-[var(--tx)] text-[var(--bg)] border border-[var(--tx)] hover:opacity-85 hover:-translate-y-px active:scale-[0.97]',
         accent:
-          'bg-[var(--ac)] text-white border border-[var(--ac)] hover:bg-[var(--ac-hover)] hover:-translate-y-px active:scale-[0.97]',
+          'bg-[var(--ac-solid)] text-white border border-[var(--ac-solid)] hover:opacity-90 hover:-translate-y-px active:scale-[0.97]',
         success:
-          'bg-[var(--ok)] text-white border border-[var(--ok)] hover:opacity-90 active:scale-[0.97]',
+          'bg-[var(--ok-solid)] text-white border border-[var(--ok-solid)] hover:opacity-90 active:scale-[0.97]',
         danger:
-          'bg-[var(--err)] text-white border border-[var(--err)] hover:opacity-90 active:scale-[0.97]',
+          'bg-[var(--err-solid)] text-white border border-[var(--err-solid)] hover:opacity-90 active:scale-[0.97]',
         warning:
-          'bg-[var(--warn)] text-white border border-[var(--warn)] hover:opacity-90 active:scale-[0.97]',
-        info: 'bg-[var(--info)] text-white border border-[var(--info)] hover:opacity-90 active:scale-[0.97]',
+          'bg-[var(--warn-solid)] text-white border border-[var(--warn-solid)] hover:opacity-90 active:scale-[0.97]',
+        info: 'bg-[var(--info-solid)] text-white border border-[var(--info-solid)] hover:opacity-90 active:scale-[0.97]',
         outline:
-          'bg-[var(--sf)] border border-[var(--bd)] text-[var(--tx)] font-medium hover:border-[var(--ac)] hover:text-[var(--ac)] hover:bg-[var(--ac-tint)]',
+          'bg-[var(--sf)] border border-[var(--bd)] text-[var(--tx)] font-medium hover:border-[var(--ac)] hover:text-[var(--ac-text)] hover:bg-[var(--ac-tint)]',
         outlineDanger:
-          'bg-[var(--sf)] border border-[var(--err-border)] text-[var(--err)] font-medium hover:bg-[var(--err-tint)]',
+          'bg-[var(--sf)] border border-[var(--err-border)] text-[var(--err-text)] font-medium hover:bg-[var(--err-tint)]',
         outlinePrimary:
-          'bg-[var(--sf)] border border-[var(--ac-border)] text-[var(--ac)] font-medium hover:bg-[var(--ac)] hover:text-white',
+          'bg-[var(--sf)] border border-[var(--ac-border)] text-[var(--ac-text)] font-medium hover:bg-[var(--ac-solid)] hover:text-white',
         ghost:
           'bg-[var(--sf)] border border-transparent text-[var(--mu)] font-medium hover:bg-[var(--ac-tint)] hover:text-[var(--tx)]',
       },

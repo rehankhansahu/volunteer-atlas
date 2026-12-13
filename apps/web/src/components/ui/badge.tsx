@@ -7,11 +7,11 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'border-[var(--ac-hover)] bg-[var(--ac-hover)] text-white',
+        primary: 'border-[var(--ac-solid)] bg-[var(--ac-solid)] text-white',
         success: 'border-[var(--ok-border)] bg-[var(--ok-tint)] text-[var(--ok-text)]',
         danger: 'border-[var(--err-border)] bg-[var(--err-tint)] text-[var(--err-text)]',
-        warning: 'border-[var(--warn-border)] bg-[var(--warn-tint)] text-[var(--warn)]',
-        info: 'border-[var(--info-border)] bg-[var(--info-tint)] text-[var(--info)]',
+        warning: 'border-[var(--warn-border)] bg-[var(--warn-tint)] text-[var(--warn-text)]',
+        info: 'border-[var(--info-border)] bg-[var(--info-tint)] text-[var(--info-text)]',
         subtle: 'border-[var(--ac-border)] bg-[var(--ac-tint)] text-[var(--ac-text)]',
         neutral: 'border-[var(--bd)] bg-[var(--bg)] text-[var(--mu)]',
       },
