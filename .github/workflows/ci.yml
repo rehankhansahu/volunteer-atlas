@@ -42,6 +42,9 @@ jobs:
       REDIS_URL: redis://localhost:6379
       JWT_ACCESS_SECRET: ci-test-access-secret-minimum-32-characters-long
       JWT_REFRESH_SECRET: ci-test-refresh-secret-minimum-32-characters-long
+      GOOGLE_CLIENT_ID: ci-test-google-client-id
+      GOOGLE_CLIENT_SECRET: ci-test-google-client-secret
+      GOOGLE_CALLBACK_URL: http://localhost:4000/api/v1/auth/oauth/google/callback
 
     steps:
       - name: Checkout repository
