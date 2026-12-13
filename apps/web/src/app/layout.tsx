@@ -10,6 +10,11 @@ export const metadata: Metadata = {
   },
   description:
     'Volunteer Atlas is a smart multi-tenant SaaS platform empowering organizations to manage events, volunteer applications, roles, attendance, and PDF certificates.',
+  icons: {
+    icon: [{ url: '/volunteer-atlas-mark.svg', type: 'image/svg+xml' }],
+    shortcut: '/volunteer-atlas-mark.svg',
+    apple: '/volunteer-atlas-mark.svg',
+  },
 };
 
 const THEME_INIT_SCRIPT = `(function(){var r=document.documentElement;try{var s=localStorage.getItem('va_theme');if(s==='light'||s==='dark'){r.dataset.theme=s;}else{delete r.dataset.theme;}}catch(e){}})();`;
