@@ -66,7 +66,7 @@ export default function VolunteerLoginPage() {
 
   return (
     <AuthShell variant="volunteer">
-      <div className="mx-auto w-full max-w-[390px]">
+      <div className="mx-auto w-full max-w-[430px]">
         <div className="mb-4 text-center">
           <h1 className="m-0 text-[clamp(22px,2.4vw,27px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
             Welcome back
@@ -82,8 +82,8 @@ export default function VolunteerLoginPage() {
           </AlertBanner>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          <TenantSelector variant="underline" compact value={tenantSlug} onChange={setTenantSlug} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+          <TenantSelector compact value={tenantSlug} onChange={setTenantSlug} />
 
           <AuthField
             label="Email Address"

@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import type React from 'react';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
@@ -129,93 +130,131 @@ const PANEL_CONTENT: Record<
 export function AuthBrandPanel({ variant }: { variant: AuthPanelVariant }) {
   const { portalLabel, slides } = PANEL_CONTENT[variant];
   const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   useEffect(() => {
     setActiveIndex(0);
   }, [variant]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || isPaused) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
-    }, 4500);
+    }, 5000);
 
     return () => window.clearInterval(timer);
-  }, [slides.length]);
+  }, [slides.length, isPaused]);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType === 'touch') return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--x', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--y', `${e.clientY - rect.top}px`);
+  };
 
   const currentSlide = slides[activeIndex] ?? slides[0];
+  const slideCounter = `${String(activeIndex + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
 
   return (
     <aside
       aria-label="Volunteer Atlas highlights"
-      className="auth-brand-surface relative flex flex-col justify-between overflow-hidden border-b border-[var(--bd)] px-5 py-3.5 md:col-span-5 md:border-r md:border-b-0 md:px-7 md:py-[clamp(18px,2.8vh,32px)]"
+      onPointerMove={handlePointerMove}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsPaused(false);
+        }
+      }}
+      className="spotlight auth-brand-surface relative flex flex-col justify-between overflow-hidden border-b border-[var(--bd)] px-5 py-4 md:col-span-5 md:border-r md:border-b-0 md:px-7 md:py-[clamp(20px,3vh,36px)]"
     >
-      {/* Subtle Clean Pro floating geometric accents (transform/opacity only, hidden on <=768px & reduced-motion) */}
+      {/* Soft radial ambient gradient orbs strictly inside panel bounds (zero clipped borders) */}
       <div
         aria-hidden="true"
-        className="auth-float-a pointer-events-none absolute top-14 -right-8 hidden h-28 w-28 rounded-[18px] border border-[var(--ac-border)] bg-[var(--sf)]/70 md:block"
+        className="auth-orb auth-orb-a absolute top-6 right-4 hidden h-40 w-40 md:block"
       />
       <div
         aria-hidden="true"
-        className="auth-float-b pointer-events-none absolute right-10 bottom-20 hidden h-14 w-14 rounded-full border border-[var(--ac-border)] bg-[var(--sf)]/80 md:block"
+        className="auth-orb auth-orb-b absolute bottom-8 left-4 hidden h-32 w-32 md:block"
       />
 
-      {/* Top brand block (also serves as compact mobile header strip) */}
+      {/* Brand identity block (doubles as sleek compact mobile header strip) */}
       <div className="relative z-10 flex items-center justify-between gap-3 md:block">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border border-[var(--bd)] bg-[var(--sf)]">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[var(--ac-border)] bg-[var(--sf)] shadow-xs">
             <Image
               src="/volunteer-atlas-mark.svg"
               alt="Volunteer Atlas"
-              width={22}
-              height={22}
+              width={24}
+              height={24}
               priority
             />
           </div>
           <div>
-            <div className="text-[16px] leading-tight font-bold tracking-[-0.02em] text-[var(--tx)]">
+            <div className="text-[18px] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
               Volunteer Atlas
             </div>
-            <p className="m-0 text-[11.5px] leading-snug text-[var(--mu)] md:hidden">
+            <p className="m-0 text-[12px] leading-snug text-[var(--mu)] md:hidden">
               A Smart Multi-Tenant Volunteer Management Platform
             </p>
           </div>
         </div>
 
-        <span className="inline-flex shrink-0 items-center rounded-[6px] border border-[var(--ac-border)] bg-[var(--sf)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ac-text)] md:mt-3">
+        <span className="inline-flex shrink-0 items-center rounded-[7px] border border-[var(--ac-border)] bg-[var(--sf)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ac-text)] md:mt-3.5">
           {portalLabel}
         </span>
 
-        <p className="mt-2.5 hidden text-[13px] leading-relaxed text-[var(--mu)] md:block">
+        <p className="mt-2.5 hidden max-w-[300px] text-[13.5px] leading-relaxed text-[var(--mu)] md:block">
           A Smart Multi-Tenant Volunteer Management Platform
         </p>
       </div>
 
-      {/* Desktop highlight carousel inspired by Lovebirds bottom slider */}
-      <div className="relative z-10 mt-5 hidden flex-col justify-end md:flex">
-        <div className="rounded-[12px] border border-[var(--bd)] bg-[var(--sf)] p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] border border-[var(--ac-border)] bg-[var(--ac-tint)] text-[14px] text-[var(--ac-text)]">
-              <i className={`bi ${currentSlide.icon}`} />
-            </span>
-            <span className="text-[11px] font-semibold tracking-wider text-[var(--ac-text)] uppercase">
-              {currentSlide.badge}
+      {/* Interactive Highlight Slide Carousel */}
+      <div className="relative z-10 mt-6 hidden flex-col justify-end md:flex">
+        <div
+          key={currentSlide.title}
+          className="auth-slide-enter overflow-hidden rounded-[12px] border border-[var(--ac-border)] bg-[var(--sf)] p-4.5 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.18)]"
+        >
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[14px] text-white shadow-xs"
+                style={{
+                  background: 'linear-gradient(135deg, var(--ac), var(--ac-hover))',
+                }}
+              >
+                <i className={`bi ${currentSlide.icon}`} aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-semibold tracking-wider text-[var(--ac-text)] uppercase">
+                {currentSlide.badge}
+              </span>
+            </div>
+            <span className="font-mono text-[11px] font-semibold text-[var(--mu)]">
+              {slideCounter}
             </span>
           </div>
+
           <h2 className="mb-1 text-[16px] leading-snug font-bold tracking-[-0.02em] text-[var(--tx)]">
             {currentSlide.title}
           </h2>
-          <p className="m-0 text-[12.5px] leading-relaxed text-[var(--mu)]">
+          <p className="mb-3 text-[13px] leading-relaxed text-[var(--mu)]">
             {currentSlide.description}
           </p>
+
+          <div className="auth-slide-progress-track" aria-hidden="true">
+            <span
+              className={cn('auth-slide-progress-fill', isPaused && 'auth-slide-progress-paused')}
+            />
+          </div>
         </div>
 
         <div
           role="tablist"
           aria-label="Platform highlights"
-          className="mt-3.5 flex items-center justify-center gap-1.5"
+          className="mt-3.5 flex items-center justify-center gap-2"
         >
           {slides.map((slide, index) => {
             const isActive = index === activeIndex;
@@ -225,14 +264,16 @@ export function AuthBrandPanel({ variant }: { variant: AuthPanelVariant }) {
                 type="button"
                 role="tab"
                 aria-selected={isActive}
-                aria-label={`Highlight ${index + 1}: ${slide.title}`}
+                aria-label={`Slide ${index + 1} of ${slides.length}`}
                 onClick={() => setActiveIndex(index)}
-                className="flex h-5 cursor-pointer items-center justify-center border-0 bg-transparent px-0.5"
+                className="flex h-6 cursor-pointer items-center justify-center border-0 bg-transparent px-0.5"
               >
                 <span
                   className={cn(
-                    'block h-1.5 rounded-full transition-all duration-200',
-                    isActive ? 'w-6 bg-[var(--ac)]' : 'w-1.5 bg-[var(--bd)] hover:bg-[var(--mu)]'
+                    'block h-2 rounded-full transition-[width,background-color] duration-200',
+                    isActive
+                      ? 'w-[26px] bg-[var(--ac)]'
+                      : 'w-2 bg-[color-mix(in_srgb,var(--mu)_45%,var(--bd))] hover:bg-[var(--mu)]'
                   )}
                 />
               </button>

@@ -25,14 +25,14 @@ export function AuthShell({
         <SpotlightCard
           spotlight={false}
           className={cn(
-            'grid w-full max-w-[960px] grid-cols-1 overflow-hidden p-0 md:grid-cols-12 lg:max-h-[calc(100dvh-108px)]',
+            'grid w-full max-w-[1080px] grid-cols-1 overflow-hidden p-0 shadow-[0_16px_40px_-20px_rgba(15,23,42,0.18)] md:grid-cols-12 lg:max-h-[calc(100dvh-112px)]',
             cardClassName
           )}
         >
           <AuthBrandPanel variant={variant} />
           <div
             className={cn(
-              'flex flex-col justify-center bg-[var(--sf)] px-5 py-4 sm:px-7 sm:py-5 md:col-span-7 lg:px-8 lg:py-[clamp(14px,2vh,26px)]',
+              'relative z-[6] flex flex-col justify-center border-t border-[var(--bd)]/50 bg-[var(--sf)] px-5 py-4 sm:px-8 sm:py-5 md:col-span-7 md:border-t-0 lg:px-10 lg:py-[clamp(14px,2vh,28px)]',
               contentClassName
             )}
           >

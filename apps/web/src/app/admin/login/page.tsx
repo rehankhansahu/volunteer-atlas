@@ -70,7 +70,7 @@ export default function AdminLoginPage() {
 
   return (
     <AuthShell variant="admin" hideAdminLink>
-      <div className="mx-auto w-full max-w-[390px]">
+      <div className="mx-auto w-full max-w-[430px]">
         <div className="mb-4 text-center">
           <div className="mb-2 flex justify-center">
             <Badge variant="danger" className="gap-1.5 px-2.5 py-0.5 uppercase">
@@ -92,8 +92,8 @@ export default function AdminLoginPage() {
           </AlertBanner>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
-          <TenantSelector variant="underline" compact value={tenantSlug} onChange={setTenantSlug} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
+          <TenantSelector compact value={tenantSlug} onChange={setTenantSlug} />
 
           <AuthField
             label="Username or Email"

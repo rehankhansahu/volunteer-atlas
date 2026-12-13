@@ -23,7 +23,7 @@ export const AuthField = React.forwardRef<HTMLInputElement, AuthFieldProps>(
           htmlFor={fieldId}
           className={cn(
             'block font-medium text-[var(--mu)]',
-            compact ? 'mb-0.5 text-[12px]' : 'mb-1 text-[12.5px]'
+            compact ? 'mb-1 text-[12px]' : 'mb-1.5 text-[13px]'
           )}
         >
           {label}
@@ -39,9 +39,8 @@ export const AuthField = React.forwardRef<HTMLInputElement, AuthFieldProps>(
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            'auth-underline-input',
-            compact ? 'py-1.5 text-[13.5px]' : 'py-1.5 text-[14px]',
-            error && 'border-b-[var(--err)]',
+            compact && 'px-3 py-[7px] text-[13.5px]',
+            error && 'border-[var(--err)]',
             className
           )}
           {...props}
@@ -70,7 +69,7 @@ export const AuthPasswordField = React.forwardRef<HTMLInputElement, Omit<AuthFie
           htmlFor={fieldId}
           className={cn(
             'block font-medium text-[var(--mu)]',
-            compact ? 'mb-0.5 text-[12px]' : 'mb-1 text-[12.5px]'
+            compact ? 'mb-1 text-[12px]' : 'mb-1.5 text-[13px]'
           )}
         >
           {label}
@@ -88,9 +87,9 @@ export const AuthPasswordField = React.forwardRef<HTMLInputElement, Omit<AuthFie
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={error ? errorId : undefined}
             className={cn(
-              'auth-underline-input pr-9',
-              compact ? 'py-1.5 text-[13.5px]' : 'py-1.5 text-[14px]',
-              error && 'border-b-[var(--err)]',
+              'pr-10',
+              compact && 'py-[7px] pl-3 text-[13.5px]',
+              error && 'border-[var(--err)]',
               className
             )}
             {...props}
@@ -100,7 +99,7 @@ export const AuthPasswordField = React.forwardRef<HTMLInputElement, Omit<AuthFie
             onClick={() => setVisible((prev) => !prev)}
             aria-label={visible ? `Hide ${label}` : `Show ${label}`}
             aria-pressed={visible}
-            className="absolute top-1/2 right-0.5 z-20 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[6px] border-0 bg-[var(--sf)] text-[14px] text-[var(--mu)] transition-colors hover:text-[var(--tx)]"
+            className="absolute top-1/2 right-1.5 z-20 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-[6px] border-0 bg-[var(--sf)] text-[14px] text-[var(--mu)] transition-colors hover:text-[var(--tx)]"
           >
             <i className={`bi ${visible ? 'bi-eye-slash' : 'bi-eye'}`} aria-hidden="true" />
           </button>

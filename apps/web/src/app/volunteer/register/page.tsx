@@ -72,7 +72,7 @@ export default function VolunteerRegisterPage() {
 
   return (
     <AuthShell variant="volunteer">
-      <div className="mx-auto w-full max-w-[440px]">
+      <div className="mx-auto w-full max-w-[490px]">
         <div className="mb-3.5 text-center">
           <h1 className="m-0 text-[clamp(21px,2.3vw,26px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
             Create your account
@@ -93,7 +93,7 @@ export default function VolunteerRegisterPage() {
         )}
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-2.5">
-          <TenantSelector variant="underline" compact value={tenantSlug} onChange={setTenantSlug} />
+          <TenantSelector compact value={tenantSlug} onChange={setTenantSlug} />
 
           <div className="grid grid-cols-1 gap-x-4 gap-y-2.5 sm:grid-cols-2">
             <AuthField

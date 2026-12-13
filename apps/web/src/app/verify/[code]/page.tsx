@@ -48,20 +48,20 @@ export default async function VerifyCertificateCodePage({
   const record = await fetchVerification(decodedCode);
 
   return (
-    <AuthShell variant="verify" cardClassName="max-w-[980px]">
-      <div className="mx-auto w-full max-w-[500px] space-y-3.5">
+    <AuthShell variant="verify">
+      <div className="mx-auto w-full max-w-[540px] space-y-3.5">
         {record ? (
-          <div className="rounded-[12px] border border-[var(--ok-border)] bg-[var(--sf)] p-4">
+          <div className="rounded-[12px] border border-[var(--ok-border)] bg-[var(--sf)] p-4.5 shadow-xs">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bd)] pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-[var(--ok-border)] bg-[var(--ok-tint)] text-[19px] text-[var(--ok-text)]">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[var(--ok-border)] bg-[var(--ok-tint)] text-[20px] text-[var(--ok-text)]">
                   <i className="bi bi-patch-check-fill" aria-hidden="true" />
                 </div>
                 <div>
                   <Badge variant="success" className="uppercase">
                     Verified Certificate
                   </Badge>
-                  <h1 className="mt-0.5 mb-0 text-[18px] leading-snug font-bold text-[var(--tx)]">
+                  <h1 className="mt-0.5 mb-0 text-[19px] leading-snug font-bold text-[var(--tx)]">
                     {record.volunteerName}
                   </h1>
                 </div>
@@ -114,18 +114,18 @@ export default async function VerifyCertificateCodePage({
             </div>
           </div>
         ) : (
-          <div className="rounded-[12px] border border-[var(--err-border)] bg-[var(--sf)] p-5 text-center">
+          <div className="rounded-[12px] border border-[var(--err-border)] bg-[var(--sf)] p-5 text-center shadow-xs">
             <div className="mx-auto mb-2.5 flex h-11 w-11 items-center justify-center rounded-[11px] border border-[var(--err-border)] bg-[var(--err-tint)] text-[20px] text-[var(--err-text)]">
               <i className="bi bi-x-octagon-fill" aria-hidden="true" />
             </div>
             <h1 className="mb-1 text-[20px] font-bold text-[var(--tx)]">Certificate Not Found</h1>
-            <p className="mb-3.5 text-[13px] text-[var(--mu)]">
+            <p className="mb-3.5 text-[13.5px] text-[var(--mu)]">
               No active Volunteer Atlas certificate matched code{' '}
               <code className="font-mono font-semibold text-[var(--err-text)]">{decodedCode}</code>.
             </p>
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3.5 py-1.5 text-[12.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac-text)]"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3.5 py-1.5 text-[13px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:text-[var(--ac-text)]"
             >
               <i className="bi bi-house" aria-hidden="true" />
               Back to Home
@@ -137,7 +137,7 @@ export default async function VerifyCertificateCodePage({
           <h2 className="mb-1.5 text-[13px] font-semibold text-[var(--tx)]">
             Verify Another Certificate
           </h2>
-          <VerifyLookupForm variant="underline" compact initialCode={decodedCode} />
+          <VerifyLookupForm compact initialCode={decodedCode} />
         </div>
       </div>
     </AuthShell>

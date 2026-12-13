@@ -10,27 +10,32 @@ export const metadata: Metadata = {
 export default function VerifyIndexPage() {
   return (
     <AuthShell variant="verify">
-      <div className="mx-auto w-full max-w-[440px]">
-        <div className="mb-5 text-center">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[12px] border border-[var(--ac-border)] bg-[var(--ac-tint)] text-[20px] text-[var(--ac-text)]">
+      <div className="mx-auto w-full max-w-[480px]">
+        <div className="mb-6 text-center">
+          <div
+            className="mx-auto mb-3.5 flex h-12 w-12 items-center justify-center rounded-[13px] border border-[var(--ac-border)] text-[21px] text-white shadow-xs"
+            style={{
+              background: 'linear-gradient(135deg, var(--ac), var(--ac-hover))',
+            }}
+          >
             <i className="bi bi-patch-check-fill" aria-hidden="true" />
           </div>
-          <h1 className="m-0 text-[clamp(22px,2.4vw,27px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
+          <h1 className="m-0 text-[clamp(22px,2.4vw,28px)] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
             Certificate Verification
           </h1>
-          <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-[var(--mu)]">
+          <p className="mt-2 mb-0 text-[13.5px] leading-relaxed text-[var(--mu)]">
             Enter the unique code printed on any Volunteer Atlas PDF certificate (or scan its QR
             code) to confirm authenticity across participating organizations.
           </p>
         </div>
 
-        <VerifyLookupForm variant="underline" />
+        <VerifyLookupForm />
 
-        <div className="mt-5 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] px-3.5 py-2.5 text-[12px] text-[var(--mu)]">
-          <strong className="font-semibold text-[var(--tx)]">Code format:</strong>{' '}
-          <code className="font-mono text-[var(--ac-text)]">VA-ORG-XXXXXX</code> &mdash; zero login
-          required, instant public check.
-        </div>
+        <p className="mt-4 mb-0 text-[13px] text-[var(--mu)]">
+          Code format:{' '}
+          <code className="font-mono font-semibold text-[var(--ac-text)]">VA-ORG-XXXXXX</code>{' '}
+          &mdash; zero login required, instant public check.
+        </p>
       </div>
     </AuthShell>
   );
