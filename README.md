@@ -260,3 +260,25 @@ volunteer-atlas/
    npm run test:e2e --workspace=apps/web
    npm run db:benchmark --workspace=apps/api
    ```
+
+---
+
+## Google OAuth 2.0 Setup (Local & Live)
+
+Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed through the Next.js same-origin proxy (`/api/v1/auth/oauth/google`) so CSRF nonce cookies (`va_oauth_nonce`) and `HttpOnly; Secure; SameSite=Strict` refresh cookies (`va_refresh_token`) remain strictly scoped to the frontend origin, and Google accounts are linked by stable `sub` ID (`oauth_accounts`) inside the selected tenant (`VOLUNTEER` role by default).
+
+- **Authorized JavaScript origins (Google Cloud Console):**
+  - `http://localhost:3000` (local)
+  - `https://volunteer-atlas-web.vercel.app` (live)
+- **Authorized redirect URIs (Google Cloud Console):**
+  - `http://localhost:4000/api/v1/auth/oauth/google/callback` (local direct API)
+  - `http://localhost:3000/api/v1/auth/oauth/google/callback` (local Next.js proxy)
+  - `https://volunteer-atlas-web.vercel.app/api/v1/auth/oauth/google/callback` (live Vercel proxy)
+- **Required Backend Env Vars (Render / `.env` — never commit secrets):**
+  - `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET`
+  - `GOOGLE_CALLBACK_URL=https://volunteer-atlas-web.vercel.app/api/v1/auth/oauth/google/callback` (live)
+  - `FRONTEND_URL=https://volunteer-atlas-web.vercel.app` (live)
+  - `CORS_ORIGINS=https://volunteer-atlas-web.vercel.app` (strict allowlist, no wildcard)
+- **OAuth Consent Screen Audience:**
+  - In **Testing** mode, only Gmail accounts listed under **Test users** can sign in.
+  - In **Published (In production)** mode, any Google account can sign in using the non-sensitive `openid`, `email`, and `profile` scopes.
