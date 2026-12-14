@@ -37,9 +37,18 @@ function CallbackInner() {
           body: JSON.stringify({ code }),
         });
         setSession(res.data);
-        router.replace(
-          res.data.user.role === 'VOLUNTEER' ? '/volunteer/dashboard' : '/admin/dashboard'
-        );
+        const rawNext = searchParams.get('next');
+        const isVolunteer = res.data.user.role === 'VOLUNTEER';
+        const safeNext =
+          rawNext &&
+          !rawNext.startsWith('//') &&
+          ((isVolunteer && rawNext.startsWith('/volunteer')) ||
+            (!isVolunteer && rawNext.startsWith('/admin')))
+            ? rawNext
+            : isVolunteer
+              ? '/volunteer/dashboard'
+              : '/admin/dashboard';
+        router.replace(safeNext);
       } catch {
         setError('Failed to complete Google sign-in. Please try again.');
       }

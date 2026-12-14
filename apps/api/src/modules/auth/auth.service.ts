@@ -226,7 +226,10 @@ export class AuthService {
     };
   }
 
-  async createGoogleAuthUrl(tenantIdentifier: string): Promise<{ url: string; nonce: string }> {
+  async createGoogleAuthUrl(
+    tenantIdentifier: string,
+    nextPath?: string
+  ): Promise<{ url: string; nonce: string }> {
     const env = loadEnv();
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CALLBACK_URL) {
       throw badRequest('Google OAuth 2.0 is not configured on this server');
@@ -234,7 +237,7 @@ export class AuthService {
 
     const tenant = await this.resolveTenant(tenantIdentifier);
     const nonce = crypto.randomBytes(16).toString('hex');
-    const state = signOAuthState({ tenantSlug: tenant.slug, nonce });
+    const state = signOAuthState({ tenantSlug: tenant.slug, nonce, next: nextPath });
 
     const params = new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID,
@@ -256,7 +259,7 @@ export class AuthService {
     code: string;
     state: string;
     expectedNonce?: string;
-  }): Promise<AuthResult & { exchangeCode: string }> {
+  }): Promise<AuthResult & { exchangeCode: string; next?: string }> {
     const env = loadEnv();
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
       throw badRequest('Google OAuth 2.0 is not configured on this server');
@@ -341,7 +344,7 @@ export class AuthService {
       expiresAt: Date.now() + 2 * 60 * 1000,
     });
 
-    return { ...tokens, exchangeCode };
+    return { ...tokens, exchangeCode, next: parsedState.next };
   }
 
   async exchangeOAuthCode(code: string): Promise<AuthResult> {

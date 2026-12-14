@@ -53,14 +53,39 @@ export function hashToken(rawToken: string): string {
   return crypto.createHmac('sha256', getRefreshSecret()).update(rawToken).digest('hex');
 }
 
-export function signOAuthState(payload: { tenantSlug: string; nonce: string }): string {
-  return jwt.sign(payload, getAccessSecret(), {
-    expiresIn: '10m',
-    issuer: 'volunteer-atlas-oauth',
-  });
+export function sanitizeOAuthNextPath(rawNext?: string): string | undefined {
+  if (!rawNext || !rawNext.startsWith('/') || rawNext.startsWith('//') || rawNext.includes('\\')) {
+    return undefined;
+  }
+  if (rawNext.startsWith('/volunteer') || rawNext.startsWith('/admin')) {
+    return rawNext;
+  }
+  return undefined;
 }
 
-export function verifyOAuthState(state: string): { tenantSlug: string; nonce: string } {
+export function signOAuthState(payload: {
+  tenantSlug: string;
+  nonce: string;
+  next?: string;
+}): string {
+  const safeNext = sanitizeOAuthNextPath(payload.next);
+  return jwt.sign(
+    safeNext
+      ? { tenantSlug: payload.tenantSlug, nonce: payload.nonce, next: safeNext }
+      : { tenantSlug: payload.tenantSlug, nonce: payload.nonce },
+    getAccessSecret(),
+    {
+      expiresIn: '10m',
+      issuer: 'volunteer-atlas-oauth',
+    }
+  );
+}
+
+export function verifyOAuthState(state: string): {
+  tenantSlug: string;
+  nonce: string;
+  next?: string;
+} {
   try {
     const decoded = jwt.verify(state, getAccessSecret(), {
       issuer: 'volunteer-atlas-oauth',
@@ -68,7 +93,11 @@ export function verifyOAuthState(state: string): { tenantSlug: string; nonce: st
     if (typeof decoded === 'string' || !decoded.tenantSlug || !decoded.nonce) {
       throw unauthorized('Invalid OAuth state', 'INVALID_OAUTH_STATE');
     }
-    return decoded as { tenantSlug: string; nonce: string };
+    return {
+      tenantSlug: String(decoded.tenantSlug),
+      nonce: String(decoded.nonce),
+      next: typeof decoded.next === 'string' ? sanitizeOAuthNextPath(decoded.next) : undefined,
+    };
   } catch {
     throw unauthorized('Invalid or expired OAuth state', 'INVALID_OAUTH_STATE');
   }

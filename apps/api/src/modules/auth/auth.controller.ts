@@ -149,8 +149,9 @@ export class AuthController {
   googleRedirect = async (req: Request, res: Response): Promise<void> => {
     const env = loadEnv();
     const tenantQuery = typeof req.query.tenant === 'string' ? req.query.tenant : undefined;
+    const nextQuery = typeof req.query.next === 'string' ? req.query.next : undefined;
     const tenantIdentifier = resolveTenantInput(req, tenantQuery);
-    const { url, nonce } = await this.service.createGoogleAuthUrl(tenantIdentifier);
+    const { url, nonce } = await this.service.createGoogleAuthUrl(tenantIdentifier, nextQuery);
 
     res.cookie(OAUTH_NONCE_COOKIE, nonce, {
       httpOnly: true,
@@ -164,6 +165,7 @@ export class AuthController {
 
   googleCallback = async (req: Request, res: Response): Promise<void> => {
     const env = loadEnv();
+    const oauthError = typeof req.query.error === 'string' ? req.query.error : '';
     const code = typeof req.query.code === 'string' ? req.query.code : '';
     const state = typeof req.query.state === 'string' ? req.query.state : '';
     const expectedNonce = req.cookies?.[OAUTH_NONCE_COOKIE] as string | undefined;
@@ -175,22 +177,27 @@ export class AuthController {
       path: '/api/v1/auth/oauth/google',
     });
 
-    if (!code || !state) {
+    if (oauthError || !code || !state) {
       res.redirect(302, `${env.FRONTEND_URL}/auth/callback?error=oauth_cancelled`);
       return;
     }
 
-    const result = await this.service.handleGoogleCallback({
-      code,
-      state,
-      expectedNonce,
-    });
-    setRefreshCookie(res, result.rawRefreshToken);
+    try {
+      const result = await this.service.handleGoogleCallback({
+        code,
+        state,
+        expectedNonce,
+      });
+      setRefreshCookie(res, result.rawRefreshToken);
 
-    res.redirect(
-      302,
-      `${env.FRONTEND_URL}/auth/callback?code=${encodeURIComponent(result.exchangeCode)}`
-    );
+      const callbackParams = new URLSearchParams({ code: result.exchangeCode });
+      if (result.next) {
+        callbackParams.set('next', result.next);
+      }
+      res.redirect(302, `${env.FRONTEND_URL}/auth/callback?${callbackParams.toString()}`);
+    } catch {
+      res.redirect(302, `${env.FRONTEND_URL}/auth/callback?error=oauth_failed`);
+    }
   };
 
   oauthExchange = async (req: Request, res: Response): Promise<void> => {

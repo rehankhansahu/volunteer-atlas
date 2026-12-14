@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AuthField, AuthPasswordField } from '@/components/auth/auth-field';
@@ -26,7 +26,16 @@ export default function VolunteerLoginPage() {
   const router = useRouter();
   const { setSession } = useAuth();
   const [tenantSlug, setTenantSlug] = useState('comsats-welfare');
+  const [nextPath, setNextPath] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const rawNext = new URLSearchParams(window.location.search).get('next');
+    if (rawNext && rawNext.startsWith('/volunteer') && !rawNext.startsWith('//')) {
+      setNextPath(rawNext);
+    }
+  }, []);
 
   const {
     register,
@@ -123,7 +132,9 @@ export default function VolunteerLoginPage() {
         </div>
 
         <a
-          href={`/api/v1/auth/oauth/google?tenant=${encodeURIComponent(tenantSlug)}`}
+          href={`/api/v1/auth/oauth/google?tenant=${encodeURIComponent(tenantSlug)}${
+            nextPath ? `&next=${encodeURIComponent(nextPath)}` : ''
+          }`}
           className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] py-2 text-[13.5px] font-medium text-[var(--tx)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac-text)]"
         >
           <i className="bi bi-google text-[var(--ac-text)]" aria-hidden="true" />
