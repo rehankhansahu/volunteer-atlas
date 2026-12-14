@@ -10,11 +10,39 @@ import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 import { SiteFooter } from './public-nav';
 
+const READONLY_STORAGE_KEY = 'va_superadmin_readonly';
+
 export function AdminShell({ title, children }: { title: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, tenant, isLoading, logout } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [readOnlyMode, setReadOnlyMode] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      setReadOnlyMode(window.sessionStorage.getItem(READONLY_STORAGE_KEY) === '1');
+    } catch {
+      setReadOnlyMode(false);
+    }
+  }, []);
+
+  const toggleReadOnlyMode = () => {
+    const next = !readOnlyMode;
+    setReadOnlyMode(next);
+    if (typeof window !== 'undefined') {
+      try {
+        if (next) {
+          window.sessionStorage.setItem(READONLY_STORAGE_KEY, '1');
+        } else {
+          window.sessionStorage.removeItem(READONLY_STORAGE_KEY);
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
 
   useEffect(() => {
     if (!isLoading && !isLoggingOut) {
@@ -133,6 +161,13 @@ export function AdminShell({ title, children }: { title: string; children: React
             type="button"
             onClick={async () => {
               setIsLoggingOut(true);
+              if (typeof window !== 'undefined') {
+                try {
+                  window.sessionStorage.removeItem(READONLY_STORAGE_KEY);
+                } catch {
+                  // ignore storage errors
+                }
+              }
               await logout();
               router.replace('/');
             }}
@@ -151,6 +186,21 @@ export function AdminShell({ title, children }: { title: string; children: React
             {title}
           </span>
           <div className="flex items-center gap-2.5">
+            {user.role === 'SUPER_ADMIN' && (
+              <button
+                type="button"
+                onClick={toggleReadOnlyMode}
+                aria-pressed={readOnlyMode}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
+                  readOnlyMode
+                    ? 'border-[var(--ac)] bg-[var(--ac-tint)] text-[var(--ac-text)]'
+                    : 'border-[var(--bd)] bg-[var(--sf)] text-[var(--mu)] hover:text-[var(--tx)]'
+                }`}
+              >
+                <i className={`bi ${readOnlyMode ? 'bi-eye-fill' : 'bi-eye'}`} aria-hidden="true" />
+                <span>{readOnlyMode ? 'Read-Only On' : 'Read-Only'}</span>
+              </button>
+            )}
             <ThemeToggle />
             <span className="text-[12px] text-[var(--mu)]">
               <i className="bi bi-shield-check mr-1 text-[var(--ac-text)]" />
@@ -159,7 +209,24 @@ export function AdminShell({ title, children }: { title: string; children: React
           </div>
         </header>
 
-        <main className="min-w-0 flex-1 p-5 md:p-7">{children}</main>
+        <main className="min-w-0 flex-1 p-5 md:p-7">
+          {user.role === 'SUPER_ADMIN' && readOnlyMode && (
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--ac)]/40 bg-[var(--ac-tint)] px-3.5 py-2 text-[12.5px] text-[var(--ac-text)]">
+              <span className="flex items-center gap-2 font-medium">
+                <i className="bi bi-eye-fill" aria-hidden="true" />
+                Read-Only Inspection Mode is active — auditing platform views safely.
+              </span>
+              <button
+                type="button"
+                onClick={toggleReadOnlyMode}
+                className="cursor-pointer text-[12px] font-semibold underline hover:opacity-80"
+              >
+                Disable
+              </button>
+            </div>
+          )}
+          {children}
+        </main>
         <SiteFooter variant="portal" />
       </div>
     </div>

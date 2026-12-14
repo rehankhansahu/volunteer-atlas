@@ -5,7 +5,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-export type AuthPanelVariant = 'volunteer' | 'admin' | 'verify' | 'callback';
+export type AuthPanelVariant = 'volunteer' | 'admin' | 'superadmin' | 'verify' | 'callback';
 
 interface BrandSlide {
   badge: string;
@@ -48,7 +48,7 @@ const PANEL_CONTENT: Record<
     ],
   },
   admin: {
-    portalLabel: 'Organization & SuperAdmin',
+    portalLabel: 'Organization Admin',
     slides: [
       {
         badge: 'Tenant Operations',
@@ -65,11 +65,37 @@ const PANEL_CONTENT: Record<
         icon: 'bi-check2-circle',
       },
       {
-        badge: 'SuperAdmin Governance',
-        title: 'Tenants, Certificates & Audit Logs',
+        badge: 'Async Credentials',
+        title: 'Certificates & Org Reports',
         description:
-          'Issue Kafka PDF certificates, onboard new organizations, and export tenant-scoped security audit logs.',
+          'Issue Kafka PDF certificates with embedded QR codes and track volunteer participation per event.',
+        icon: 'bi-award',
+      },
+    ],
+  },
+  superadmin: {
+    portalLabel: 'Platform SuperAdmin',
+    slides: [
+      {
+        badge: 'Multi-Tenant Console',
+        title: 'Onboard & Manage Organizations',
+        description:
+          'Create, configure, and oversee isolated tenant workspaces across the entire Volunteer Atlas platform.',
+        icon: 'bi-buildings',
+      },
+      {
+        badge: 'Security Governance',
+        title: 'Audit Logs & CSV Export',
+        description:
+          'Monitor authentication events, RBAC enforcement, and cross-tenant security trails with instant CSV export.',
         icon: 'bi-shield-check',
+      },
+      {
+        badge: 'Read-Only Inspection',
+        title: 'Safe Platform Oversight',
+        description:
+          'Enable Read-Only Inspection Mode to audit tenants and logs cleanly without accidental mutations.',
+        icon: 'bi-eye',
       },
     ],
   },
