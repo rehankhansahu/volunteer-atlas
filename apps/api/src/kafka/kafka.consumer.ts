@@ -192,6 +192,19 @@ export async function startKafkaConsumers(
     eachMessage: routeKafkaMessage,
   });
 
+  logger.info(
+    {
+      event: 'KAFKA_CONSUMER_STARTED',
+      topics: [
+        KAFKA_TOPICS.EMAILS,
+        KAFKA_TOPICS.CERTIFICATES,
+        KAFKA_TOPICS.AUDIT,
+        KAFKA_TOPICS.AUTOMATION,
+      ],
+    },
+    'Kafka consumer started'
+  );
+
   consumerInstance = consumer;
   return consumer;
 }
