@@ -189,6 +189,7 @@ export async function startKafkaConsumers(
   });
 
   await consumer.run({
+    partitionsConsumedConcurrently: 4,
     eachMessage: routeKafkaMessage,
   });
 
