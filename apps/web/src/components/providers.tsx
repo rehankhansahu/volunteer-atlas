@@ -1,6 +1,6 @@
 'use client';
 
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import { LiveToast } from '@/components/clean-pro';
@@ -55,6 +55,46 @@ export function useAuth() {
   return useContext(AuthContext);
 }
 
+export interface PlatformStatusState {
+  readOnly: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+const DEFAULT_PLATFORM_STATUS: PlatformStatusState = {
+  readOnly: false,
+  updatedAt: null,
+  updatedBy: null,
+};
+
+export function usePlatformStatus() {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ['platform', 'status'],
+    queryFn: async () => {
+      const res = await apiFetch<{ data: PlatformStatusState }>('/platform/status', {
+        skipAuthRefresh: true,
+      });
+      return res.data;
+    },
+    staleTime: 30_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const setPlatformStatus = useCallback(
+    (next: PlatformStatusState) => {
+      queryClient.setQueryData(['platform', 'status'], next);
+    },
+    [queryClient]
+  );
+
+  return {
+    ...(data ?? DEFAULT_PLATFORM_STATUS),
+    isReadOnly: Boolean(data?.readOnly),
+    setPlatformStatus,
+  };
+}
+
 function SocketBridge({
   accessToken,
   onNotice,
@@ -95,6 +135,15 @@ function SocketBridge({
       onNotice(`Live update: Certificate ${payload.certificateCode ?? ''} is ready`);
       void queryClient.invalidateQueries({ queryKey: ['certificates'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    });
+
+    socket.on('platform:read-only', (payload: PlatformStatusState) => {
+      queryClient.setQueryData(['platform', 'status'], payload);
+      onNotice(
+        payload.readOnly
+          ? 'Platform Read-Only Mode enabled by SuperAdmin'
+          : 'Platform Read-Only Mode disabled — normal operations resumed'
+      );
     });
 
     return () => {

@@ -80,3 +80,14 @@ export function emitCertificateReady(payload: CertificateReadyEvent): void {
     tenantUserRoom(payload.tenantId, payload.volunteerId),
   ]).emit('certificate:ready', payload);
 }
+
+export function emitPlatformReadOnly(payload: {
+  readOnly: boolean;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.emit('platform:read-only', payload);
+}

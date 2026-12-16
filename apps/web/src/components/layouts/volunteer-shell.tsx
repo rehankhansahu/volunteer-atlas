@@ -6,6 +6,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeveloperCredit } from '../developer-credit';
+import { PlatformReadOnlyBanner } from '../platform-read-only-banner';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
 import { SiteFooter } from './public-nav';
@@ -117,7 +118,10 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <main className="min-w-0 flex-1 p-5 md:p-7">{children}</main>
+          <main className="min-w-0 flex-1 p-5 md:p-7">
+            <PlatformReadOnlyBanner className="mb-4 rounded-[10px]" />
+            {children}
+          </main>
           <SiteFooter variant="portal" />
         </div>
       </div>

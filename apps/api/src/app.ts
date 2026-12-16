@@ -11,6 +11,7 @@ import { checkKafkaHealth } from './kafka/kafka.client.js';
 import { attachRequestId, errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { httpLogger } from './middleware/logger.middleware.js';
 import { createApiRateLimiter } from './middleware/rate-limit.middleware.js';
+import { enforcePlatformReadOnly } from './middleware/read-only.middleware.js';
 import { sanitizeInputs } from './middleware/sanitize.middleware.js';
 import { createApplicationsRouter } from './modules/applications/applications.routes.js';
 import { createAttendanceRouter } from './modules/attendance/attendance.routes.js';
@@ -18,6 +19,7 @@ import { createAuditRouter } from './modules/audit/audit.routes.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createCertificatesRouter } from './modules/certificates/certificates.routes.js';
 import { createEventsRouter } from './modules/events/events.routes.js';
+import { createPlatformRouter } from './modules/platform/platform.routes.js';
 import { createRolesRouter } from './modules/roles/roles.routes.js';
 import { createTenantsRouter } from './modules/tenants/tenants.routes.js';
 import { createDashboardRouter, createUsersRouter } from './modules/users/users.routes.js';
@@ -106,6 +108,8 @@ export function createApp(): Express {
     });
   });
 
+  app.use('/api/v1', enforcePlatformReadOnly);
+  app.use('/api/v1/platform', createPlatformRouter());
   app.use('/api/v1/tenants', createTenantsRouter());
   app.use('/api/v1/auth', createAuthRouter());
   app.use('/api/v1/users', createUsersRouter());

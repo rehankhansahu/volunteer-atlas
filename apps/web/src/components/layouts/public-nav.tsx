@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { DeveloperCredit } from '../developer-credit';
+import { PlatformReadOnlyBanner } from '../platform-read-only-banner';
 import { ThemeToggle } from '../theme-toggle';
 
 export function PublicNav({
@@ -67,6 +68,7 @@ export function PublicNav({
           )}
         </div>
       </nav>
+      <PlatformReadOnlyBanner className="border-x-0 border-b-0" />
     </header>
   );
 }

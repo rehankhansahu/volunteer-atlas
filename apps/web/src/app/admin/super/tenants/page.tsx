@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AlertBanner, AnimatedCounter, ProgressBar } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
-import { useAuth } from '@/components/providers';
+import { useAuth, usePlatformStatus, type PlatformStatusState } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -39,12 +39,36 @@ type CreateTenantFormValues = z.infer<typeof createTenantFormSchema>;
 
 export default function SuperAdminTenantsPage() {
   const { user, tenant: currentTenant } = useAuth();
+  const { isReadOnly, updatedAt: readOnlyUpdatedAt, setPlatformStatus } = usePlatformStatus();
   const queryClient = useQueryClient();
   const [showCreate, setShowCreate] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
 
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+
+  const readOnlyMutation = useMutation({
+    mutationFn: async (readOnly: boolean) =>
+      apiFetch<{ data: PlatformStatusState }>('/platform/read-only', {
+        method: 'PATCH',
+        body: JSON.stringify({ readOnly }),
+      }),
+    onSuccess: (res) => {
+      setBannerError(null);
+      setPlatformStatus(res.data);
+      setBannerSuccess(
+        res.data.readOnly
+          ? 'Platform Read-Only Mode enabled across the entire website.'
+          : 'Platform Read-Only Mode disabled — normal operations resumed.'
+      );
+    },
+    onError: (err) => {
+      setBannerSuccess(null);
+      setBannerError(
+        err instanceof ApiError ? err.message : 'Unable to update platform read-only mode'
+      );
+    },
+  });
 
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ['tenants', 'manage'],
@@ -158,11 +182,52 @@ export default function SuperAdminTenantsPage() {
             SuperAdmin console for onboarding NGOs/organizations and controlling tenant isolation.
           </small>
         </div>
-        <Button onClick={() => setShowCreate((prev) => !prev)}>
+        <Button disabled={isReadOnly} onClick={() => setShowCreate((prev) => !prev)}>
           <i className={`bi ${showCreate ? 'bi-x-lg' : 'bi-plus-lg'}`} />
           {showCreate ? 'Close Form' : 'New Organization'}
         </Button>
       </div>
+
+      <Card spotlight={false} className="mb-4">
+        <CardBody className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[15px] font-semibold text-[var(--tx)]">
+                Platform-Wide Read-Only Mode
+              </span>
+              <Badge variant={isReadOnly ? 'warning' : 'success'}>
+                <i
+                  className={`bi ${isReadOnly ? 'bi-lock-fill' : 'bi-unlock-fill'} mr-1`}
+                  aria-hidden="true"
+                />
+                {isReadOnly ? 'Read-Only Active' : 'Normal (Read & Write)'}
+              </Badge>
+            </div>
+            <p className="m-0 text-[13px] text-[var(--mu)]">
+              When enabled, the entire website enters Read-Only Mode: all users can view pages,
+              while creating, editing, deleting, and new registrations are blocked.
+              {readOnlyUpdatedAt ? ` Last updated: ${formatDate(readOnlyUpdatedAt)}.` : ''}
+            </p>
+          </div>
+          <Button
+            variant={isReadOnly ? 'primary' : 'outline'}
+            disabled={readOnlyMutation.isPending}
+            onClick={() => readOnlyMutation.mutate(!isReadOnly)}
+          >
+            <i
+              className={`bi ${
+                readOnlyMutation.isPending
+                  ? 'bi-arrow-repeat animate-spin'
+                  : isReadOnly
+                    ? 'bi-unlock'
+                    : 'bi-lock'
+              }`}
+              aria-hidden="true"
+            />
+            {isReadOnly ? 'Disable Read-Only Mode' : 'Enable Read-Only Mode'}
+          </Button>
+        </CardBody>
+      </Card>
 
       {bannerSuccess && (
         <AlertBanner tone="success" icon="bi-check-circle" className="mb-4">
