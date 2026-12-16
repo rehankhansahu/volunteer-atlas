@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
+import { requireRole } from '../../middleware/rbac.middleware.js';
 import { resolveTenant } from '../../middleware/tenant.middleware.js';
 import { unauthorized } from '../../utils/errors.js';
 import { asyncHandler } from '../../utils/request.js';
@@ -44,6 +45,19 @@ export function createTelegramRouter(): Router {
         throw unauthorized('Authentication required');
       }
       const data = await service.disconnect(req.user.sub, req.tenant.id);
+      res.status(200).json({ data });
+    })
+  );
+
+  router.post(
+    '/register-webhook',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(async (req: Request, res: Response) => {
+      const baseUrl = `${req.protocol}://${req.get('host')}`;
+      const webhookUrl = `${baseUrl}/api/v1/telegram/webhook`;
+      const data = await service.registerWebhook(webhookUrl);
       res.status(200).json({ data });
     })
   );

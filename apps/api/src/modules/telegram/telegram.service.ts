@@ -90,6 +90,25 @@ export class TelegramService {
     return { connected: false };
   }
 
+  async registerWebhook(webhookUrl: string) {
+    const env = loadEnv();
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) {
+      throw unauthorized('TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET must be configured');
+    }
+
+    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        url: webhookUrl,
+        secret_token: env.TELEGRAM_WEBHOOK_SECRET,
+        allowed_updates: ['message'],
+      }),
+    });
+    const json = (await res.json()) as { ok: boolean; description?: string };
+    return { ok: json.ok, description: json.description ?? null, webhookUrl };
+  }
+
   async handleWebhook(
     secretHeader: string | undefined,
     update: TelegramWebhookUpdate,
