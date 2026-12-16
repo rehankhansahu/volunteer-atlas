@@ -7,6 +7,7 @@ import { VolunteerShell } from '@/components/layouts/volunteer-shell';
 import { useAuth } from '@/components/providers';
 import { Card, CardBody } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { TelegramConnectCard } from '@/components/volunteer/telegram-connect-card';
 import { apiFetch } from '@/lib/api';
 import type { AuthUser } from '@/lib/types';
 
@@ -160,6 +161,8 @@ export default function VolunteerDashboardPage() {
           </CardBody>
         </Card>
       </div>
+
+      <TelegramConnectCard />
     </VolunteerShell>
   );
 }

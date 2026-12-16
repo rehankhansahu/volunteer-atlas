@@ -1,6 +1,7 @@
 import type { Consumer, EachMessagePayload } from 'kafkajs';
 import { query } from '../config/database.js';
 import { insertAuditLogEntry } from '../modules/audit/audit.repository.js';
+import { AutomationService } from '../modules/automation/automation.service.js';
 import { CertificatesRepository } from '../modules/certificates/certificates.repository.js';
 import { emitCertificateReady } from '../sockets/socket.emitter.js';
 import { generateCertificatePdfBuffer } from '../utils/certificate-pdf.js';
@@ -11,12 +12,14 @@ import { sendTransactionalEmail } from './mailer.js';
 import {
   KAFKA_TOPICS,
   type AuditEventPayload,
+  type AutomationEventPayload,
   type CertificateJobPayload,
   type EmailEventPayload,
 } from './topics.js';
 
 let consumerInstance: Consumer | null = null;
 const certsRepo = new CertificatesRepository();
+const automationService = new AutomationService();
 
 async function handleEmailMessage(payload: EmailEventPayload): Promise<void> {
   try {
@@ -102,6 +105,31 @@ async function handleAuditMessage(payload: AuditEventPayload): Promise<void> {
   await insertAuditLogEntry(payload);
 }
 
+async function handleAutomationMessage(payload: AutomationEventPayload): Promise<void> {
+  try {
+    await automationService.deliverWebhook(payload.tenantId, {
+      eventType: payload.eventType,
+      tenantSlug: payload.tenantSlug,
+      volunteerName: payload.volunteerName,
+      eventName: payload.eventName,
+      status: payload.status,
+      eventDate: payload.eventDate,
+      telegramChatId: payload.telegramChatId,
+      occurredAt: payload.occurredAt,
+    });
+  } catch (err) {
+    logger.error(
+      {
+        event: 'KAFKA_AUTOMATION_ERROR',
+        tenantId: payload.tenantId,
+        eventType: payload.eventType,
+        error: err instanceof Error ? err.message : String(err),
+      },
+      'Kafka automation webhook processing failed'
+    );
+  }
+}
+
 async function routeKafkaMessage(msg: EachMessagePayload): Promise<void> {
   const rawValue = msg.message.value?.toString('utf8');
   if (!rawValue) return;
@@ -126,6 +154,8 @@ async function routeKafkaMessage(msg: EachMessagePayload): Promise<void> {
     await handleCertificateMessage(parsed as CertificateJobPayload);
   } else if (msg.topic === KAFKA_TOPICS.AUDIT) {
     await handleAuditMessage(parsed as AuditEventPayload);
+  } else if (msg.topic === KAFKA_TOPICS.AUTOMATION) {
+    await handleAutomationMessage(parsed as AutomationEventPayload);
   }
 }
 
@@ -149,7 +179,12 @@ export async function startKafkaConsumers(
   await consumer.connect();
 
   await consumer.subscribe({
-    topics: [KAFKA_TOPICS.EMAILS, KAFKA_TOPICS.CERTIFICATES, KAFKA_TOPICS.AUDIT],
+    topics: [
+      KAFKA_TOPICS.EMAILS,
+      KAFKA_TOPICS.CERTIFICATES,
+      KAFKA_TOPICS.AUDIT,
+      KAFKA_TOPICS.AUTOMATION,
+    ],
     fromBeginning: options.fromBeginning ?? false,
   });
 

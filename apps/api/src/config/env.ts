@@ -33,6 +33,11 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   EMAIL_FROM: z.string().email().optional(),
+  TELEGRAM_BOT_TOKEN: z.string().optional(),
+  TELEGRAM_BOT_USERNAME: z.string().optional(),
+  TELEGRAM_WEBHOOK_SECRET: z.string().optional(),
+  AUTOMATION_SERVICE_TOKEN: z.string().optional(),
+  AUTOMATION_ENCRYPTION_KEY: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

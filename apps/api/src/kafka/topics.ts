@@ -2,6 +2,7 @@ export const KAFKA_TOPICS = {
   EMAILS: 'volunteer.emails',
   CERTIFICATES: 'volunteer.certificates',
   AUDIT: 'volunteer.audit',
+  AUTOMATION: 'volunteer.automation',
 } as const;
 
 export interface EmailEventPayload {
@@ -38,4 +39,16 @@ export interface AuditEventPayload {
   metadata?: Record<string, unknown>;
   requestId?: string;
   timestamp: string;
+}
+
+export interface AutomationEventPayload {
+  tenantId: string;
+  tenantSlug: string;
+  eventType: 'APPLICATION_APPROVED' | 'APPLICATION_REJECTED' | 'EVENT_REMINDER';
+  volunteerName: string;
+  eventName: string;
+  status: 'approved' | 'rejected' | 'reminder';
+  eventDate: string;
+  telegramChatId: string;
+  occurredAt: string;
 }

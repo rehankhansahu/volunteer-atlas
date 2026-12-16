@@ -115,6 +115,10 @@ export function AdminShell({ title, children }: { title: string; children: React
             <i className="bi bi-journal-text" />
             Audit Logs
           </Link>
+          <Link href="/admin/automation" className={navLinkClass('/admin/automation')}>
+            <i className="bi bi-lightning-charge" />
+            Automation
+          </Link>
 
           {user.role === 'SUPER_ADMIN' && (
             <>

@@ -1,6 +1,11 @@
 import { invalidateTenantEventsCache } from '../../cache/cache-keys.js';
+import { query } from '../../config/database.js';
 import type { ApplicationStatus } from '../../domain/constants.js';
-import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer.js';
+import {
+  publishAuditEvent,
+  publishAutomationEvent,
+  publishEmailEvent,
+} from '../../kafka/kafka.producer.js';
 import { emitApplicationUpdated } from '../../sockets/socket.emitter.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
@@ -128,6 +133,71 @@ export class ApplicationsService {
       metadata: { eventId: updated.event_id, volunteerId: updated.volunteer_id },
       timestamp: new Date().toISOString(),
     });
+    void this.maybePublishAutomation(
+      updated.tenant_id,
+      updated.volunteer_id,
+      updated.event_id,
+      input.status
+    );
     return updated;
+  }
+
+  private async maybePublishAutomation(
+    tenantId: string,
+    volunteerId: string,
+    eventId: string,
+    status: 'approved' | 'rejected'
+  ): Promise<void> {
+    try {
+      const res = await query<{
+        tenant_slug: string;
+        volunteer_name: string;
+        telegram_chat_id: string | null;
+        event_name: string;
+        event_date: string;
+        enabled: boolean;
+        webhook_url: string | null;
+        application_approved: boolean;
+        application_rejected: boolean;
+      }>(
+        `SELECT t.slug AS tenant_slug,
+                u.name AS volunteer_name,
+                u.telegram_chat_id,
+                e.event_name,
+                e.event_date::text AS event_date,
+                tas.enabled,
+                tas.webhook_url,
+                tas.application_approved,
+                tas.application_rejected
+         FROM tenant_automation_settings tas
+         JOIN tenants t ON t.id = tas.tenant_id
+         JOIN users u ON u.id = $2 AND u.tenant_id = tas.tenant_id
+         JOIN events e ON e.id = $3 AND e.tenant_id = tas.tenant_id
+         WHERE tas.tenant_id = $1
+         LIMIT 1`,
+        [tenantId, volunteerId, eventId]
+      );
+
+      const row = res.rows[0];
+      if (!row || !row.enabled || !row.webhook_url || !row.telegram_chat_id) {
+        return;
+      }
+      if (status === 'approved' && !row.application_approved) return;
+      if (status === 'rejected' && !row.application_rejected) return;
+
+      await publishAutomationEvent({
+        tenantId,
+        tenantSlug: row.tenant_slug,
+        eventType: status === 'approved' ? 'APPLICATION_APPROVED' : 'APPLICATION_REJECTED',
+        volunteerName: row.volunteer_name,
+        eventName: row.event_name,
+        status,
+        eventDate: row.event_date,
+        telegramChatId: row.telegram_chat_id,
+        occurredAt: new Date().toISOString(),
+      });
+    } catch {
+      // Non-blocking automation hook
+    }
   }
 }

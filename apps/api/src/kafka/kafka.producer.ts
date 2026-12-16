@@ -5,6 +5,7 @@ import { ensureKafkaTopics, getKafkaClient } from './kafka.client.js';
 import {
   KAFKA_TOPICS,
   type AuditEventPayload,
+  type AutomationEventPayload,
   type CertificateJobPayload,
   type EmailEventPayload,
 } from './topics.js';
@@ -85,6 +86,10 @@ export async function publishEmailEvent(payload: EmailEventPayload): Promise<boo
 
 export async function publishCertificateJob(payload: CertificateJobPayload): Promise<boolean> {
   return publishMessage(KAFKA_TOPICS.CERTIFICATES, payload.tenantId, payload);
+}
+
+export async function publishAutomationEvent(payload: AutomationEventPayload): Promise<boolean> {
+  return publishMessage(KAFKA_TOPICS.AUTOMATION, payload.tenantId, payload);
 }
 
 export async function publishAuditEvent(payload: AuditEventPayload): Promise<boolean> {

@@ -282,3 +282,14 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
 - **OAuth Consent Screen Audience:**
   - In **Testing** mode, only Gmail accounts listed under **Test users** can sign in.
   - In **Published (In production)** mode, any Google account can sign in using the non-sensitive `openid`, `email`, and `profile` scopes.
+
+---
+
+## Telegram & Activepieces Automation
+
+- **Architecture:** `Volunteer Atlas` -> `Kafka (volunteer.automation)` -> `HMAC-SHA256 Signed Webhook` -> `Activepieces` -> `Telegram Bot`
+- **Features:**
+  - Volunteer account linking via one-time `https://t.me/<BotUsername>?start=<token>` deep links (`POST /api/v1/telegram/webhook` verified by `X-Telegram-Bot-Api-Secret-Token`).
+  - Per-tenant automation settings at `/admin/automation` with HTTPS-only SSRF validation, one-time signing secrets, exponential-backoff retries, and delivery logs.
+  - Protected 24-hour event reminder feed (`GET /api/v1/automation/reminders`, `x-automation-token` service header).
+- **Full Setup & Rotation Guide:** See [docs/automation.md](docs/automation.md).
