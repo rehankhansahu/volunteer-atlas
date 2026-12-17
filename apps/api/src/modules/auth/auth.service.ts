@@ -373,6 +373,7 @@ export class AuthService {
     const profile = (await userInfoRes.json()) as {
       sub?: string;
       email?: string;
+      email_verified?: boolean;
       name?: string;
     };
     if (!profile.sub || !profile.email) {
@@ -380,33 +381,13 @@ export class AuthService {
     }
 
     const tenant = await this.resolveActiveTenant(parsedState.tenantSlug);
-    const linked = await this.authRepo.findOAuthAccount(tenant.id, 'google', profile.sub);
-    let user: UserRecord | null = null;
-
-    if (linked) {
-      user = await this.authRepo.findUserByIdInTenant(linked.user_id, tenant.id);
-    }
-
-    if (!user) {
-      user = await this.authRepo.findUserByIdentifierInTenant(profile.email, tenant.id);
-      if (!user) {
-        user = await this.authRepo.createVolunteerUser({
-          tenantId: tenant.id,
-          name: profile.name ?? profile.email.split('@')[0],
-          email: profile.email,
-          phone: null,
-          department: 'General',
-          passwordHash: null,
-          role: 'VOLUNTEER',
-        });
-      }
-      await this.authRepo.linkOAuthAccount({
-        tenantId: tenant.id,
-        userId: user.id,
-        provider: 'google',
-        providerUserId: profile.sub,
-      });
-    }
+    const user = await this.findOrCreateGoogleVolunteer({
+      tenantId: tenant.id,
+      sub: profile.sub,
+      email: profile.email,
+      emailVerified: profile.email_verified === true,
+      name: profile.name ?? null,
+    });
 
     const tokens = await this.issueTokens(user, tenant);
     const exchangeCode = crypto.randomBytes(24).toString('hex');
@@ -417,6 +398,80 @@ export class AuthService {
     });
 
     return { ...tokens, exchangeCode, next: parsedState.next };
+  }
+
+  async findOrCreateGoogleVolunteer(input: {
+    tenantId: string;
+    sub: string;
+    email: string;
+    emailVerified: boolean;
+    name: string | null;
+  }): Promise<UserRecord> {
+    if (!input.emailVerified) {
+      throw unauthorized('Google account email must be verified', 'EMAIL_NOT_VERIFIED');
+    }
+
+    const linked = await this.authRepo.findOAuthAccount(input.tenantId, 'google', input.sub);
+    if (linked) {
+      const existingBySub = await this.authRepo.findUserByIdInTenant(
+        linked.user_id,
+        input.tenantId
+      );
+      if (existingBySub) return existingBySub;
+    }
+
+    let user = await this.authRepo.findUserByIdentifierInTenant(input.email, input.tenantId);
+    if (!user) {
+      user = await this.authRepo.createVolunteerUser({
+        tenantId: input.tenantId,
+        name: input.name?.trim() || input.email.split('@')[0],
+        email: input.email,
+        phone: null,
+        department: null,
+        passwordHash: null,
+        role: 'VOLUNTEER',
+        profileCompleted: false,
+      });
+    }
+
+    await this.authRepo.linkOAuthAccount({
+      tenantId: input.tenantId,
+      userId: user.id,
+      provider: 'google',
+      providerUserId: input.sub,
+    });
+
+    return user;
+  }
+
+  async completeVolunteerProfile(input: {
+    userId: string;
+    tenantId: string;
+    fullName: string;
+    phone: string;
+    department: string;
+  }): Promise<SafeUser> {
+    const tenant = await this.tenantsRepo.findById(input.tenantId);
+    if (!tenant || !tenant.is_active) {
+      throw forbidden('Organization is inactive', 'TENANT_INACTIVE');
+    }
+
+    const updated = await this.authRepo.completeVolunteerProfile(input);
+    if (!updated) {
+      throw notFound('Volunteer account not found');
+    }
+
+    void publishAuditEvent({
+      tenantId: input.tenantId,
+      actorUserId: input.userId,
+      action: 'PROFILE_COMPLETED',
+      entityType: 'user',
+      entityId: input.userId,
+      metadata: { department: input.department.trim() },
+      timestamp: new Date().toISOString(),
+    });
+
+    return toSafeUser(updated, { slug: tenant.slug, name: tenant.name });
   }
 
   async exchangeOAuthCode(code: string): Promise<AuthResult> {

@@ -19,6 +19,7 @@ export interface AuthUser {
   email: string;
   phone: string | null;
   department: string | null;
+  profileCompleted?: boolean;
 }
 
 export interface PaginationMeta {

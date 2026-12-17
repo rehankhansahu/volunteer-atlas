@@ -25,6 +25,7 @@ export interface UserRecord {
   password_hash: string | null;
   is_active: boolean;
   invitations_opt_out?: boolean;
+  profile_completed?: boolean;
   created_at: Date;
   updated_at: Date;
 }
@@ -41,6 +42,7 @@ export interface SafeUser {
   phone: string | null;
   department: string | null;
   isActive: boolean;
+  profileCompleted: boolean;
   createdAt: Date;
 }
 
@@ -72,6 +74,10 @@ export function toSafeUser(user: UserRecord, tenant?: { slug: string; name: stri
     phone: user.phone,
     department: user.department,
     isActive: user.is_active,
+    profileCompleted:
+      typeof user.profile_completed === 'boolean'
+        ? user.profile_completed
+        : Boolean(user.phone && user.department),
     createdAt: user.created_at,
   };
 }

@@ -36,6 +36,21 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
           ? `/volunteer/login?next=${encodeURIComponent(nextTarget)}`
           : '/volunteer/login';
       router.replace(loginHref);
+    } else if (
+      !isLoading &&
+      !isLoggingOut &&
+      user &&
+      user.role === 'VOLUNTEER' &&
+      user.profileCompleted === false &&
+      pathname !== '/volunteer/complete-profile'
+    ) {
+      const search = typeof window !== 'undefined' ? window.location.search : '';
+      const nextTarget = `${pathname}${search}`;
+      const cpHref =
+        pathname && pathname !== '/volunteer/dashboard'
+          ? `/volunteer/complete-profile?next=${encodeURIComponent(nextTarget)}`
+          : '/volunteer/complete-profile';
+      router.replace(cpHref);
     }
   }, [isLoading, isLoggingOut, pathname, user, router]);
 

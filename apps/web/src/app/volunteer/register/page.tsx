@@ -37,6 +37,15 @@ export default function VolunteerRegisterPage() {
   const [tenantSlug, setTenantSlug] = useState('comsats-welfare');
   const [serverError, setServerError] = useState<string | null>(null);
 
+  const handleGoogleSignup = () => {
+    if (!tenantSlug.trim()) {
+      setServerError('Please select an organization before continuing with Google.');
+      return;
+    }
+    setServerError(null);
+    window.location.href = `/api/v1/auth/oauth/google?tenant=${encodeURIComponent(tenantSlug)}`;
+  };
+
   const {
     register,
     handleSubmit,
@@ -173,7 +182,22 @@ export default function VolunteerRegisterPage() {
           </Button>
         </form>
 
-        <p className="mt-3.5 mb-0 text-center text-[12.5px] text-[var(--mu)]">
+        <div className="my-2.5 flex items-center gap-3 text-[11.5px] text-[var(--mu)]">
+          <div className="h-px flex-1 bg-[var(--bd)]" />
+          <span>or</span>
+          <div className="h-px flex-1 bg-[var(--bd)]" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogleSignup}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-4 py-2 text-[13.5px] font-medium text-[var(--tx)] transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac-text)]"
+        >
+          <i className="bi bi-google text-[14px]" aria-hidden="true" />
+          <span>Continue with Google</span>
+        </button>
+
+        <p className="mt-2.5 mb-0 text-center text-[12.5px] text-[var(--mu)]">
           Already have an account?{' '}
           <Link
             href="/volunteer/login"

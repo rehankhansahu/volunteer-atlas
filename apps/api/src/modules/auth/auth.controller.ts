@@ -28,6 +28,17 @@ const oauthExchangeSchema = z.object({
   code: z.string().trim().min(10),
 });
 
+const completeProfileSchema = z.object({
+  fullName: z.string().trim().min(2, 'Full name must be 2-100 characters').max(100),
+  phone: z
+    .string()
+    .trim()
+    .min(5, 'Valid phone number is required')
+    .max(30)
+    .regex(/^[+0-9()\-\s]{5,30}$/, 'Valid phone number is required'),
+  department: z.string().trim().min(2, 'Department must be 2-100 characters').max(100),
+});
+
 function setRefreshCookie(res: Response, rawRefreshToken: string): void {
   const env = loadEnv();
   res.cookie(REFRESH_COOKIE_NAME, rawRefreshToken, {
@@ -211,5 +222,19 @@ export class AuthController {
         tenant: result.tenant,
       },
     });
+  };
+
+  completeProfile = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user || !req.tenant) throw unauthorized();
+    const parsed = completeProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+      throw badRequest(parsed.error.issues[0]?.message ?? 'Invalid profile data');
+    }
+    const user = await this.service.completeVolunteerProfile({
+      userId: req.user.sub,
+      tenantId: req.tenant.id,
+      ...parsed.data,
+    });
+    res.status(200).json({ data: { user } });
   };
 }

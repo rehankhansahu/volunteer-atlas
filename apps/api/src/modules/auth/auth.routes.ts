@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.middleware.js';
 import { createAuthRateLimiter } from '../../middleware/rate-limit.middleware.js';
+import { requireRole } from '../../middleware/rbac.middleware.js';
 import { resolveTenant } from '../../middleware/tenant.middleware.js';
 import { asyncHandler } from '../../utils/request.js';
 import { AuthController } from './auth.controller.js';
@@ -14,7 +15,19 @@ export function createAuthRouter(): Router {
   router.post('/login', authLimiter, asyncHandler(controller.login));
   router.post('/refresh', authLimiter, asyncHandler(controller.refresh));
   router.post('/logout', asyncHandler(controller.logout));
-  router.get('/me', requireAuth, resolveTenant(), asyncHandler(controller.me));
+  router.get(
+    '/me',
+    requireAuth,
+    resolveTenant({ allowIncompleteProfile: true }),
+    asyncHandler(controller.me)
+  );
+  router.patch(
+    '/complete-profile',
+    requireAuth,
+    resolveTenant({ allowIncompleteProfile: true }),
+    requireRole('VOLUNTEER'),
+    asyncHandler(controller.completeProfile)
+  );
 
   router.get('/oauth/google', asyncHandler(controller.googleRedirect));
   router.get('/oauth/google/callback', asyncHandler(controller.googleCallback));

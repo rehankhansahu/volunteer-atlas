@@ -282,6 +282,8 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
 - **OAuth Consent Screen Audience:**
   - In **Testing** mode, only Gmail accounts listed under **Test users** can sign in.
   - In **Published (In production)** mode, any Google account can sign in using the non-sensitive `openid`, `email`, and `profile` scopes.
+- **Google Signup Profile Completion:**
+  - New volunteers signing up via Google (`/volunteer/register` -> `Continue with Google`) must complete their `phone` and `department` on `/volunteer/complete-profile` (`PATCH /api/v1/auth/complete-profile`) before accessing volunteer endpoints (`403 PROFILE_INCOMPLETE`).
 
 ---
 

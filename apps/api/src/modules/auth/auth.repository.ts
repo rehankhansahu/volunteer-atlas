@@ -55,10 +55,15 @@ export class AuthRepository {
     department: string | null;
     passwordHash: string | null;
     role?: Role;
+    profileCompleted?: boolean;
   }): Promise<UserRecord> {
+    const profileCompleted =
+      typeof input.profileCompleted === 'boolean'
+        ? input.profileCompleted
+        : Boolean(input.phone && input.department);
     const res = await query<UserRecord>(
-      `INSERT INTO users (tenant_id, role, name, email, phone, department, password_hash)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO users (tenant_id, role, name, email, phone, department, password_hash, profile_completed)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
       [
         input.tenantId,
@@ -68,9 +73,37 @@ export class AuthRepository {
         input.phone,
         input.department,
         input.passwordHash,
+        profileCompleted,
       ]
     );
     return res.rows[0];
+  }
+
+  async completeVolunteerProfile(input: {
+    userId: string;
+    tenantId: string;
+    fullName: string;
+    phone: string;
+    department: string;
+  }): Promise<UserRecord | null> {
+    const res = await query<UserRecord>(
+      `UPDATE users
+       SET name = $3,
+           phone = $4,
+           department = $5,
+           profile_completed = TRUE,
+           updated_at = NOW()
+       WHERE id = $1 AND tenant_id = $2 AND role = 'VOLUNTEER'
+       RETURNING *`,
+      [
+        input.userId,
+        input.tenantId,
+        input.fullName.trim(),
+        input.phone.trim(),
+        input.department.trim(),
+      ]
+    );
+    return res.rows[0] ?? null;
   }
 
   async findOAuthAccount(

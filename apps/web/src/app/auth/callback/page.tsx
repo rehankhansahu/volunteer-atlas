@@ -48,6 +48,15 @@ function CallbackInner() {
             : isVolunteer
               ? '/volunteer/dashboard'
               : '/admin/dashboard';
+        if (isVolunteer && res.data.user.profileCompleted === false) {
+          const cpParams = new URLSearchParams();
+          if (safeNext && safeNext !== '/volunteer/dashboard') {
+            cpParams.set('next', safeNext);
+          }
+          const qs = cpParams.toString();
+          router.replace(`/volunteer/complete-profile${qs ? `?${qs}` : ''}`);
+          return;
+        }
         router.replace(safeNext);
       } catch {
         setError('Failed to complete Google sign-in. Please try again.');

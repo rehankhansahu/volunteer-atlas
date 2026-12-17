@@ -32,9 +32,17 @@ async function findTenantByIdAnyStatus(id: string): Promise<TenantRecord | null>
  * Any cross-tenant mismatch for non-platform operations returns 403 immediately.
  */
 export function resolveTenant(
-  options: { required?: boolean; allowSuperAdminHeaderOverride?: boolean } = {}
+  options: {
+    required?: boolean;
+    allowSuperAdminHeaderOverride?: boolean;
+    allowIncompleteProfile?: boolean;
+  } = {}
 ) {
-  const { required = true, allowSuperAdminHeaderOverride = false } = options;
+  const {
+    required = true,
+    allowSuperAdminHeaderOverride = false,
+    allowIncompleteProfile = false,
+  } = options;
 
   return asyncHandler(async (req: Request, _res: Response, next: NextFunction) => {
     const headerTenant = req.header('x-tenant-id')?.trim();
@@ -72,6 +80,18 @@ export function resolveTenant(
           'Your organization registration is not approved yet or was rejected',
           'TENANT_NOT_APPROVED'
         );
+      }
+      if (!allowIncompleteProfile && req.user.role === 'VOLUNTEER') {
+        const profRes = await query<{ profile_completed: boolean }>(
+          'SELECT profile_completed FROM users WHERE id = $1 AND tenant_id = $2 LIMIT 1',
+          [req.user.sub, jwtTenant.id]
+        );
+        if (profRes.rows[0] && profRes.rows[0].profile_completed === false) {
+          throw forbidden(
+            'Please complete your volunteer profile before accessing this resource',
+            'PROFILE_INCOMPLETE'
+          );
+        }
       }
       req.tenant = {
         id: jwtTenant.id,

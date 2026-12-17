@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 export const SPOTLIGHT_DISABLED_ROUTES = [
   '/volunteer/login',
   '/volunteer/register',
+  '/volunteer/complete-profile',
   '/admin/login',
   '/admin/register',
   '/auth/callback',
