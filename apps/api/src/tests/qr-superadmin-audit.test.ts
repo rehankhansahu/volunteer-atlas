@@ -5,11 +5,13 @@ import { invalidatePublicTenantsCache } from '../cache/cache-keys.js';
 import { closeRedis } from '../cache/redis.js';
 import { closePool, query } from '../config/database.js';
 import { disconnectKafkaProducer } from '../kafka/kafka.producer.js';
+import { loginTestSuperAdmin } from './helpers/superadmin-test-helper.js';
 
 const app = createApp();
 
 describe('Phase 13 (QR Verification & Check-In) and Phase 14 (SuperAdmin & Audit Logs)', () => {
   let superAdminToken = '';
+  let cleanupSuperAdmin: () => Promise<void> = async () => undefined;
   let adminToken = '';
   let volunteerToken = '';
   let tenant2VolunteerToken = '';
@@ -20,12 +22,9 @@ describe('Phase 13 (QR Verification & Check-In) and Phase 14 (SuperAdmin & Audit
   let createdTenantId: string | null = null;
 
   beforeAll(async () => {
-    const superLogin = await request(app)
-      .post('/api/v1/auth/login')
-      .set('x-tenant-id', 'comsats-welfare')
-      .send({ username: 'superadmin_cui', password: 'AtlasSuper#2026' });
-    expect(superLogin.status).toBe(200);
-    superAdminToken = superLogin.body.data.accessToken;
+    const sa = await loginTestSuperAdmin(app);
+    superAdminToken = sa.token;
+    cleanupSuperAdmin = sa.cleanup;
 
     const adminLogin = await request(app)
       .post('/api/v1/auth/login')
@@ -81,6 +80,7 @@ describe('Phase 13 (QR Verification & Check-In) and Phase 14 (SuperAdmin & Audit
       await query('DELETE FROM tenants WHERE id = $1', [createdTenantId]);
       await invalidatePublicTenantsCache();
     }
+    await cleanupSuperAdmin();
     await disconnectKafkaProducer();
     await closeRedis();
     await closePool();

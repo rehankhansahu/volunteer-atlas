@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
+import { getRedisClient } from '../../cache/redis.js';
 import { loadEnv } from '../../config/env.js';
 import {
   toSafeUser,
@@ -7,7 +8,14 @@ import {
   type TenantRecord,
   type UserRecord,
 } from '../../domain/types.js';
-import { badRequest, conflict, forbidden, notFound, unauthorized } from '../../utils/errors.js';
+import {
+  AppError,
+  badRequest,
+  conflict,
+  forbidden,
+  notFound,
+  unauthorized,
+} from '../../utils/errors.js';
 import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer.js';
 import {
   generateRawRefreshToken,
@@ -15,6 +23,7 @@ import {
   signAccessToken,
   signOAuthState,
   verifyOAuthState,
+  type OAuthFlowMode,
 } from '../../utils/jwt.js';
 import { TenantsRepository } from '../tenants/tenants.repository.js';
 import { OrgRegistrationsService } from '../org-registrations/org-registrations.service.js';
@@ -22,6 +31,13 @@ import { AuthRepository } from './auth.repository.js';
 
 const BCRYPT_ROUNDS = 12;
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const DUMMY_BCRYPT_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEeO6V6D8gS0G0sK8M9W7zG9O2e9P5G8K5W';
+const SUPERADMIN_MAX_FAILS = 5;
+const SUPERADMIN_LOCKOUT_SECONDS = 15 * 60;
+const SUPERADMIN_IP_MAX_ATTEMPTS = 15;
+
+const superAdminFailFallback = new Map<string, { count: number; expiresAt: number }>();
+const superAdminLockFallback = new Map<string, number>();
 
 interface AuthResult {
   accessToken: string;
@@ -159,10 +175,79 @@ export class AuthService {
     tenantIdentifier: string;
     identifier: string;
     password: string;
+    portal?: 'volunteer' | 'admin';
   }): Promise<AuthResult> {
     if (process.env.NODE_ENV !== 'test') {
       void new OrgRegistrationsService().purgeExpiredRejectedRegistrations();
     }
+
+    if (input.portal === 'admin') {
+      const genericMsg = 'Credentials is organization ke liye sahi nahi hain.';
+      const trimmedTenant = input.tenantIdentifier.trim();
+
+      if (trimmedTenant === '__pending__') {
+        const pendingTenant = await this.tenantsRepo.findPendingOrRejectedByApplicantEmail(
+          input.identifier
+        );
+        if (!pendingTenant) {
+          await bcrypt.compare(input.password, DUMMY_BCRYPT_HASH);
+          throw unauthorized(genericMsg, 'INVALID_CREDENTIALS');
+        }
+        const pendingStatus =
+          pendingTenant.status ?? (pendingTenant.is_active ? 'ACTIVE' : 'SUSPENDED');
+        const user = await this.authRepo.findUserByIdentifierInTenant(
+          input.identifier,
+          pendingTenant.id,
+          true
+        );
+        const matches = await bcrypt.compare(
+          input.password,
+          user?.password_hash ?? DUMMY_BCRYPT_HASH
+        );
+        if (!user || !user.password_hash || !matches || user.role !== 'TENANT_ADMIN') {
+          throw unauthorized(genericMsg, 'INVALID_CREDENTIALS');
+        }
+        if (pendingStatus === 'PENDING_EMAIL_VERIFICATION') {
+          throw forbidden(
+            'Please verify your organization email address before signing in.',
+            'EMAIL_NOT_VERIFIED'
+          );
+        }
+        return this.issueTokens(user, pendingTenant);
+      }
+
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          trimmedTenant
+        );
+      const tenant = isUuid
+        ? await this.tenantsRepo.findById(trimmedTenant)
+        : await this.tenantsRepo.findBySlug(trimmedTenant);
+
+      const isTenantActive = Boolean(
+        tenant && tenant.is_active && (!tenant.status || tenant.status === 'ACTIVE')
+      );
+
+      if (!tenant || !isTenantActive) {
+        await bcrypt.compare(input.password, DUMMY_BCRYPT_HASH);
+        throw unauthorized(genericMsg, 'INVALID_CREDENTIALS');
+      }
+
+      const user = await this.authRepo.findUserByIdentifierInTenant(
+        input.identifier,
+        tenant.id,
+        false
+      );
+      const matches = await bcrypt.compare(
+        input.password,
+        user?.password_hash ?? DUMMY_BCRYPT_HASH
+      );
+      if (!user || !user.password_hash || !matches || user.role !== 'TENANT_ADMIN') {
+        throw unauthorized(genericMsg, 'INVALID_CREDENTIALS');
+      }
+      return this.issueTokens(user, tenant);
+    }
+
     const tenant = await this.resolveTenantForLogin(input.tenantIdentifier, input.identifier);
     const tenantStatus = tenant.status ?? (tenant.is_active ? 'ACTIVE' : 'SUSPENDED');
     const allowPendingAdmin =
@@ -175,6 +260,7 @@ export class AuthService {
       allowPendingAdmin
     );
     if (!user || !user.password_hash) {
+      await bcrypt.compare(input.password, DUMMY_BCRYPT_HASH);
       throw unauthorized('Invalid credentials');
     }
 
@@ -199,6 +285,136 @@ export class AuthService {
     }
 
     return this.issueTokens(user, tenant);
+  }
+
+  private async checkSuperAdminRateLimit(ip: string, username: string): Promise<void> {
+    const normalized = username.trim().toLowerCase();
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        const [locked, ipAttempts] = await Promise.all([
+          redis.get(`lockout:superadmin:user:${normalized}`),
+          redis.get(`ratelimit:superadmin:ip:${ip}`),
+        ]);
+        if (locked || (ipAttempts && Number(ipAttempts) >= SUPERADMIN_IP_MAX_ATTEMPTS)) {
+          throw new AppError(429, 'AUTH_RATE_LIMITED', 'Credentials sahi nahi hain.');
+        }
+        return;
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+      }
+    }
+
+    const lockExp = superAdminLockFallback.get(normalized);
+    if (lockExp && lockExp > Date.now()) {
+      throw new AppError(429, 'AUTH_RATE_LIMITED', 'Credentials sahi nahi hain.');
+    }
+    if (lockExp && lockExp <= Date.now()) {
+      superAdminLockFallback.delete(normalized);
+    }
+    const ipMem = superAdminFailFallback.get(`ip:${ip}`);
+    if (ipMem && ipMem.expiresAt > Date.now() && ipMem.count >= SUPERADMIN_IP_MAX_ATTEMPTS) {
+      throw new AppError(429, 'AUTH_RATE_LIMITED', 'Credentials sahi nahi hain.');
+    }
+  }
+
+  private async recordSuperAdminFailure(ip: string, username: string): Promise<void> {
+    const normalized = username.trim().toLowerCase();
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        const ipKey = `ratelimit:superadmin:ip:${ip}`;
+        const userKey = `fail:superadmin:user:${normalized}`;
+        const [ipCount, userCount] = await Promise.all([redis.incr(ipKey), redis.incr(userKey)]);
+        if (ipCount === 1) await redis.expire(ipKey, SUPERADMIN_LOCKOUT_SECONDS);
+        if (userCount === 1) await redis.expire(userKey, SUPERADMIN_LOCKOUT_SECONDS);
+        if (userCount >= SUPERADMIN_MAX_FAILS) {
+          await redis.set(
+            `lockout:superadmin:user:${normalized}`,
+            '1',
+            'EX',
+            SUPERADMIN_LOCKOUT_SECONDS
+          );
+        }
+        return;
+      } catch {
+        // fallback below
+      }
+    }
+
+    const now = Date.now();
+    const exp = now + SUPERADMIN_LOCKOUT_SECONDS * 1000;
+    const ipEntry = superAdminFailFallback.get(`ip:${ip}`);
+    const nextIp = !ipEntry || ipEntry.expiresAt <= now ? 1 : ipEntry.count + 1;
+    superAdminFailFallback.set(`ip:${ip}`, { count: nextIp, expiresAt: exp });
+
+    const userEntry = superAdminFailFallback.get(`user:${normalized}`);
+    const nextUser = !userEntry || userEntry.expiresAt <= now ? 1 : userEntry.count + 1;
+    superAdminFailFallback.set(`user:${normalized}`, { count: nextUser, expiresAt: exp });
+    if (nextUser >= SUPERADMIN_MAX_FAILS) {
+      superAdminLockFallback.set(normalized, exp);
+    }
+  }
+
+  private async clearSuperAdminFailures(username: string): Promise<void> {
+    const normalized = username.trim().toLowerCase();
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        await redis.del(
+          `fail:superadmin:user:${normalized}`,
+          `lockout:superadmin:user:${normalized}`
+        );
+      } catch {
+        // ignore
+      }
+    }
+    superAdminFailFallback.delete(`user:${normalized}`);
+    superAdminLockFallback.delete(normalized);
+  }
+
+  async superAdminLogin(input: {
+    username: string;
+    password: string;
+    ip: string;
+  }): Promise<AuthResult> {
+    await this.checkSuperAdminRateLimit(input.ip, input.username);
+
+    const rootTenant = await this.tenantsRepo.findBySlug('comsats-welfare');
+    if (!rootTenant || !rootTenant.is_active) {
+      await bcrypt.compare(input.password, DUMMY_BCRYPT_HASH);
+      throw unauthorized('Credentials sahi nahi hain.', 'INVALID_CREDENTIALS');
+    }
+
+    const user = await this.authRepo.findUserByUsernameInTenant(input.username, rootTenant.id);
+    const matches = await bcrypt.compare(input.password, user?.password_hash ?? DUMMY_BCRYPT_HASH);
+
+    if (!user || !user.is_active || user.role !== 'SUPER_ADMIN' || !matches) {
+      await this.recordSuperAdminFailure(input.ip, input.username);
+      void publishAuditEvent({
+        tenantId: rootTenant.id,
+        actorUserId: null,
+        action: 'SUPERADMIN_LOGIN_FAILED',
+        entityType: 'auth',
+        entityId: null,
+        metadata: { username: input.username.trim().toLowerCase() },
+        timestamp: new Date().toISOString(),
+      });
+      throw unauthorized('Credentials sahi nahi hain.', 'INVALID_CREDENTIALS');
+    }
+
+    await this.clearSuperAdminFailures(input.username);
+    void publishAuditEvent({
+      tenantId: rootTenant.id,
+      actorUserId: user.id,
+      action: 'SUPERADMIN_LOGIN_SUCCEEDED',
+      entityType: 'user',
+      entityId: user.id,
+      metadata: {},
+      timestamp: new Date().toISOString(),
+    });
+
+    return this.issueTokens(user, rootTenant);
   }
 
   async refresh(rawRefreshToken: string | undefined): Promise<AuthResult> {
@@ -299,17 +515,31 @@ export class AuthService {
   }
 
   async createGoogleAuthUrl(
-    tenantIdentifier: string,
-    nextPath?: string
+    tenantIdentifier: string | undefined,
+    nextPath?: string,
+    mode: OAuthFlowMode = 'volunteer',
+    draftId?: string
   ): Promise<{ url: string; nonce: string }> {
     const env = loadEnv();
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CALLBACK_URL) {
       throw badRequest('Google OAuth 2.0 is not configured on this server');
     }
 
-    const tenant = await this.resolveActiveTenant(tenantIdentifier);
+    let tenantSlug = '__org_register__';
+    if (mode === 'admin_register') {
+      if (!draftId) {
+        throw badRequest('Organization draft is required for Google registration');
+      }
+    } else {
+      if (!tenantIdentifier) {
+        throw badRequest('Organization tenantSlug or x-tenant-id header is required');
+      }
+      const tenant = await this.resolveActiveTenant(tenantIdentifier);
+      tenantSlug = tenant.slug;
+    }
+
     const nonce = crypto.randomBytes(16).toString('hex');
-    const state = signOAuthState({ tenantSlug: tenant.slug, nonce, next: nextPath });
+    const state = signOAuthState({ tenantSlug, nonce, next: nextPath, mode, draftId });
 
     const params = new URLSearchParams({
       client_id: env.GOOGLE_CLIENT_ID,
@@ -331,7 +561,10 @@ export class AuthService {
     code: string;
     state: string;
     expectedNonce?: string;
-  }): Promise<AuthResult & { exchangeCode: string; next?: string }> {
+  }): Promise<
+    | ({ kind: 'auth'; exchangeCode: string; next?: string } & AuthResult)
+    | { kind: 'org_registered'; orgName: string; slug: string }
+  > {
     const env = loadEnv();
     if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET || !env.GOOGLE_CALLBACK_URL) {
       throw badRequest('Google OAuth 2.0 is not configured on this server');
@@ -380,14 +613,40 @@ export class AuthService {
       throw unauthorized('Google profile missing required email or subject', 'OAUTH_FAILED');
     }
 
+    if (parsedState.mode === 'admin_register') {
+      if (!parsedState.draftId) {
+        throw badRequest('Missing organization registration draft');
+      }
+      const created = await new OrgRegistrationsService().completeGoogleOrgRegistration({
+        draftId: parsedState.draftId,
+        googleSub: profile.sub,
+        googleEmail: profile.email,
+        googleName: profile.name ?? null,
+        emailVerified: profile.email_verified === true,
+      });
+      return {
+        kind: 'org_registered',
+        orgName: created.orgName,
+        slug: created.slug,
+      };
+    }
+
     const tenant = await this.resolveActiveTenant(parsedState.tenantSlug);
-    const user = await this.findOrCreateGoogleVolunteer({
-      tenantId: tenant.id,
-      sub: profile.sub,
-      email: profile.email,
-      emailVerified: profile.email_verified === true,
-      name: profile.name ?? null,
-    });
+    const user =
+      parsedState.mode === 'admin_login'
+        ? await this.findGoogleTenantAdmin({
+            tenantId: tenant.id,
+            sub: profile.sub,
+            email: profile.email,
+            emailVerified: profile.email_verified === true,
+          })
+        : await this.findOrCreateGoogleVolunteer({
+            tenantId: tenant.id,
+            sub: profile.sub,
+            email: profile.email,
+            emailVerified: profile.email_verified === true,
+            name: profile.name ?? null,
+          });
 
     const tokens = await this.issueTokens(user, tenant);
     const exchangeCode = crypto.randomBytes(24).toString('hex');
@@ -397,7 +656,44 @@ export class AuthService {
       expiresAt: Date.now() + 2 * 60 * 1000,
     });
 
-    return { ...tokens, exchangeCode, next: parsedState.next };
+    return { kind: 'auth', ...tokens, exchangeCode, next: parsedState.next };
+  }
+
+  async findGoogleTenantAdmin(input: {
+    tenantId: string;
+    sub: string;
+    email: string;
+    emailVerified: boolean;
+  }): Promise<UserRecord> {
+    if (!input.emailVerified) {
+      throw unauthorized('Google account email must be verified', 'EMAIL_NOT_VERIFIED');
+    }
+
+    const linked = await this.authRepo.findOAuthAccount(input.tenantId, 'google', input.sub);
+    let user: UserRecord | null = null;
+    if (linked) {
+      user = await this.authRepo.findUserByIdInTenant(linked.user_id, input.tenantId);
+    }
+    if (!user) {
+      user = await this.authRepo.findUserByIdentifierInTenant(input.email, input.tenantId);
+      if (user && user.role === 'TENANT_ADMIN') {
+        await this.authRepo.linkOAuthAccount({
+          tenantId: input.tenantId,
+          userId: user.id,
+          provider: 'google',
+          providerUserId: input.sub,
+        });
+      }
+    }
+
+    if (!user || !user.is_active || user.role !== 'TENANT_ADMIN') {
+      throw unauthorized(
+        'No active organization admin account found for this Google account.',
+        'ADMIN_OAUTH_DENIED'
+      );
+    }
+
+    return user;
   }
 
   async findOrCreateGoogleVolunteer(input: {

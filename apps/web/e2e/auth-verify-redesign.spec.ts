@@ -22,7 +22,7 @@ const MOBILE_VIEWPORTS = [
 const REDESIGNED_ROUTES = [
   { key: 'volunteer-login', url: '/volunteer/login', expectedText: 'Welcome back' },
   { key: 'volunteer-register', url: '/volunteer/register', expectedText: 'Create your account' },
-  { key: 'admin-login', url: '/admin/login', expectedText: 'Admin Login' },
+  { key: 'admin-login', url: '/admin/login', expectedText: 'Admin' },
   { key: 'verify-index', url: '/verify', expectedText: 'Certificate Verification' },
   { key: 'verify-valid', url: '/verify/VA-COM-000001', expectedText: 'Verified Certificate' },
   { key: 'verify-invalid', url: '/verify/VA-INVALID-9999', expectedText: 'Certificate Not Found' },
@@ -389,23 +389,51 @@ test.describe('Auth & Verify Redesign Verification', () => {
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL('/');
 
-    // 3. SuperAdmin Login with ?next=/admin/super/tenants
-    await page.goto('/admin/login?next=/admin/super/tenants', { waitUntil: 'networkidle' });
-    await page.getByLabel('Organization').selectOption('comsats-welfare');
-    await page.getByRole('textbox', { name: /Username or Email/i }).fill('superadmin_cui');
-    await page.getByRole('textbox', { name: /^Password/i }).fill('AtlasSuper#2026');
-    await page.getByRole('button', { name: 'Login as Admin' }).click();
+    // 3. Hidden SuperAdmin Login redirects to /admin/super/tenants & logout returns to /superadmin/login
+    const saUser = process.env.E2E_SUPERADMIN_USERNAME;
+    const saPass = process.env.E2E_SUPERADMIN_PASSWORD;
+    if (!saUser || !saPass) {
+      await page.route('**/api/v1/auth/superadmin/login', async (route) => {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              accessToken: 'mock-sa-token',
+              user: {
+                id: 'sa-1',
+                name: 'Platform SuperAdmin',
+                email: 'sa@test.local',
+                role: 'SUPER_ADMIN',
+                tenantId: 't-1',
+                tenantSlug: 'comsats-welfare',
+              },
+              tenant: {
+                id: 't-1',
+                slug: 'comsats-welfare',
+                name: 'COMSATS Welfare Society',
+                status: 'ACTIVE',
+              },
+            },
+          }),
+        });
+      });
+    }
+    await page.goto('/superadmin/login', { waitUntil: 'networkidle' });
+    await page.getByRole('textbox', { name: /Username/i }).fill(saUser || 'mock_superadmin');
+    await page.getByRole('textbox', { name: /^Password/i }).fill(saPass || 'MockPass#1234');
+    await page.locator('form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/super\/tenants/);
 
     await page.getByRole('button', { name: 'Logout' }).click();
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(/\/superadmin\/login/);
 
     // 4. Admin Login default dashboard redirect
     await page.goto('/admin/login', { waitUntil: 'networkidle' });
     await page.getByLabel('Organization').selectOption('comsats-welfare');
     await page.getByRole('textbox', { name: /Username or Email/i }).fill('admin_cui');
     await page.getByRole('textbox', { name: /^Password/i }).fill('AtlasAdmin#2026');
-    await page.getByRole('button', { name: 'Login as Admin' }).click();
+    await page.locator('form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/dashboard/);
 
     // 5. Public Verify form lookup -> Valid & Invalid states

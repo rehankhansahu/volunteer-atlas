@@ -162,9 +162,10 @@ export function AdminShell({ title, children }: { title: string; children: React
           <button
             type="button"
             onClick={async () => {
+              const wasSuperAdmin = user.role === 'SUPER_ADMIN';
               setIsLoggingOut(true);
               await logout();
-              router.replace('/');
+              router.replace(wasSuperAdmin ? '/superadmin/login' : '/');
             }}
             className="w-full cursor-pointer rounded-[8px] border border-[var(--err-border)] bg-[var(--sf)] px-3 py-1.5 text-[13px] font-medium text-[var(--err-text)] transition-colors hover:bg-[var(--err-tint)]"
           >

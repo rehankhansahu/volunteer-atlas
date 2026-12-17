@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { loadEnv } from '../../config/env.js';
 import { badRequest, unauthorized } from '../../utils/errors.js';
+import { verifyOAuthState, type OAuthFlowMode } from '../../utils/jwt.js';
 import { AuthService } from './auth.service.js';
 
 const REFRESH_COOKIE_NAME = 'va_refresh_token';
@@ -22,6 +23,12 @@ const loginSchema = z.object({
   email: z.string().trim().email().optional(),
   username: z.string().trim().min(1).optional(),
   password: z.string().min(1),
+  portal: z.enum(['volunteer', 'admin']).optional(),
+});
+
+const superAdminLoginSchema = z.object({
+  username: z.string().trim().min(1, 'Username is required'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 const oauthExchangeSchema = z.object({
@@ -110,6 +117,25 @@ export class AuthController {
       tenantIdentifier,
       identifier,
       password: body.password,
+      portal: body.portal,
+    });
+
+    setRefreshCookie(res, result.rawRefreshToken);
+    res.status(200).json({
+      data: {
+        accessToken: result.accessToken,
+        user: result.user,
+        tenant: result.tenant,
+      },
+    });
+  };
+
+  superAdminLogin = async (req: Request, res: Response): Promise<void> => {
+    const body = superAdminLoginSchema.parse(req.body);
+    const result = await this.service.superAdminLogin({
+      username: body.username,
+      password: body.password,
+      ip: req.ip ?? 'unknown',
     });
 
     setRefreshCookie(res, result.rawRefreshToken);
@@ -161,8 +187,18 @@ export class AuthController {
     const env = loadEnv();
     const tenantQuery = typeof req.query.tenant === 'string' ? req.query.tenant : undefined;
     const nextQuery = typeof req.query.next === 'string' ? req.query.next : undefined;
-    const tenantIdentifier = resolveTenantInput(req, tenantQuery);
-    const { url, nonce } = await this.service.createGoogleAuthUrl(tenantIdentifier, nextQuery);
+    const rawMode = typeof req.query.mode === 'string' ? req.query.mode : 'volunteer';
+    const mode: OAuthFlowMode =
+      rawMode === 'admin_login' || rawMode === 'admin_register' ? rawMode : 'volunteer';
+    const draftId = typeof req.query.draftId === 'string' ? req.query.draftId : undefined;
+    const tenantIdentifier =
+      mode === 'admin_register' ? undefined : resolveTenantInput(req, tenantQuery);
+    const { url, nonce } = await this.service.createGoogleAuthUrl(
+      tenantIdentifier,
+      nextQuery,
+      mode,
+      draftId
+    );
 
     res.cookie(OAUTH_NONCE_COOKIE, nonce, {
       httpOnly: true,
@@ -199,6 +235,17 @@ export class AuthController {
         state,
         expectedNonce,
       });
+      if (result.kind === 'org_registered') {
+        const params = new URLSearchParams({
+          tab: 'register',
+          googleRegistered: '1',
+          org: result.orgName,
+          slug: result.slug,
+        });
+        res.redirect(302, `${env.FRONTEND_URL}/admin/login?${params.toString()}`);
+        return;
+      }
+
       setRefreshCookie(res, result.rawRefreshToken);
 
       const callbackParams = new URLSearchParams({ code: result.exchangeCode });
@@ -206,7 +253,19 @@ export class AuthController {
         callbackParams.set('next', result.next);
       }
       res.redirect(302, `${env.FRONTEND_URL}/auth/callback?${callbackParams.toString()}`);
-    } catch {
+    } catch (err) {
+      let isOrgRegister = false;
+      try {
+        isOrgRegister = verifyOAuthState(state).mode === 'admin_register';
+      } catch {
+        isOrgRegister = false;
+      }
+      if (isOrgRegister) {
+        const msg = err instanceof Error ? err.message : 'Google organization registration failed';
+        const params = new URLSearchParams({ tab: 'register', googleError: msg });
+        res.redirect(302, `${env.FRONTEND_URL}/admin/login?${params.toString()}`);
+        return;
+      }
       res.redirect(302, `${env.FRONTEND_URL}/auth/callback?error=oauth_failed`);
     }
   };

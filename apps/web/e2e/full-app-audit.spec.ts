@@ -297,12 +297,12 @@ test.describe('Project-Wide 29-Route UI, Input Focus, Footer, Spotlight & Axe Au
     await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL('/');
 
-    // C. Admin & SuperAdmin Portal (superadmin_cui covers all admin routes + /admin/super/tenants)
+    // C. Admin Portal
     await page.goto('/admin/login', { waitUntil: 'networkidle' });
     await page.getByLabel('Organization').selectOption('comsats-welfare');
-    await page.getByRole('textbox', { name: /Username or Email/i }).fill('superadmin_cui');
-    await page.getByRole('textbox', { name: /^Password/i }).fill('AtlasSuper#2026');
-    await page.getByRole('button', { name: 'Login as Admin' }).click();
+    await page.getByRole('textbox', { name: /Username or Email/i }).fill('admin_cui');
+    await page.getByRole('textbox', { name: /^Password/i }).fill('AtlasAdmin#2026');
+    await page.locator('form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/dashboard/);
 
     await auditCurrentRoute(page, {

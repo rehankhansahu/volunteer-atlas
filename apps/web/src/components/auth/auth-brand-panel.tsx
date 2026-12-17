@@ -5,7 +5,7 @@ import type React from 'react';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 
-export type AuthPanelVariant = 'volunteer' | 'admin' | 'verify' | 'callback';
+export type AuthPanelVariant = 'volunteer' | 'admin' | 'superadmin' | 'verify' | 'callback';
 
 interface BrandSlide {
   badge: string;
@@ -48,7 +48,7 @@ const PANEL_CONTENT: Record<
     ],
   },
   admin: {
-    portalLabel: 'Organization & SuperAdmin',
+    portalLabel: 'Organization Portal',
     slides: [
       {
         badge: 'Tenant Operations',
@@ -65,11 +65,37 @@ const PANEL_CONTENT: Record<
         icon: 'bi-check2-circle',
       },
       {
-        badge: 'SuperAdmin Governance',
-        title: 'Tenants, Certificates & Audit Logs',
+        badge: 'Audit & Certificates',
+        title: 'Certificates & Security Logs',
         description:
-          'Issue Kafka PDF certificates, onboard new organizations, and export tenant-scoped security audit logs.',
+          'Issue Kafka PDF certificates, automate Telegram alerts, and review tenant-scoped security audit logs.',
         icon: 'bi-shield-check',
+      },
+    ],
+  },
+  superadmin: {
+    portalLabel: 'Platform SuperAdmin',
+    slides: [
+      {
+        badge: 'Multi-Tenant Control',
+        title: 'Approve & Govern Organizations',
+        description:
+          'Review new organization onboarding requests, activate verified tenants, and manage platform access.',
+        icon: 'bi-buildings',
+      },
+      {
+        badge: 'Platform Safety',
+        title: 'Read-Only Mode & Audit Trail',
+        description:
+          'Toggle global Read-Only maintenance mode and inspect cross-tenant security audit logs anytime.',
+        icon: 'bi-shield-lock',
+      },
+      {
+        badge: 'Zero-Trust Access',
+        title: 'Isolated Governance Console',
+        description:
+          'Protected by Redis rate limiting, account lockout, and strict single-account platform isolation.',
+        icon: 'bi-key',
       },
     ],
   },

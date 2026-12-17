@@ -9,6 +9,7 @@ export const SPOTLIGHT_DISABLED_ROUTES = [
   '/volunteer/complete-profile',
   '/admin/login',
   '/admin/register',
+  '/superadmin/login',
   '/auth/callback',
   '/verify',
 ] as const;

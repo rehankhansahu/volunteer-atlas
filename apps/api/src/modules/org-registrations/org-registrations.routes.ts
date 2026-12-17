@@ -30,6 +30,12 @@ const registerOrgSchema = z.object({
   honeypot: z.string().optional(),
 });
 
+const googleDraftSchema = registerOrgSchema
+  .omit({ password: true, applicantEmail: true, applicantName: true })
+  .extend({
+    applicantName: z.string().trim().max(150).optional(),
+  });
+
 const rejectSchema = z.object({
   reason: z.string().trim().min(5, 'Rejection reason is required (min 5 characters)').max(1000),
 });
@@ -46,6 +52,18 @@ export function createOrgRegistrationsRouter(): Router {
         throw badRequest(parsed.error.issues[0]?.message ?? 'Invalid registration payload');
       }
       const data = await service.registerOrganization(parsed.data, req.ip ?? 'unknown');
+      res.status(201).json({ data });
+    })
+  );
+
+  router.post(
+    '/google-draft',
+    asyncHandler(async (req: Request, res: Response) => {
+      const parsed = googleDraftSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw badRequest(parsed.error.issues[0]?.message ?? 'Invalid organization details');
+      }
+      const data = await service.createGoogleRegistrationDraft(parsed.data, req.ip ?? 'unknown');
       res.status(201).json({ data });
     })
   );

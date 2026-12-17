@@ -10,7 +10,6 @@ export async function runSeed(): Promise<void> {
   try {
     await client.query('BEGIN');
 
-    const superHash = await bcrypt.hash('AtlasSuper#2026', BCRYPT_ROUNDS);
     const adminHash = await bcrypt.hash('AtlasAdmin#2026', BCRYPT_ROUNDS);
     const volHash = await bcrypt.hash('AtlasVol#2026', BCRYPT_ROUNDS);
 
@@ -20,15 +19,6 @@ export async function runSeed(): Promise<void> {
         slug: 'comsats-welfare',
         tagline: 'Empowering campus community service and student-led outreach',
         users: [
-          {
-            role: 'SUPER_ADMIN',
-            name: 'Platform Super Admin (CUI)',
-            username: 'superadmin_cui',
-            email: 'superadmin@comsats-welfare.org',
-            phone: '+92 300 1110001',
-            department: 'Platform Operations',
-            hash: superHash,
-          },
           {
             role: 'TENANT_ADMIN',
             name: 'Dr.Tariq Mehmood',
@@ -81,15 +71,6 @@ export async function runSeed(): Promise<void> {
         slug: 'alkhidmat-youth',
         tagline: 'Coordinating civic relief, education camps, and medical volunteers',
         users: [
-          {
-            role: 'SUPER_ADMIN',
-            name: 'Platform Super Admin (AK)',
-            username: 'superadmin_ak',
-            email: 'superadmin@alkhidmat-youth.org',
-            phone: '+92 321 3330001',
-            department: 'Platform Operations',
-            hash: superHash,
-          },
           {
             role: 'TENANT_ADMIN',
             name: 'Saad Qureshi',

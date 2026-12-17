@@ -47,6 +47,19 @@ export class AuthRepository {
     return res.rows[0] ?? null;
   }
 
+  async findUserByUsernameInTenant(username: string, tenantId: string): Promise<UserRecord | null> {
+    const normalized = username.trim().toLowerCase();
+    const res = await query<UserRecord>(
+      `SELECT * FROM users
+       WHERE tenant_id = $1
+         AND is_active = TRUE
+         AND LOWER(username) = $2
+       LIMIT 1`,
+      [tenantId, normalized]
+    );
+    return res.rows[0] ?? null;
+  }
+
   async createVolunteerUser(input: {
     tenantId: string;
     name: string;

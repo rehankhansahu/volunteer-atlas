@@ -189,13 +189,12 @@ Execution Time: 0.058 ms
 
 ## Test Credentials (All 3 Roles Across 2 Seeded Tenants)
 
-Passwords are hashed with Bcrypt (`cost = 12`).
+Pass the test credentials below (Bcrypt `cost = 12`). **Note:** SuperAdmin credentials are private and are not stored in the repository.
 
 ### Tenant 1 — `comsats-welfare` (COMSATS Welfare Society)
 
 | Role | Email | Username | Password | Portal |
 | :--- | :--- | :--- | :--- | :--- |
-| `SUPER_ADMIN` | `superadmin@comsats-welfare.org` | `superadmin_cui` | `AtlasSuper#2026` | `/admin/login` |
 | `TENANT_ADMIN` | `admin@comsats-welfare.org` | `admin_cui` | `AtlasAdmin#2026` | `/admin/login` |
 | `VOLUNTEER` | `ayesha.khan@comsats-welfare.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
 | `VOLUNTEER` | `bilal.ahmed@comsats-welfare.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
@@ -204,7 +203,6 @@ Passwords are hashed with Bcrypt (`cost = 12`).
 
 | Role | Email | Username | Password | Portal |
 | :--- | :--- | :--- | :--- | :--- |
-| `SUPER_ADMIN` | `superadmin@alkhidmat-youth.org` | `superadmin_ak` | `AtlasSuper#2026` | `/admin/login` |
 | `TENANT_ADMIN` | `admin@alkhidmat-youth.org` | `admin_ak` | `AtlasAdmin#2026` | `/admin/login` |
 | `VOLUNTEER` | `zara.malik@alkhidmat-youth.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
 | `VOLUNTEER` | `omar.farooq@alkhidmat-youth.org` | `—` | `AtlasVol#2026` | `/volunteer/login` |
@@ -300,8 +298,8 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
 
 ## Organization Self-Registration & Past-Volunteer Invitations
 
-- **Organization Self-Registration (`/admin/register`):**
-  - Public onboarding form with Redis IP/email rate limiting, honeypot protection, and 24-hour single-use email verification (`volunteer.emails` via Brevo HTTPS API).
+- **Organization Self-Registration (`/admin/login?tab=register`):**
+  - Unified Admin Sign in & Register portal with Redis IP/email rate limiting, honeypot protection, 24-hour single-use email verification (`volunteer.emails` via Brevo HTTPS API), and Google OAuth organization registration (`PENDING_REVIEW` after org details submission).
   - Unapproved (`PENDING_REVIEW`) or `REJECTED` organizations are hidden from public tenant lists and blocked with `403 TENANT_NOT_APPROVED` across all operational API routes; admins see `/admin/registration-status`.
   - **SuperAdmin Review (`/admin/super/requests`):** Live pending count via Socket.IO (`org-registration:updated`), Approve or Reject (mandatory reason).
   - **Lazy Purge Policy:** Rejected organizations are purged immediately when the applicant clicks **Understood** (`POST /api/v1/org-registrations/acknowledge`), or lazily after `purge_after` (7 days) on API startup, login, registration, and SuperAdmin requests load — hard-deleting tenant rows and anonymizing PII in `audit_logs` (`REGISTRATION_REJECTED_PURGED`).

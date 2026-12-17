@@ -6,6 +6,7 @@ import { closePool, query } from '../config/database.js';
 import { disconnectKafkaProducer } from '../kafka/kafka.producer.js';
 import { AuthService } from '../modules/auth/auth.service.js';
 import { signAccessToken } from '../utils/jwt.js';
+import { loginTestSuperAdmin } from './helpers/superadmin-test-helper.js';
 
 const app = createApp();
 
@@ -14,15 +15,13 @@ describe('Google Signup & Profile Completion Guard', () => {
   const tenantSlug = 'comsats-welfare';
   let adminToken = '';
   let superAdminToken = '';
+  let cleanupSuperAdmin: () => Promise<void> = async () => undefined;
   const createdEmails: string[] = [];
 
   beforeAll(async () => {
-    const sa = await request(app)
-      .post('/api/v1/auth/login')
-      .set('x-tenant-id', tenantSlug)
-      .send({ username: 'superadmin_cui', password: 'AtlasSuper#2026' });
-    expect(sa.status).toBe(200);
-    superAdminToken = sa.body.data.accessToken;
+    const sa = await loginTestSuperAdmin(app);
+    superAdminToken = sa.token;
+    cleanupSuperAdmin = sa.cleanup;
 
     const adm = await request(app)
       .post('/api/v1/auth/login')
@@ -45,6 +44,7 @@ describe('Google Signup & Profile Completion Guard', () => {
         () => undefined
       );
     }
+    await cleanupSuperAdmin();
     await disconnectKafkaProducer();
     await closeRedis();
     await closePool();

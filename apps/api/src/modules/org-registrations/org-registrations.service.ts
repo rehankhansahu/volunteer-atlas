@@ -8,9 +8,33 @@ import { getRedisClient } from '../../cache/redis.js';
 import { loadEnv } from '../../config/env.js';
 import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer.js';
 import { emitOrgRegistrationUpdated } from '../../sockets/socket.emitter.js';
-import { AppError, badRequest, conflict, forbidden, notFound } from '../../utils/errors.js';
+import {
+  AppError,
+  badRequest,
+  conflict,
+  forbidden,
+  notFound,
+  unauthorized,
+} from '../../utils/errors.js';
 import { logger } from '../../utils/logger.js';
 import { OrgRegistrationsRepository } from './org-registrations.repository.js';
+
+export interface GoogleOrgDraft {
+  orgName: string;
+  orgType: 'NGO' | 'Society' | 'Institute' | 'Other';
+  city: string;
+  country: string;
+  officialEmail: string;
+  phone: string;
+  website: string | null;
+  description: string;
+  plannedEventTypes: string;
+  firstPlannedEvent: string;
+  expectedVolunteers: number;
+  applicantName?: string;
+}
+
+const googleOrgDraftFallback = new Map<string, { draft: GoogleOrgDraft; expiresAt: number }>();
 
 function slugify(name: string): string {
   const base = name
@@ -94,6 +118,12 @@ export class OrgRegistrationsService {
     await this.purgeExpiredRejectedRegistrations();
     await this.checkRegistrationRateLimit(ip, input.applicantEmail);
 
+    if (await this.repo.isVolunteerEmail(input.applicantEmail)) {
+      throw conflict(
+        'This email is already registered as a volunteer account. Use a different email for organization admin registration.'
+      );
+    }
+
     const duplicate = await this.repo.existsByEmailOrName(
       input.officialEmail,
       input.applicantEmail,
@@ -132,7 +162,7 @@ export class OrgRegistrationsService {
     });
 
     const env = loadEnv();
-    const verifyUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/register?verify=${encodeURIComponent(rawVerifyToken)}`;
+    const verifyUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/login?tab=register&verify=${encodeURIComponent(rawVerifyToken)}`;
 
     void publishEmailEvent({
       type: 'ORG_VERIFY_EMAIL',
@@ -159,6 +189,198 @@ export class OrgRegistrationsService {
       tenantId: created.tenantId,
       slug,
       status: 'PENDING_EMAIL_VERIFICATION',
+    };
+  }
+
+  async createGoogleRegistrationDraft(
+    input: {
+      orgName: string;
+      orgType: 'NGO' | 'Society' | 'Institute' | 'Other';
+      city: string;
+      country: string;
+      officialEmail: string;
+      phone: string;
+      website?: string | null;
+      description: string;
+      plannedEventTypes: string;
+      firstPlannedEvent: string;
+      expectedVolunteers: number;
+      applicantName?: string;
+      honeypot?: string;
+    },
+    ip: string
+  ): Promise<{ draftId: string }> {
+    if (input.honeypot && input.honeypot.trim().length > 0) {
+      throw badRequest('Invalid registration submission');
+    }
+
+    await this.purgeExpiredRejectedRegistrations();
+    await this.checkRegistrationRateLimit(ip, input.officialEmail);
+
+    if (await this.repo.isVolunteerEmail(input.officialEmail)) {
+      throw conflict(
+        'This email is already registered as a volunteer account. Use a different email.'
+      );
+    }
+
+    const duplicate = await this.repo.existsByEmailOrName(
+      input.officialEmail,
+      input.officialEmail,
+      input.orgName
+    );
+    if (duplicate) {
+      throw conflict(
+        'An organization or registration request with this name or email already exists.'
+      );
+    }
+
+    const draft: GoogleOrgDraft = {
+      orgName: input.orgName,
+      orgType: input.orgType,
+      city: input.city,
+      country: input.country,
+      officialEmail: input.officialEmail,
+      phone: input.phone,
+      website: input.website?.trim() || null,
+      description: input.description,
+      plannedEventTypes: input.plannedEventTypes,
+      firstPlannedEvent: input.firstPlannedEvent,
+      expectedVolunteers: input.expectedVolunteers,
+      applicantName: input.applicantName?.trim() || undefined,
+    };
+
+    const draftId = crypto.randomBytes(24).toString('base64url');
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        await redis.set(`org_google_draft:${draftId}`, JSON.stringify(draft), 'EX', 600);
+        return { draftId };
+      } catch {
+        // fallback below
+      }
+    }
+    googleOrgDraftFallback.set(draftId, { draft, expiresAt: Date.now() + 10 * 60 * 1000 });
+    return { draftId };
+  }
+
+  async completeGoogleOrgRegistration(input: {
+    draftId: string;
+    googleSub: string;
+    googleEmail: string;
+    googleName: string | null;
+    emailVerified: boolean;
+  }) {
+    if (!input.emailVerified) {
+      throw unauthorized('Google account email must be verified', 'EMAIL_NOT_VERIFIED');
+    }
+
+    let draft: GoogleOrgDraft | null = null;
+    const redis = getRedisClient();
+    if (redis) {
+      try {
+        const key = `org_google_draft:${input.draftId}`;
+        const raw = await redis.get(key);
+        if (raw) {
+          await redis.del(key);
+          draft = JSON.parse(raw) as GoogleOrgDraft;
+        }
+      } catch {
+        // fallback below
+      }
+    }
+    if (!draft) {
+      const mem = googleOrgDraftFallback.get(input.draftId);
+      googleOrgDraftFallback.delete(input.draftId);
+      if (mem && mem.expiresAt > Date.now()) {
+        draft = mem.draft;
+      }
+    }
+    if (!draft) {
+      throw badRequest(
+        'Organization registration session expired. Please fill the form and try again.'
+      );
+    }
+
+    await this.purgeExpiredRejectedRegistrations();
+
+    if (await this.repo.isVolunteerEmail(input.googleEmail)) {
+      throw conflict(
+        'This email is already registered as a volunteer account. Please sign in with a different Google account.'
+      );
+    }
+
+    const duplicate = await this.repo.existsByEmailOrName(
+      draft.officialEmail,
+      input.googleEmail,
+      draft.orgName
+    );
+    if (duplicate) {
+      throw conflict(
+        'An organization or registration request with this name or email already exists.'
+      );
+    }
+
+    const slug = await this.generateUniqueSlug(draft.orgName);
+    const applicantName =
+      draft.applicantName || input.googleName?.trim() || input.googleEmail.split('@')[0];
+
+    const created = await this.repo.createGooglePendingReviewRegistration({
+      orgName: draft.orgName,
+      slug,
+      orgType: draft.orgType,
+      city: draft.city,
+      country: draft.country,
+      officialEmail: draft.officialEmail,
+      phone: draft.phone,
+      website: draft.website,
+      description: draft.description,
+      plannedEventTypes: draft.plannedEventTypes,
+      firstPlannedEvent: draft.firstPlannedEvent,
+      expectedVolunteers: draft.expectedVolunteers,
+      applicantName,
+      applicantEmail: input.googleEmail,
+      googleSub: input.googleSub,
+    });
+
+    const pendingCount = await this.repo.countPendingReview();
+    emitOrgRegistrationUpdated({
+      tenantId: created.tenantId,
+      requestId: created.requestId,
+      orgName: draft.orgName,
+      status: 'PENDING_REVIEW',
+      pendingCount,
+    });
+
+    const env = loadEnv();
+    if (env.SUPERADMIN_NOTIFY_EMAIL) {
+      void publishEmailEvent({
+        type: 'ORG_NEW_REQUEST_SUPERADMIN',
+        tenantId: created.tenantId,
+        tenantName: draft.orgName,
+        recipientEmail: env.SUPERADMIN_NOTIFY_EMAIL,
+        recipientName: 'Platform SuperAdmin',
+        applicantName,
+        applicantEmail: input.googleEmail,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    void publishAuditEvent({
+      tenantId: created.tenantId,
+      actorUserId: created.userId,
+      action: 'ORG_REGISTRATION_GOOGLE_SUBMITTED',
+      entityType: 'tenant_registration_request',
+      entityId: created.requestId,
+      metadata: { orgType: draft.orgType },
+      timestamp: new Date().toISOString(),
+    });
+
+    return {
+      requestId: created.requestId,
+      tenantId: created.tenantId,
+      orgName: draft.orgName,
+      slug,
+      status: 'PENDING_REVIEW' as const,
     };
   }
 
@@ -281,6 +503,7 @@ export class OrgRegistrationsService {
       throw notFound('Pending registration request not found');
     }
 
+    await invalidatePublicTenantsCache().catch(() => undefined);
     const pendingCount = await this.repo.countPendingReview();
     emitOrgRegistrationUpdated({
       tenantId: rejected.tenant_id,

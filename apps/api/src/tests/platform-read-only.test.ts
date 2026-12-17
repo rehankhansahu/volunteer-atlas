@@ -4,21 +4,20 @@ import { createApp } from '../app.js';
 import { closeRedis } from '../cache/redis.js';
 import { closePool } from '../config/database.js';
 import { disconnectKafkaProducer } from '../kafka/kafka.producer.js';
+import { loginTestSuperAdmin } from './helpers/superadmin-test-helper.js';
 
 const app = createApp();
 
 describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
   let superAdminToken = '';
+  let cleanupSuperAdmin: () => Promise<void> = async () => undefined;
   let adminToken = '';
   let volunteerToken = '';
 
   beforeAll(async () => {
-    const superLogin = await request(app)
-      .post('/api/v1/auth/login')
-      .set('x-tenant-id', 'comsats-welfare')
-      .send({ username: 'superadmin_cui', password: 'AtlasSuper#2026' });
-    expect(superLogin.status).toBe(200);
-    superAdminToken = superLogin.body.data.accessToken;
+    const sa = await loginTestSuperAdmin(app);
+    superAdminToken = sa.token;
+    cleanupSuperAdmin = sa.cleanup;
 
     const adminLogin = await request(app)
       .post('/api/v1/auth/login')
@@ -42,6 +41,7 @@ describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
         .set('Authorization', `Bearer ${superAdminToken}`)
         .send({ readOnly: false });
     }
+    await cleanupSuperAdmin();
     await disconnectKafkaProducer();
     await closeRedis();
     await closePool();
@@ -106,7 +106,7 @@ describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
     const loginStillWorks = await request(app)
       .post('/api/v1/auth/login')
       .set('x-tenant-id', 'comsats-welfare')
-      .send({ username: 'superadmin_cui', password: 'AtlasSuper#2026' });
+      .send({ username: 'admin_cui', password: 'AtlasAdmin#2026' });
     expect(loginStillWorks.status).toBe(200);
 
     const disableRes = await request(app)

@@ -42,7 +42,7 @@ test.describe('Volunteer Atlas E2E Flows', () => {
     await page.getByLabel('Organization').selectOption('comsats-welfare');
     await page.getByPlaceholder('admin_cui').fill('admin_cui');
     await page.getByPlaceholder('Your password').fill('AtlasAdmin#2026');
-    await page.getByRole('button', { name: 'Login as Admin' }).click();
+    await page.locator('form button[type="submit"]').click();
 
     await expect(page).toHaveURL(/\/admin\/dashboard/);
     await expect(page.getByText('Dashboard Overview')).toBeVisible();

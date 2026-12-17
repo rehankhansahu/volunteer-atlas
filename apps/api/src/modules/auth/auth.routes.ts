@@ -13,6 +13,7 @@ export function createAuthRouter(): Router {
 
   router.post('/register', authLimiter, asyncHandler(controller.register));
   router.post('/login', authLimiter, asyncHandler(controller.login));
+  router.post('/superadmin/login', asyncHandler(controller.superAdminLogin));
   router.post('/refresh', authLimiter, asyncHandler(controller.refresh));
   router.post('/logout', asyncHandler(controller.logout));
   router.get(

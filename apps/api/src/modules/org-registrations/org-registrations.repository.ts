@@ -57,6 +57,14 @@ export class OrgRegistrationsRepository {
     return (tRes.rowCount ?? 0) > 0;
   }
 
+  async isVolunteerEmail(email: string): Promise<boolean> {
+    const res = await query<{ id: string }>(
+      `SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND role = 'VOLUNTEER' LIMIT 1`,
+      [email]
+    );
+    return (res.rowCount ?? 0) > 0;
+  }
+
   async createRegistration(input: {
     orgName: string;
     slug: string;
@@ -125,6 +133,83 @@ export class OrgRegistrationsRepository {
           input.applicantEmail.toLowerCase(),
           input.verificationTokenHash,
           input.verificationExpiresAt.toISOString(),
+        ]
+      );
+
+      return { requestId: reqRes.rows[0].id, tenantId, userId };
+    });
+  }
+
+  async createGooglePendingReviewRegistration(input: {
+    orgName: string;
+    slug: string;
+    orgType: 'NGO' | 'Society' | 'Institute' | 'Other';
+    city: string;
+    country: string;
+    officialEmail: string;
+    phone: string;
+    website: string | null;
+    description: string;
+    plannedEventTypes: string;
+    firstPlannedEvent: string;
+    expectedVolunteers: number;
+    applicantName: string;
+    applicantEmail: string;
+    googleSub: string;
+  }): Promise<{ requestId: string; tenantId: string; userId: string }> {
+    return withTransaction(async (client) => {
+      const tenantRes = await client.query<{ id: string }>(
+        `INSERT INTO tenants (name, slug, tagline, is_active, status)
+         VALUES ($1, $2, $3, FALSE, 'PENDING_REVIEW')
+         RETURNING id`,
+        [input.orgName, input.slug, input.description.slice(0, 240)]
+      );
+      const tenantId = tenantRes.rows[0].id;
+
+      const userRes = await client.query<{ id: string }>(
+        `INSERT INTO users (tenant_id, role, name, username, email, phone, department, password_hash, is_active, profile_completed)
+         VALUES ($1, 'TENANT_ADMIN', $2, $3, $4, $5, 'Administration', NULL, FALSE, TRUE)
+         RETURNING id`,
+        [
+          tenantId,
+          input.applicantName,
+          input.applicantEmail.toLowerCase(),
+          input.applicantEmail.toLowerCase(),
+          input.phone,
+        ]
+      );
+      const userId = userRes.rows[0].id;
+
+      await client.query(
+        `INSERT INTO oauth_accounts (tenant_id, user_id, provider, provider_user_id)
+         VALUES ($1, $2, 'google', $3)
+         ON CONFLICT (tenant_id, provider, provider_user_id) DO NOTHING`,
+        [tenantId, userId, input.googleSub]
+      );
+
+      const reqRes = await client.query<{ id: string }>(
+        `INSERT INTO tenant_registration_requests (
+           tenant_id, org_name, org_type, city, country, official_email, phone, website,
+           description, planned_event_types, first_planned_event, expected_volunteers,
+           applicant_name, applicant_email, status, email_verified_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'PENDING_REVIEW', NOW())
+         RETURNING id`,
+        [
+          tenantId,
+          input.orgName,
+          input.orgType,
+          input.city,
+          input.country,
+          input.officialEmail.toLowerCase(),
+          input.phone,
+          input.website,
+          input.description,
+          input.plannedEventTypes,
+          input.firstPlannedEvent,
+          input.expectedVolunteers,
+          input.applicantName,
+          input.applicantEmail.toLowerCase(),
         ]
       );
 

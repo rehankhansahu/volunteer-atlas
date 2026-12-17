@@ -10,11 +10,13 @@ import {
   signUnsubscribeToken,
 } from '../modules/invitations/invitations.tokens.js';
 import { OrgRegistrationsService } from '../modules/org-registrations/org-registrations.service.js';
+import { loginTestSuperAdmin } from './helpers/superadmin-test-helper.js';
 
 const app = createApp();
 
 describe('Feature A (Org Registration & Purge) and Feature B (Event Invitations)', () => {
   let superAdminToken = '';
+  let cleanupSuperAdmin: () => Promise<void> = async () => undefined;
   let admin1Token = '';
   let vol1Token = '';
   let vol1Id = '';
@@ -22,12 +24,9 @@ describe('Feature A (Org Registration & Purge) and Feature B (Event Invitations)
   const createdTenantIds: string[] = [];
 
   beforeAll(async () => {
-    const sa = await request(app)
-      .post('/api/v1/auth/login')
-      .set('x-tenant-id', 'comsats-welfare')
-      .send({ username: 'superadmin_cui', password: 'AtlasSuper#2026' });
-    expect(sa.status).toBe(200);
-    superAdminToken = sa.body.data.accessToken;
+    const sa = await loginTestSuperAdmin(app);
+    superAdminToken = sa.token;
+    cleanupSuperAdmin = sa.cleanup;
 
     const a1 = await request(app)
       .post('/api/v1/auth/login')
@@ -53,6 +52,7 @@ describe('Feature A (Org Registration & Purge) and Feature B (Event Invitations)
     await query('UPDATE users SET invitations_opt_out = FALSE WHERE id = $1', [vol1Id]).catch(
       () => undefined
     );
+    await cleanupSuperAdmin();
     await disconnectKafkaProducer();
     await closeRedis();
     await closePool();

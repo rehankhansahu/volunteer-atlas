@@ -63,28 +63,35 @@ export function sanitizeOAuthNextPath(rawNext?: string): string | undefined {
   return undefined;
 }
 
+export type OAuthFlowMode = 'volunteer' | 'admin_login' | 'admin_register';
+
 export function signOAuthState(payload: {
   tenantSlug: string;
   nonce: string;
   next?: string;
+  mode?: OAuthFlowMode;
+  draftId?: string;
 }): string {
   const safeNext = sanitizeOAuthNextPath(payload.next);
-  return jwt.sign(
-    safeNext
-      ? { tenantSlug: payload.tenantSlug, nonce: payload.nonce, next: safeNext }
-      : { tenantSlug: payload.tenantSlug, nonce: payload.nonce },
-    getAccessSecret(),
-    {
-      expiresIn: '10m',
-      issuer: 'volunteer-atlas-oauth',
-    }
-  );
+  const claims: Record<string, string> = {
+    tenantSlug: payload.tenantSlug,
+    nonce: payload.nonce,
+    mode: payload.mode ?? 'volunteer',
+  };
+  if (safeNext) claims.next = safeNext;
+  if (payload.draftId) claims.draftId = payload.draftId;
+  return jwt.sign(claims, getAccessSecret(), {
+    expiresIn: '10m',
+    issuer: 'volunteer-atlas-oauth',
+  });
 }
 
 export function verifyOAuthState(state: string): {
   tenantSlug: string;
   nonce: string;
   next?: string;
+  mode: OAuthFlowMode;
+  draftId?: string;
 } {
   try {
     const decoded = jwt.verify(state, getAccessSecret(), {
@@ -93,10 +100,15 @@ export function verifyOAuthState(state: string): {
     if (typeof decoded === 'string' || !decoded.tenantSlug || !decoded.nonce) {
       throw unauthorized('Invalid OAuth state', 'INVALID_OAUTH_STATE');
     }
+    const rawMode = decoded.mode;
+    const mode: OAuthFlowMode =
+      rawMode === 'admin_login' || rawMode === 'admin_register' ? rawMode : 'volunteer';
     return {
       tenantSlug: String(decoded.tenantSlug),
       nonce: String(decoded.nonce),
       next: typeof decoded.next === 'string' ? sanitizeOAuthNextPath(decoded.next) : undefined,
+      mode,
+      draftId: typeof decoded.draftId === 'string' ? decoded.draftId : undefined,
     };
   } catch {
     throw unauthorized('Invalid or expired OAuth state', 'INVALID_OAUTH_STATE');
