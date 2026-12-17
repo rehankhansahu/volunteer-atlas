@@ -2,9 +2,10 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { AlertBanner } from '@/components/clean-pro';
 import { VolunteerShell } from '@/components/layouts/volunteer-shell';
-import { useAuth } from '@/components/providers';
+import { useAuth, usePlatformStatus } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
@@ -15,7 +16,29 @@ import { formatDate } from '@/lib/utils';
 
 export function EventDetailClient({ eventId }: { eventId: string }) {
   const { user } = useAuth();
+  const { isReadOnly } = usePlatformStatus();
   const queryClient = useQueryClient();
+  const [inviteVerified, setInviteVerified] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || typeof window === 'undefined') return;
+    const token = new URLSearchParams(window.location.search).get('invite');
+    if (!token) return;
+    void apiFetch('/invitations/verify-token', {
+      method: 'POST',
+      body: JSON.stringify({ token, eventId }),
+    })
+      .then(() => {
+        setInviteVerified(true);
+        setInviteError(null);
+      })
+      .catch((err) => {
+        setInviteError(
+          err instanceof Error ? err.message : 'Invitation link is invalid or expired.'
+        );
+      });
+  }, [user, eventId]);
 
   const { data: event, isLoading } = useQuery({
     queryKey: ['events', 'detail', eventId],
@@ -84,6 +107,18 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
 
             <hr className="my-5 border-[var(--bd)]" />
 
+            {inviteVerified && (
+              <AlertBanner tone="success" icon="bi-envelope-heart" className="mb-4">
+                You were invited to join this event as a past volunteer! Click &ldquo;Request to
+                Join&rdquo; below to submit your application for admin review.
+              </AlertBanner>
+            )}
+            {inviteError && (
+              <AlertBanner tone="warning" icon="bi-exclamation-triangle" className="mb-4">
+                {inviteError}
+              </AlertBanner>
+            )}
+
             {event.my_application_status ? (
               <AlertBanner tone="info" icon="bi-info-circle">
                 <strong className="mr-2 text-[var(--tx)]">Your Application Status:</strong>
@@ -100,9 +135,16 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
                 </Badge>
               </AlertBanner>
             ) : (
-              <Button disabled={applyMutation.isPending} onClick={() => applyMutation.mutate()}>
+              <Button
+                disabled={isReadOnly || applyMutation.isPending}
+                onClick={() => applyMutation.mutate()}
+              >
                 <i className="bi bi-clipboard-plus" />
-                {applyMutation.isPending ? 'Submitting...' : 'Apply for This Event'}
+                {applyMutation.isPending
+                  ? 'Submitting...'
+                  : inviteVerified
+                    ? 'Request to Join'
+                    : 'Apply for This Event'}
               </Button>
             )}
           </CardBody>

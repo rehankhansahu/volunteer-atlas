@@ -12,7 +12,10 @@ export interface TenantStatsRecord extends TenantRecord {
 export class TenantsRepository {
   async listActive(): Promise<TenantRecord[]> {
     const res = await query<TenantRecord>(
-      'SELECT id, name, slug, tagline, is_active, created_at, updated_at FROM tenants WHERE is_active = TRUE ORDER BY name ASC'
+      `SELECT id, name, slug, tagline, is_active, status, created_at, updated_at
+       FROM tenants
+       WHERE is_active = TRUE AND status = 'ACTIVE'
+       ORDER BY name ASC`
     );
     return res.rows;
   }
@@ -43,7 +46,7 @@ export class TenantsRepository {
 
   async findById(id: string): Promise<TenantRecord | null> {
     const res = await query<TenantRecord>(
-      'SELECT id, name, slug, tagline, is_active, created_at, updated_at FROM tenants WHERE id = $1 LIMIT 1',
+      'SELECT id, name, slug, tagline, is_active, status, created_at, updated_at FROM tenants WHERE id = $1 LIMIT 1',
       [id]
     );
     return res.rows[0] ?? null;
@@ -51,8 +54,23 @@ export class TenantsRepository {
 
   async findBySlug(slug: string): Promise<TenantRecord | null> {
     const res = await query<TenantRecord>(
-      'SELECT id, name, slug, tagline, is_active, created_at, updated_at FROM tenants WHERE slug = $1 LIMIT 1',
+      'SELECT id, name, slug, tagline, is_active, status, created_at, updated_at FROM tenants WHERE slug = $1 LIMIT 1',
       [slug]
+    );
+    return res.rows[0] ?? null;
+  }
+
+  async findPendingOrRejectedByApplicantEmail(email: string): Promise<TenantRecord | null> {
+    const res = await query<TenantRecord>(
+      `SELECT t.id, t.name, t.slug, t.tagline, t.is_active, t.status, t.created_at, t.updated_at
+       FROM tenants t
+       JOIN users u ON u.tenant_id = t.id
+       WHERE u.role = 'TENANT_ADMIN'
+         AND LOWER(u.email) = LOWER($1)
+         AND t.status IN ('PENDING_EMAIL_VERIFICATION', 'PENDING_REVIEW', 'REJECTED')
+       ORDER BY t.created_at DESC
+       LIMIT 1`,
+      [email.trim()]
     );
     return res.rows[0] ?? null;
   }

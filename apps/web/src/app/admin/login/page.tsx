@@ -27,6 +27,7 @@ export default function AdminLoginPage() {
   const router = useRouter();
   const { setSession } = useAuth();
   const [tenantSlug, setTenantSlug] = useState('comsats-welfare');
+  const [pendingOrgMode, setPendingOrgMode] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -37,6 +38,8 @@ export default function AdminLoginPage() {
     resolver: zodResolver(adminLoginSchema),
   });
 
+  const effectiveTenant = pendingOrgMode ? '__pending__' : tenantSlug;
+
   const onSubmit = async (values: AdminLoginValues) => {
     setServerError(null);
     try {
@@ -44,10 +47,10 @@ export default function AdminLoginPage() {
         data: { accessToken: string; user: AuthUser; tenant: TenantItem };
       }>('/auth/login', {
         method: 'POST',
-        tenantSlug,
+        tenantSlug: effectiveTenant,
         skipAuthRefresh: true,
         body: JSON.stringify({
-          tenantSlug,
+          tenantSlug: effectiveTenant,
           identifier: values.username,
           password: values.password,
         }),
@@ -57,6 +60,10 @@ export default function AdminLoginPage() {
         return;
       }
       setSession(res.data);
+      if (res.data.tenant.status && res.data.tenant.status !== 'ACTIVE') {
+        router.push('/admin/registration-status');
+        return;
+      }
       const nextParam =
         typeof window !== 'undefined'
           ? new URLSearchParams(window.location.search).get('next')
@@ -92,8 +99,20 @@ export default function AdminLoginPage() {
           </AlertBanner>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3.5">
-          <TenantSelector compact value={tenantSlug} onChange={setTenantSlug} />
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
+          {!pendingOrgMode && (
+            <TenantSelector compact value={tenantSlug} onChange={setTenantSlug} />
+          )}
+
+          <label className="flex cursor-pointer items-center gap-2 text-[12px] text-[var(--mu)] select-none">
+            <input
+              type="checkbox"
+              checked={pendingOrgMode}
+              onChange={(e) => setPendingOrgMode(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-[var(--bd)] accent-[var(--ac)]"
+            />
+            <span>Check pending or rejected application</span>
+          </label>
 
           <AuthField
             label="Username or Email"
@@ -132,6 +151,13 @@ export default function AdminLoginPage() {
         <div className="my-3.5 h-px w-full bg-[var(--bd)]" />
 
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12.5px] text-[var(--mu)]">
+          <Link
+            href="/admin/register"
+            className="font-semibold text-[var(--ac-text)] no-underline hover:underline"
+          >
+            Register your organization
+          </Link>
+          <span aria-hidden="true">&middot;</span>
           <Link
             href="/volunteer/login"
             className="font-medium text-[var(--ac-text)] no-underline hover:underline"

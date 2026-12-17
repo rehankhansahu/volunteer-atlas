@@ -17,6 +17,7 @@ import {
   verifyOAuthState,
 } from '../../utils/jwt.js';
 import { TenantsRepository } from '../tenants/tenants.repository.js';
+import { OrgRegistrationsService } from '../org-registrations/org-registrations.service.js';
 import { AuthRepository } from './auth.repository.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -26,7 +27,7 @@ interface AuthResult {
   accessToken: string;
   rawRefreshToken: string;
   user: SafeUser;
-  tenant: { id: string; slug: string; name: string };
+  tenant: { id: string; slug: string; name: string; status?: string };
 }
 
 interface PendingOAuthExchange {
@@ -43,15 +44,26 @@ export class AuthService {
     private readonly tenantsRepo = new TenantsRepository()
   ) {}
 
-  private async resolveTenant(identifier: string): Promise<TenantRecord> {
+  private async resolveTenantForLogin(
+    identifier: string,
+    loginIdentifier: string
+  ): Promise<TenantRecord> {
     const trimmed = identifier.trim();
+    if (trimmed === '__pending__') {
+      const res = await this.tenantsRepo.findPendingOrRejectedByApplicantEmail(loginIdentifier);
+      if (!res) {
+        throw notFound('No pending or rejected organization found for this email');
+      }
+      return res;
+    }
+
     const isUuid =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(trimmed);
     const tenant = isUuid
       ? await this.tenantsRepo.findById(trimmed)
       : await this.tenantsRepo.findBySlug(trimmed);
 
-    if (!tenant || !tenant.is_active) {
+    if (!tenant) {
       throw notFound('Specified organization tenant was not found');
     }
     return tenant;
@@ -79,8 +91,21 @@ export class AuthService {
       accessToken,
       rawRefreshToken,
       user: toSafeUser(user, { slug: tenant.slug, name: tenant.name }),
-      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
+      tenant: {
+        id: tenant.id,
+        slug: tenant.slug,
+        name: tenant.name,
+        status: tenant.status ?? (tenant.is_active ? 'ACTIVE' : 'SUSPENDED'),
+      },
     };
+  }
+
+  private async resolveActiveTenant(identifier: string): Promise<TenantRecord> {
+    const tenant = await this.resolveTenantForLogin(identifier, '');
+    if (!tenant.is_active || (tenant.status && tenant.status !== 'ACTIVE')) {
+      throw notFound('Specified organization tenant was not found');
+    }
+    return tenant;
   }
 
   async registerVolunteer(input: {
@@ -91,7 +116,7 @@ export class AuthService {
     department: string;
     password: string;
   }): Promise<AuthResult> {
-    const tenant = await this.resolveTenant(input.tenantIdentifier);
+    const tenant = await this.resolveActiveTenant(input.tenantIdentifier);
     const existing = await this.authRepo.findUserByIdentifierInTenant(input.email, tenant.id);
     if (existing) {
       throw conflict('An account with this email already exists in this organization');
@@ -135,8 +160,20 @@ export class AuthService {
     identifier: string;
     password: string;
   }): Promise<AuthResult> {
-    const tenant = await this.resolveTenant(input.tenantIdentifier);
-    const user = await this.authRepo.findUserByIdentifierInTenant(input.identifier, tenant.id);
+    if (process.env.NODE_ENV !== 'test') {
+      void new OrgRegistrationsService().purgeExpiredRejectedRegistrations();
+    }
+    const tenant = await this.resolveTenantForLogin(input.tenantIdentifier, input.identifier);
+    const tenantStatus = tenant.status ?? (tenant.is_active ? 'ACTIVE' : 'SUSPENDED');
+    const allowPendingAdmin =
+      tenantStatus === 'PENDING_EMAIL_VERIFICATION' ||
+      tenantStatus === 'PENDING_REVIEW' ||
+      tenantStatus === 'REJECTED';
+    const user = await this.authRepo.findUserByIdentifierInTenant(
+      input.identifier,
+      tenant.id,
+      allowPendingAdmin
+    );
     if (!user || !user.password_hash) {
       throw unauthorized('Invalid credentials');
     }
@@ -144,6 +181,21 @@ export class AuthService {
     const matches = await bcrypt.compare(input.password, user.password_hash);
     if (!matches) {
       throw unauthorized('Invalid credentials');
+    }
+
+    if (tenantStatus === 'PENDING_EMAIL_VERIFICATION') {
+      throw forbidden(
+        'Please verify your organization email address before signing in.',
+        'EMAIL_NOT_VERIFIED'
+      );
+    }
+    if (tenantStatus !== 'ACTIVE') {
+      if (
+        user.role !== 'TENANT_ADMIN' ||
+        (tenantStatus !== 'PENDING_REVIEW' && tenantStatus !== 'REJECTED')
+      ) {
+        throw forbidden('Organization is not approved or is inactive', 'TENANT_NOT_APPROVED');
+      }
     }
 
     return this.issueTokens(user, tenant);
@@ -174,13 +226,28 @@ export class AuthService {
     }
 
     const tenant = await this.tenantsRepo.findById(result.tenantId);
-    if (!tenant || !tenant.is_active) {
+    if (!tenant) {
       throw forbidden('Organization is inactive', 'TENANT_INACTIVE');
     }
 
-    const user = await this.authRepo.findUserByIdInTenant(result.userId, tenant.id);
+    const tenantStatus = tenant.status ?? (tenant.is_active ? 'ACTIVE' : 'SUSPENDED');
+    const allowPendingAdmin = tenantStatus === 'PENDING_REVIEW' || tenantStatus === 'REJECTED';
+    const user = await this.authRepo.findUserByIdInTenant(
+      result.userId,
+      tenant.id,
+      allowPendingAdmin
+    );
     if (!user) {
       throw unauthorized('User account not found');
+    }
+
+    if (tenantStatus !== 'ACTIVE') {
+      if (
+        user.role !== 'TENANT_ADMIN' ||
+        (tenantStatus !== 'PENDING_REVIEW' && tenantStatus !== 'REJECTED')
+      ) {
+        throw forbidden('Organization is inactive', 'TENANT_INACTIVE');
+      }
     }
 
     const accessToken = signAccessToken({
@@ -196,7 +263,12 @@ export class AuthService {
       accessToken,
       rawRefreshToken: newRawToken,
       user: toSafeUser(user, { slug: tenant.slug, name: tenant.name }),
-      tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name },
+      tenant: {
+        id: tenant.id,
+        slug: tenant.slug,
+        name: tenant.name,
+        status: tenantStatus,
+      },
     };
   }
 
@@ -235,7 +307,7 @@ export class AuthService {
       throw badRequest('Google OAuth 2.0 is not configured on this server');
     }
 
-    const tenant = await this.resolveTenant(tenantIdentifier);
+    const tenant = await this.resolveActiveTenant(tenantIdentifier);
     const nonce = crypto.randomBytes(16).toString('hex');
     const state = signOAuthState({ tenantSlug: tenant.slug, nonce, next: nextPath });
 
@@ -307,7 +379,7 @@ export class AuthService {
       throw unauthorized('Google profile missing required email or subject', 'OAUTH_FAILED');
     }
 
-    const tenant = await this.resolveTenant(parsedState.tenantSlug);
+    const tenant = await this.resolveActiveTenant(parsedState.tenantSlug);
     const linked = await this.authRepo.findOAuthAccount(tenant.id, 'google', profile.sub);
     let user: UserRecord | null = null;
 

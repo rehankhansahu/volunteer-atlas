@@ -39,6 +39,13 @@ export function createEventsRouter(): Router {
     httpCache({ maxAgeSeconds: 30, isPublic: false }),
     asyncHandler(controller.getById)
   );
+  router.patch(
+    '/:id/complete',
+    requireAuth,
+    resolveTenant(),
+    requireRole('TENANT_ADMIN', 'SUPER_ADMIN'),
+    asyncHandler(controller.markCompleted)
+  );
   router.post(
     '/',
     requireAuth,

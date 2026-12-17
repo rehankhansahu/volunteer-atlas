@@ -146,6 +146,17 @@ function SocketBridge({
       );
     });
 
+    socket.on('org-registration:updated', (payload: { orgName?: string; status?: string }) => {
+      onNotice(`Organization "${payload.orgName ?? 'Update'}": ${payload.status ?? 'updated'}`);
+      void queryClient.invalidateQueries({ queryKey: ['org-registrations'] });
+      void queryClient.invalidateQueries({ queryKey: ['tenants'] });
+    });
+
+    socket.on('org-registration:status', (payload: { orgName?: string; status?: string }) => {
+      onNotice(`Organization "${payload.orgName ?? ''}" status: ${payload.status ?? 'updated'}`);
+      void queryClient.invalidateQueries({ queryKey: ['org-registrations'] });
+    });
+
     return () => {
       socket.disconnect();
     };

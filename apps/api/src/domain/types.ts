@@ -1,4 +1,6 @@
 export type Role = 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'VOLUNTEER';
+export type TenantStatus =
+  'PENDING_EMAIL_VERIFICATION' | 'PENDING_REVIEW' | 'ACTIVE' | 'REJECTED' | 'SUSPENDED';
 
 export interface TenantRecord {
   id: string;
@@ -6,6 +8,7 @@ export interface TenantRecord {
   slug: string;
   tagline: string | null;
   is_active: boolean;
+  status?: TenantStatus;
   created_at: Date;
   updated_at: Date;
 }
@@ -21,6 +24,7 @@ export interface UserRecord {
   department: string | null;
   password_hash: string | null;
   is_active: boolean;
+  invitations_opt_out?: boolean;
   created_at: Date;
   updated_at: Date;
 }

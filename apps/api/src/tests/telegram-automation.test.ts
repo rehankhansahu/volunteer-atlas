@@ -5,6 +5,7 @@ import { closeRedis } from '../cache/redis.js';
 import { closePool, query } from '../config/database.js';
 import { disconnectKafkaProducer } from '../kafka/kafka.producer.js';
 import {
+  encryptSigningSecret,
   signWebhookPayload,
   verifyWebhookSignature,
 } from '../modules/automation/automation.crypto.js';
@@ -14,23 +15,13 @@ import { validateWebhookUrl } from '../modules/automation/automation.ssrf.js';
 const app = createApp();
 
 describe('Telegram Linking & Activepieces Automation', () => {
-  let admin1Token = '';
   let admin2Token = '';
   let volunteerToken = '';
-  let tenant1Id = '';
 
   beforeAll(async () => {
     process.env.TELEGRAM_WEBHOOK_SECRET = 'test_tg_webhook_secret_123';
     process.env.TELEGRAM_BOT_USERNAME = 'volunteer_atlas_test_bot';
     process.env.AUTOMATION_SERVICE_TOKEN = 'test_automation_svc_token_123';
-
-    const a1 = await request(app)
-      .post('/api/v1/auth/login')
-      .set('x-tenant-id', 'comsats-welfare')
-      .send({ username: 'admin_cui', password: 'AtlasAdmin#2026' });
-    expect(a1.status).toBe(200);
-    admin1Token = a1.body.data.accessToken;
-    tenant1Id = a1.body.data.tenant.id;
 
     const a2 = await request(app)
       .post('/api/v1/auth/login')
@@ -175,57 +166,51 @@ describe('Telegram Linking & Activepieces Automation', () => {
   });
 
   it('retries failed webhook deliveries and records failure in automation_deliveries', async () => {
-    const saveRes = await request(app)
-      .put('/api/v1/automation/settings')
-      .set('Authorization', `Bearer ${admin1Token}`)
-      .send({
-        webhookUrl: 'https://cloud.activepieces.com/api/v1/webhooks/test-retry',
-        enabled: true,
-        applicationApproved: true,
-        applicationRejected: true,
-        eventReminder: true,
-      });
-    expect(saveRes.status).toBe(200);
+    const tempTenant = await query<{ id: string }>(
+      `INSERT INTO tenants (name, slug, is_active, status)
+       VALUES ('Retry Test Tenant', $1, TRUE, 'ACTIVE')
+       RETURNING id`,
+      [`retry-test-${Date.now()}`]
+    );
+    const tempTenantId = tempTenant.rows[0].id;
+    const encrypted = encryptSigningSecret('vas_test_retry_secret_123456');
+    await query(
+      `INSERT INTO tenant_automation_settings (tenant_id, webhook_url, signing_secret_encrypted, signing_secret_prefix, enabled)
+       VALUES ($1, 'https://cloud.activepieces.com/api/v1/webhooks/test-retry', $2, 'vas_test', TRUE)`,
+      [tempTenantId, encrypted]
+    );
 
     const svc = new AutomationService();
     let callCount = 0;
-    const result = await svc.deliverWebhook(
-      tenant1Id,
-      {
-        eventType: 'APPLICATION_APPROVED',
-        tenantSlug: 'comsats-welfare',
-        volunteerName: 'Ayesha Khan',
-        eventName: 'Test Event',
-        status: 'approved',
-        eventDate: '2026-12-20',
-        telegramChatId: '123456',
-        occurredAt: new Date().toISOString(),
-      },
-      {
-        maxAttempts: 3,
-        baseDelayMs: 10,
-        fetchImpl: async () => {
-          callCount += 1;
-          return new Response('Upstream error', { status: 500 });
+    try {
+      const result = await svc.deliverWebhook(
+        tempTenantId,
+        {
+          eventType: 'APPLICATION_APPROVED',
+          tenantSlug: 'retry-test',
+          volunteerName: 'Ayesha Khan',
+          eventName: 'Test Event',
+          status: 'approved',
+          eventDate: '2026-12-20',
+          telegramChatId: '123456',
+          occurredAt: new Date().toISOString(),
         },
-      }
-    );
+        {
+          maxAttempts: 3,
+          baseDelayMs: 10,
+          fetchImpl: async () => {
+            callCount += 1;
+            return new Response('Upstream error', { status: 500 });
+          },
+        }
+      );
 
-    expect(callCount).toBe(3);
-    expect(result.status).toBe('failed');
-    expect(result.attempts).toBe(3);
-    expect(result.responseCode).toBe(500);
-
-    // Clean up tenant1 automation disabled
-    await request(app)
-      .put('/api/v1/automation/settings')
-      .set('Authorization', `Bearer ${admin1Token}`)
-      .send({
-        webhookUrl: null,
-        enabled: false,
-        applicationApproved: true,
-        applicationRejected: true,
-        eventReminder: true,
-      });
+      expect(callCount).toBe(3);
+      expect(result.status).toBe('failed');
+      expect(result.attempts).toBe(3);
+      expect(result.responseCode).toBe(500);
+    } finally {
+      await query('DELETE FROM tenants WHERE id = $1', [tempTenantId]);
+    }
   });
 });

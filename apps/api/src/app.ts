@@ -20,6 +20,8 @@ import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { createAutomationRouter } from './modules/automation/automation.routes.js';
 import { createCertificatesRouter } from './modules/certificates/certificates.routes.js';
 import { createEventsRouter } from './modules/events/events.routes.js';
+import { createInvitationsRouter } from './modules/invitations/invitations.routes.js';
+import { createOrgRegistrationsRouter } from './modules/org-registrations/org-registrations.routes.js';
 import { createPlatformRouter } from './modules/platform/platform.routes.js';
 import { createRolesRouter } from './modules/roles/roles.routes.js';
 import { createTelegramRouter } from './modules/telegram/telegram.routes.js';
@@ -112,6 +114,8 @@ export function createApp(): Express {
 
   app.use('/api/v1', enforcePlatformReadOnly);
   app.use('/api/v1/platform', createPlatformRouter());
+  app.use('/api/v1/org-registrations', createOrgRegistrationsRouter());
+  app.use('/api/v1/invitations', createInvitationsRouter());
   app.use('/api/v1/telegram', createTelegramRouter());
   app.use('/api/v1/automation', createAutomationRouter());
   app.use('/api/v1/tenants', createTenantsRouter());

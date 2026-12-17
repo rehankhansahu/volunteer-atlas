@@ -293,3 +293,16 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
   - Per-tenant automation settings at `/admin/automation` with HTTPS-only SSRF validation, one-time signing secrets, exponential-backoff retries, and delivery logs.
   - Protected 24-hour event reminder feed (`GET /api/v1/automation/reminders`, `x-automation-token` service header).
 - **Full Setup & Rotation Guide:** See [docs/automation.md](docs/automation.md).
+
+---
+
+## Organization Self-Registration & Past-Volunteer Invitations
+
+- **Organization Self-Registration (`/admin/register`):**
+  - Public onboarding form with Redis IP/email rate limiting, honeypot protection, and 24-hour single-use email verification (`volunteer.emails` via Brevo HTTPS API).
+  - Unapproved (`PENDING_REVIEW`) or `REJECTED` organizations are hidden from public tenant lists and blocked with `403 TENANT_NOT_APPROVED` across all operational API routes; admins see `/admin/registration-status`.
+  - **SuperAdmin Review (`/admin/super/requests`):** Live pending count via Socket.IO (`org-registration:updated`), Approve or Reject (mandatory reason).
+  - **Lazy Purge Policy:** Rejected organizations are purged immediately when the applicant clicks **Understood** (`POST /api/v1/org-registrations/acknowledge`), or lazily after `purge_after` (7 days) on API startup, login, registration, and SuperAdmin requests load — hard-deleting tenant rows and anonymizing PII in `audit_logs` (`REGISTRATION_REJECTED_PURGED`).
+- **Past-Volunteer Event Invitations (`/admin/events/create`, `/admin/events/[id]/volunteers`):**
+  - Eligible volunteers: active, non-opted-out volunteers in the same tenant with `present` attendance on a completed event who have not already applied.
+  - **Free-Tier Limits:** Reuses existing `volunteer.emails` and `volunteer.audit` Kafka topics (staying within Aiven's 5-topic limit), enforces a `100` per-event batch cap and a `250/day` global Redis safety cap for Brevo (excess stays `QUEUED`), and uses signed HMAC tokens for `/volunteer/events/[id]?invite=...` and 1-click unsubscribe.

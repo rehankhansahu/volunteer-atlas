@@ -11,13 +11,32 @@ export interface EmailEventPayload {
     | 'APPLICATION_SUBMITTED'
     | 'APPLICATION_APPROVED'
     | 'APPLICATION_REJECTED'
-    | 'CERTIFICATE_READY';
+    | 'CERTIFICATE_READY'
+    | 'ORG_VERIFY_EMAIL'
+    | 'ORG_NEW_REQUEST_SUPERADMIN'
+    | 'ORG_APPROVED'
+    | 'ORG_REJECTED'
+    | 'EVENT_INVITATION';
   tenantId: string;
   tenantName: string;
   recipientEmail: string;
   recipientName: string;
   eventName?: string;
   certificateCode?: string;
+  verifyUrl?: string;
+  loginUrl?: string;
+  reason?: string;
+  applicantName?: string;
+  applicantEmail?: string;
+  count?: number;
+  lastEvent?: string;
+  eventDate?: string;
+  venue?: string;
+  inviteUrl?: string;
+  unsubscribeUrl?: string;
+  invitationId?: string;
+  eventId?: string;
+  volunteerId?: string;
   timestamp: string;
 }
 

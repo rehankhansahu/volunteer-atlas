@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -9,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AlertBanner } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
+import { useAuth, usePlatformStatus } from '@/components/providers';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Input, Textarea } from '@/components/ui/input';
@@ -20,25 +21,48 @@ const createEventSchema = z.object({
   venue: z.string().trim().min(2, 'Venue is required').max(255),
   description: z.string().trim().min(10, 'Description must be at least 10 characters'),
   requiredVolunteers: z.number().int().min(1, 'At least 1 volunteer required'),
+  invitePastVolunteers: z.boolean().optional(),
 });
 
 type CreateEventValues = z.infer<typeof createEventSchema>;
 
 export default function AdminCreateEventPage() {
   const router = useRouter();
+  const { user } = useAuth();
+  const { isReadOnly } = usePlatformStatus();
   const queryClient = useQueryClient();
   const [aiLoading, setAiLoading] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  const { data: invitePreview } = useQuery({
+    queryKey: ['invitations', 'preview'],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const res = await apiFetch<{
+        data: {
+          eligibleCount: number;
+          immediateEstimate: number;
+          queuedEstimate: number;
+          dailyUsed: number;
+          dailyCap: number;
+        };
+      }>('/invitations/preview');
+      return res.data;
+    },
+  });
 
   const {
     register,
     handleSubmit,
     getValues,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<CreateEventValues>({
     resolver: zodResolver(createEventSchema),
+    defaultValues: { invitePastVolunteers: true },
   });
+  const inviteEnabled = watch('invitePastVolunteers');
 
   const handleGenerateAi = async () => {
     const eventName = getValues('eventName')?.trim();
@@ -204,7 +228,23 @@ export default function AdminCreateEventPage() {
               )}
             </div>
 
-            <Button type="submit" disabled={isSubmitting}>
+            <div className="rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-3.5">
+              <label className="flex cursor-pointer items-center gap-2.5 text-[13.5px] font-semibold text-[var(--tx)]">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 rounded border-[var(--bd)] accent-[var(--ac)]"
+                  {...register('invitePastVolunteers')}
+                />
+                <span>Invite past volunteers</span>
+              </label>
+              <p className="mt-1 mb-0 text-[12.5px] text-[var(--mu)]">
+                {inviteEnabled
+                  ? `${invitePreview?.eligibleCount ?? 0} purane volunteers ko invitation jaye gi (${invitePreview?.immediateEstimate ?? 0} immediate, ${invitePreview?.queuedEstimate ?? 0} queued; daily quota ${invitePreview?.dailyUsed ?? 0}/${invitePreview?.dailyCap ?? 250}).`
+                  : 'Past volunteer email invitations are disabled for this event.'}
+              </p>
+            </div>
+
+            <Button type="submit" disabled={isReadOnly || isSubmitting}>
               <i className="bi bi-check-circle" />
               {isSubmitting ? 'Creating...' : 'Create Event'}
             </Button>

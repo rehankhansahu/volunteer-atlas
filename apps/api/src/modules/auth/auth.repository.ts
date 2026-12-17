@@ -16,9 +16,14 @@ export interface RefreshTokenRecord {
 }
 
 export class AuthRepository {
-  async findUserByIdInTenant(userId: string, tenantId: string): Promise<UserRecord | null> {
+  async findUserByIdInTenant(
+    userId: string,
+    tenantId: string,
+    includeInactive = false
+  ): Promise<UserRecord | null> {
+    const activeSql = includeInactive ? '' : 'AND is_active = TRUE';
     const res = await query<UserRecord>(
-      `SELECT * FROM users WHERE id = $1 AND tenant_id = $2 AND is_active = TRUE LIMIT 1`,
+      `SELECT * FROM users WHERE id = $1 AND tenant_id = $2 ${activeSql} LIMIT 1`,
       [userId, tenantId]
     );
     return res.rows[0] ?? null;
@@ -26,13 +31,15 @@ export class AuthRepository {
 
   async findUserByIdentifierInTenant(
     identifier: string,
-    tenantId: string
+    tenantId: string,
+    includeInactive = false
   ): Promise<UserRecord | null> {
     const normalized = identifier.trim().toLowerCase();
+    const activeSql = includeInactive ? '' : 'AND is_active = TRUE';
     const res = await query<UserRecord>(
       `SELECT * FROM users
        WHERE tenant_id = $1
-         AND is_active = TRUE
+         ${activeSql}
          AND (LOWER(email) = $2 OR LOWER(username) = $2)
        LIMIT 1`,
       [tenantId, normalized]

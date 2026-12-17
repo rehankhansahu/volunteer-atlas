@@ -91,3 +91,17 @@ export function emitPlatformReadOnly(payload: {
 
   io.emit('platform:read-only', payload);
 }
+
+export function emitOrgRegistrationUpdated(payload: {
+  tenantId: string;
+  requestId?: string;
+  orgName: string;
+  status: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'PURGED';
+  pendingCount?: number;
+}): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.to('platform:superadmins').emit('org-registration:updated', payload);
+  io.to(tenantAdminsRoom(payload.tenantId)).emit('org-registration:status', payload);
+}

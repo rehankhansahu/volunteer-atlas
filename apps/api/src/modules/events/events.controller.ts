@@ -1,9 +1,11 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { attachCacheHeaders } from '../../cache/cache-aside.js';
+import { query } from '../../config/database.js';
 import { unauthorized } from '../../utils/errors.js';
 import { paginationQuerySchema } from '../../utils/pagination.js';
 import { paramString } from '../../utils/request.js';
+import { InvitationsService } from '../invitations/invitations.service.js';
 import { EventsService } from './events.service.js';
 
 const listEventsQuerySchema = paginationQuerySchema.extend({
@@ -17,6 +19,7 @@ const createEventSchema = z.object({
   venue: z.string().trim().min(2).max(255),
   description: z.string().trim().min(10).max(5000),
   requiredVolunteers: z.coerce.number().int().min(1).max(10000),
+  invitePastVolunteers: z.boolean().optional(),
 });
 
 const updateEventSchema = createEventSchema.partial();
@@ -78,9 +81,37 @@ export class EventsController {
     const event = await this.service.createEvent({
       tenantId: req.tenant.id,
       createdBy: req.user.sub,
-      ...body,
+      eventName: body.eventName,
+      eventDate: body.eventDate,
+      venue: body.venue,
+      description: body.description,
+      requiredVolunteers: body.requiredVolunteers,
     });
-    res.status(201).json({ data: event });
+
+    let invitationSummary = null;
+    if (body.invitePastVolunteers) {
+      invitationSummary = await new InvitationsService()
+        .sendForEvent({
+          tenantId: req.tenant.id,
+          tenantName: req.tenant.name,
+          eventId: event.id,
+          actorUserId: req.user.sub,
+        })
+        .catch(() => null);
+    }
+
+    res.status(201).json({ data: event, invitationSummary });
+  };
+
+  markCompleted = async (req: Request, res: Response): Promise<void> => {
+    if (!req.tenant) throw unauthorized();
+    const eventId = paramString(req.params.id);
+    await query(
+      `UPDATE events SET status = 'COMPLETED', updated_at = NOW() WHERE id = $1 AND tenant_id = $2`,
+      [eventId, req.tenant.id]
+    );
+    const cached = await this.service.getEvent(eventId, req.tenant.id);
+    res.status(200).json({ data: cached.value });
   };
 
   update = async (req: Request, res: Response): Promise<void> => {

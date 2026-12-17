@@ -15,10 +15,15 @@ export async function findActiveTenantByIdentifier(
   const isUuid = UUID_REGEX.test(trimmed);
   const res = await query<TenantRecord>(
     isUuid
-      ? 'SELECT * FROM tenants WHERE id = $1 AND is_active = TRUE LIMIT 1'
-      : 'SELECT * FROM tenants WHERE slug = $1 AND is_active = TRUE LIMIT 1',
+      ? "SELECT * FROM tenants WHERE id = $1 AND is_active = TRUE AND status = 'ACTIVE' LIMIT 1"
+      : "SELECT * FROM tenants WHERE slug = $1 AND is_active = TRUE AND status = 'ACTIVE' LIMIT 1",
     [trimmed]
   );
+  return res.rows[0] ?? null;
+}
+
+async function findTenantByIdAnyStatus(id: string): Promise<TenantRecord | null> {
+  const res = await query<TenantRecord>('SELECT * FROM tenants WHERE id = $1 LIMIT 1', [id]);
   return res.rows[0] ?? null;
 }
 
@@ -58,9 +63,15 @@ export function resolveTenant(
         }
       }
 
-      const jwtTenant = await findActiveTenantByIdentifier(req.user.tenantId);
+      const jwtTenant = await findTenantByIdAnyStatus(req.user.tenantId);
       if (!jwtTenant) {
         throw forbidden('Tenant is inactive or does not exist', 'TENANT_INACTIVE');
+      }
+      if (!jwtTenant.is_active || (jwtTenant.status && jwtTenant.status !== 'ACTIVE')) {
+        throw forbidden(
+          'Your organization registration is not approved yet or was rejected',
+          'TENANT_NOT_APPROVED'
+        );
       }
       req.tenant = {
         id: jwtTenant.id,

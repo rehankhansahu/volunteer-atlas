@@ -1,10 +1,12 @@
 'use client';
 
+import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiFetch } from '@/lib/api';
 import { DeveloperCredit } from '../developer-credit';
 import { PlatformReadOnlyBanner } from '../platform-read-only-banner';
 import { useAuth } from '../providers';
@@ -23,9 +25,23 @@ export function AdminShell({ title, children }: { title: string; children: React
         router.replace('/admin/login');
       } else if (user.role === 'VOLUNTEER') {
         router.replace('/volunteer/dashboard');
+      } else if (tenant?.status && tenant.status !== 'ACTIVE') {
+        router.replace('/admin/registration-status');
       }
     }
-  }, [isLoading, isLoggingOut, user, router]);
+  }, [isLoading, isLoggingOut, user, tenant?.status, router]);
+
+  const { data: pendingReqData } = useQuery({
+    queryKey: ['org-registrations', 'pending-count'],
+    enabled: Boolean(user && user.role === 'SUPER_ADMIN'),
+    staleTime: 60_000,
+    queryFn: async () => {
+      const res = await apiFetch<{ data: { pendingCount: number } }>(
+        '/org-registrations?status=PENDING_REVIEW'
+      );
+      return res.data.pendingCount;
+    },
+  });
 
   if (isLoading || !user || user.role === 'VOLUNTEER') {
     return (
@@ -128,6 +144,15 @@ export function AdminShell({ title, children }: { title: string; children: React
               <Link href="/admin/super/tenants" className={navLinkClass('/admin/super/tenants')}>
                 <i className="bi bi-buildings" />
                 Organizations
+              </Link>
+              <Link href="/admin/super/requests" className={navLinkClass('/admin/super/requests')}>
+                <i className="bi bi-inbox" />
+                <span>Org Requests</span>
+                {typeof pendingReqData === 'number' && pendingReqData > 0 && (
+                  <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--ac)] px-1.5 py-0.5 text-[10.5px] font-bold text-white">
+                    {pendingReqData}
+                  </span>
+                )}
               </Link>
             </>
           )}

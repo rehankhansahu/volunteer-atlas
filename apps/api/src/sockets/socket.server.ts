@@ -105,6 +105,9 @@ export async function initSocketServer(httpServer: HttpServer): Promise<Server> 
     if (user.role === 'TENANT_ADMIN' || user.role === 'SUPER_ADMIN') {
       void socket.join(tenantAdminsRoom(user.tenantId));
     }
+    if (user.role === 'SUPER_ADMIN') {
+      void socket.join('platform:superadmins');
+    }
 
     socket.on(
       'event:join',

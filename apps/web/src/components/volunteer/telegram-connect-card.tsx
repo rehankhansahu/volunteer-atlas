@@ -48,6 +48,31 @@ export function TelegramConnectCard() {
     },
   });
 
+  const { data: invitePref } = useQuery({
+    queryKey: ['invitations', 'preferences'],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const res = await apiFetch<{ data: { invitationsOptOut: boolean } }>(
+        '/invitations/preferences'
+      );
+      return res.data;
+    },
+  });
+
+  const optOutMutation = useMutation({
+    mutationFn: async (invitationsOptOut: boolean) =>
+      apiFetch<{ data: { invitationsOptOut: boolean } }>('/invitations/preferences', {
+        method: 'PATCH',
+        body: JSON.stringify({ invitationsOptOut }),
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['invitations', 'preferences'] });
+    },
+    onError: (err) => {
+      setErrorMsg(err instanceof ApiError ? err.message : 'Unable to update email preferences');
+    },
+  });
+
   const disconnectMutation = useMutation({
     mutationFn: async () => apiFetch('/telegram/disconnect', { method: 'DELETE' }),
     onSuccess: async () => {
@@ -147,6 +172,25 @@ export function TelegramConnectCard() {
             )}
           </div>
         )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--bd)] pt-3">
+          <div>
+            <div className="text-[13px] font-medium text-[var(--tx)]">Event Invitation Emails</div>
+            <div className="text-[12px] text-[var(--mu)]">
+              Receive email invitations when your organization launches new events.
+            </div>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[var(--tx)]">
+            <input
+              type="checkbox"
+              disabled={isReadOnly || optOutMutation.isPending}
+              checked={!invitePref?.invitationsOptOut}
+              onChange={(e) => optOutMutation.mutate(!e.target.checked)}
+              className="h-4 w-4 rounded border-[var(--bd)] accent-[var(--ac)]"
+            />
+            <span>{invitePref?.invitationsOptOut ? 'Opted Out' : 'Subscribed'}</span>
+          </label>
+        </div>
       </CardBody>
     </Card>
   );

@@ -6,6 +6,7 @@ import { loadEnv } from './config/env.js';
 import { isKafkaConfigured } from './kafka/kafka.client.js';
 import { startKafkaConsumers, stopKafkaConsumers } from './kafka/kafka.consumer.js';
 import { disconnectKafkaProducer } from './kafka/kafka.producer.js';
+import { OrgRegistrationsService } from './modules/org-registrations/org-registrations.service.js';
 import { closeSocketServer, initSocketServer } from './sockets/socket.server.js';
 import { logger } from './utils/logger.js';
 
@@ -20,6 +21,10 @@ async function bootstrap(): Promise<void> {
     void startKafkaConsumers().catch((err: unknown) => {
       logger.warn({ err }, 'Kafka consumer startup warning');
     });
+  }
+
+  if (env.NODE_ENV !== 'test') {
+    void new OrgRegistrationsService().purgeExpiredRejectedRegistrations();
   }
 
   httpServer.listen(env.PORT, () => {

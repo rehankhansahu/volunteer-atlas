@@ -10,6 +10,7 @@ import { emitApplicationUpdated } from '../../sockets/socket.emitter.js';
 import { conflict, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import { EventsRepository } from '../events/events.repository.js';
+import { InvitationsRepository } from '../invitations/invitations.repository.js';
 import { ApplicationsRepository, type ApplicationRow } from './applications.repository.js';
 
 export class ApplicationsService {
@@ -60,6 +61,9 @@ export class ApplicationsService {
     }
 
     const created = await this.repo.create(input);
+    await new InvitationsRepository()
+      .markAppliedIfInvited(input.tenantId, input.eventId, input.volunteerId)
+      .catch(() => undefined);
     await invalidateTenantEventsCache(input.tenantId, input.eventId);
     emitApplicationUpdated({
       tenantId: created.tenant_id,

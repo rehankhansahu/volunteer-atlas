@@ -47,6 +47,67 @@ test.describe('Telegram Connect & Admin Automation UI', () => {
     await page.getByRole('button', { name: 'Login as Admin' }).click();
 
     await expect(page).toHaveURL(/\/admin\/dashboard/);
+    // Intercept automation settings API so E2E never mutates live production tenant webhook
+    await page.route('**/api/v1/automation/settings', async (route) => {
+      const method = route.request().method();
+      if (method === 'GET') {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            data: {
+              settings: {
+                webhookUrl: 'https://cloud.activepieces.com/api/v1/webhooks/e2e-sample',
+                enabled: false,
+                applicationApproved: true,
+                applicationRejected: true,
+                eventReminder: true,
+                hasSigningSecret: true,
+                signingSecretPrefix: 'vas_e2e1',
+                updatedAt: new Date().toISOString(),
+              },
+              deliveries: [],
+            },
+          }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            settings: {
+              webhookUrl: 'https://cloud.activepieces.com/api/v1/webhooks/e2e-sample',
+              enabled: true,
+              applicationApproved: true,
+              applicationRejected: true,
+              eventReminder: true,
+              hasSigningSecret: true,
+              signingSecretPrefix: 'vas_e2e1',
+              updatedAt: new Date().toISOString(),
+            },
+            signingSecret: null,
+          },
+        }),
+      });
+    });
+    await page.route('**/api/v1/automation/settings/test', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            deliveryId: 'e2e-del-1',
+            status: 'success',
+            attempts: 1,
+            responseCode: 200,
+            lastError: null,
+          },
+        }),
+      });
+    });
+
     await page.getByRole('link', { name: 'Automation' }).click();
     await expect(page).toHaveURL(/\/admin\/automation/);
 
@@ -88,9 +149,5 @@ test.describe('Telegram Connect & Admin Automation UI', () => {
     await expect(testBtn).toBeEnabled();
     await testBtn.click();
     await expect(page.getByText(/Test webhook (delivered|failed)/i)).toBeVisible();
-
-    // Restore clean disabled state
-    await page.getByLabel('Activepieces Webhook URL (HTTPS only)').fill('');
-    await page.getByRole('button', { name: /Save Settings/i }).click();
   });
 });

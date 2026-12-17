@@ -5,6 +5,7 @@ export interface TenantItem {
   name: string;
   slug: string;
   tagline: string | null;
+  status?: string;
 }
 
 export interface AuthUser {
