@@ -4,12 +4,18 @@ import { createApp } from '../app.js';
 import { closeRedis } from '../cache/redis.js';
 import { closePool } from '../config/database.js';
 import { disconnectKafkaProducer } from '../kafka/kafka.producer.js';
+import {
+  READ_ONLY_EXEMPT_LOGIN_PATHS,
+  READ_ONLY_EXEMPT_WRITE_PATHS,
+} from '../middleware/read-only.middleware.js';
 import { loginTestSuperAdmin } from './helpers/superadmin-test-helper.js';
 
 const app = createApp();
 
 describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
   let superAdminToken = '';
+  let superAdminUsername = '';
+  let superAdminPassword = '';
   let cleanupSuperAdmin: () => Promise<void> = async () => undefined;
   let adminToken = '';
   let volunteerToken = '';
@@ -17,6 +23,8 @@ describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
   beforeAll(async () => {
     const sa = await loginTestSuperAdmin(app);
     superAdminToken = sa.token;
+    superAdminUsername = sa.username;
+    superAdminPassword = sa.password;
     cleanupSuperAdmin = sa.cleanup;
 
     const adminLogin = await request(app)
@@ -106,8 +114,25 @@ describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
     const loginStillWorks = await request(app)
       .post('/api/v1/auth/login')
       .set('x-tenant-id', 'comsats-welfare')
-      .send({ username: 'admin_cui', password: 'AtlasAdmin#2026' });
+      .send({ username: 'admin_cui', password: 'AtlasAdmin#2026', portal: 'admin' });
     expect(loginStillWorks.status).toBe(200);
+
+    const volLoginStillWorks = await request(app)
+      .post('/api/v1/auth/login')
+      .set('x-tenant-id', 'comsats-welfare')
+      .send({ email: 'ayesha.khan@comsats-welfare.org', password: 'AtlasVol#2026' });
+    expect(volLoginStillWorks.status).toBe(200);
+
+    const superBadCreds = await request(app)
+      .post('/api/v1/auth/superadmin/login')
+      .send({ username: superAdminUsername, password: 'wrong-password-check' });
+    expect(superBadCreds.status).toBe(401);
+
+    const superGoodCreds = await request(app)
+      .post('/api/v1/auth/superadmin/login')
+      .send({ username: superAdminUsername, password: superAdminPassword });
+    expect(superGoodCreds.status).toBe(200);
+    expect(superGoodCreds.body.data.user.role).toBe('SUPER_ADMIN');
 
     const disableRes = await request(app)
       .patch('/api/v1/platform/read-only')
@@ -115,5 +140,12 @@ describe('Platform-Wide Read-Only Mode (SuperAdmin)', () => {
       .send({ readOnly: false });
     expect(disableRes.status).toBe(200);
     expect(disableRes.body.data.readOnly).toBe(false);
+  });
+
+  it('includes /auth/superadmin/login in the centralized Read-Only allowlist', () => {
+    expect(READ_ONLY_EXEMPT_LOGIN_PATHS).toContain('/auth/superadmin/login');
+    expect(READ_ONLY_EXEMPT_LOGIN_PATHS).toContain('/auth/login');
+    expect(READ_ONLY_EXEMPT_WRITE_PATHS).toContain('/auth/superadmin/login');
+    expect(READ_ONLY_EXEMPT_WRITE_PATHS).toContain('/platform/read-only');
   });
 });

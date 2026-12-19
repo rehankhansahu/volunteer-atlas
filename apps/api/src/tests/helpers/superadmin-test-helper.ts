@@ -7,6 +7,7 @@ import { query } from '../../config/database.js';
 export async function loginTestSuperAdmin(app: Express): Promise<{
   token: string;
   username: string;
+  password: string;
   cleanup: () => Promise<void>;
 }> {
   const envUser = process.env.E2E_SUPERADMIN_USERNAME?.trim();
@@ -20,6 +21,7 @@ export async function loginTestSuperAdmin(app: Express): Promise<{
       return {
         token: res.body.data.accessToken as string,
         username: envUser,
+        password: envPass,
         cleanup: async () => undefined,
       };
     }
@@ -57,6 +59,7 @@ export async function loginTestSuperAdmin(app: Express): Promise<{
   return {
     token: loginRes.body.data.accessToken as string,
     username: tempUsername,
+    password: tempPassword,
     cleanup: async () => {
       await query(`UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id = $1`, [userId]);
       await query(

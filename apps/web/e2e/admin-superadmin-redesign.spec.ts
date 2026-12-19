@@ -5,6 +5,13 @@ test.describe('Unified Admin Auth & Hidden SuperAdmin Login', () => {
   test('/admin/login has Sign in & Register tabs, zero SuperAdmin mention, active org dropdown, and fits 1366x768', async ({
     page,
   }) => {
+    await page.route('**/api/v1/platform/status', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { readOnly: false, updatedAt: null, updatedBy: null } }),
+      });
+    });
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/admin/login', { waitUntil: 'networkidle' });
 
@@ -109,5 +116,67 @@ test.describe('Unified Admin Auth & Hidden SuperAdmin Login', () => {
         axe.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
       ).toEqual([]);
     }
+  });
+
+  test('/superadmin/login submits in Read-Only Mode and shows Read-Only banner + Disable button after login', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/platform/status', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            readOnly: true,
+            updatedAt: '2026-12-19T03:41:45.148Z',
+            updatedBy: 'SUPER_ADMIN',
+          },
+        }),
+      });
+    });
+    await page.route('**/api/v1/auth/superadmin/login', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            accessToken: 'mock-sa-token',
+            user: {
+              id: 'sa-1',
+              name: 'Platform SuperAdmin',
+              email: 'sa@test.local',
+              role: 'SUPER_ADMIN',
+              tenantId: 't-1',
+              tenantSlug: 'comsats-welfare',
+            },
+            tenant: {
+              id: 't-1',
+              slug: 'comsats-welfare',
+              name: 'COMSATS Welfare Society',
+              status: 'ACTIVE',
+            },
+          },
+        }),
+      });
+    });
+    await page.route('**/api/v1/tenants/manage', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: [] }),
+      });
+    });
+
+    await page.goto('/superadmin/login', { waitUntil: 'networkidle' });
+    await expect(page.getByText('Platform Read-Only mode mein hai.')).toBeVisible();
+    await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+
+    await page.getByRole('textbox', { name: /Username/i }).fill('mock_superadmin');
+    await page.getByRole('textbox', { name: /^Password/i }).fill('MockPass#1234');
+    await page.locator('form button[type="submit"]').click();
+
+    await expect(page).toHaveURL(/\/admin\/super\/tenants/);
+    await expect(page.getByText(/Platform Read-Only Mode is active/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Disable Read-Only Mode/i })).toBeEnabled();
   });
 });

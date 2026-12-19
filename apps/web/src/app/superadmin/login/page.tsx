@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { AuthField, AuthPasswordField } from '@/components/auth/auth-field';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AlertBanner } from '@/components/clean-pro';
-import { useAuth } from '@/components/providers';
+import { useAuth, usePlatformStatus } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -24,6 +24,7 @@ type SuperAdminLoginValues = z.infer<typeof superAdminLoginSchema>;
 export default function SuperAdminLoginPage() {
   const router = useRouter();
   const { setSession } = useAuth();
+  const { isReadOnly } = usePlatformStatus();
   const [serverError, setServerError] = useState<string | null>(null);
 
   const {
@@ -75,6 +76,12 @@ export default function SuperAdminLoginPage() {
             Restricted platform governance access.
           </p>
         </div>
+
+        {isReadOnly && (
+          <AlertBanner tone="warning" icon="bi-lock-fill" className="mb-3.5 py-2 text-[12px]">
+            Platform Read-Only mode mein hai.
+          </AlertBanner>
+        )}
 
         {serverError && (
           <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-3.5 py-2">

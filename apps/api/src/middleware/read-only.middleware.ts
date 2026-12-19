@@ -1,15 +1,21 @@
 import type { NextFunction, Request, Response } from 'express';
 import { getPlatformReadOnlyState } from '../modules/platform/platform.service.js';
 
-const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-const EXEMPT_WRITE_PATHS = new Set([
+export const READ_ONLY_EXEMPT_LOGIN_PATHS = [
   '/auth/login',
+  '/auth/superadmin/login',
   '/auth/refresh',
   '/auth/logout',
   '/auth/oauth/exchange',
+] as const;
+
+export const READ_ONLY_EXEMPT_WRITE_PATHS = [
+  ...READ_ONLY_EXEMPT_LOGIN_PATHS,
   '/platform/read-only',
-]);
+] as const;
+
+const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+const EXEMPT_WRITE_PATHS = new Set<string>(READ_ONLY_EXEMPT_WRITE_PATHS);
 
 export async function enforcePlatformReadOnly(
   req: Request,

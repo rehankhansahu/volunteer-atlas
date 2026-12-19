@@ -306,3 +306,4 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
 - **Past-Volunteer Event Invitations (`/admin/events/create`, `/admin/events/[id]/volunteers`):**
   - Eligible volunteers: active, non-opted-out volunteers in the same tenant with `present` attendance on a completed event who have not already applied.
   - **Free-Tier Limits:** Reuses existing `volunteer.emails` and `volunteer.audit` Kafka topics (staying within Aiven's 5-topic limit), enforces a `100` per-event batch cap and a `250/day` global Redis safety cap for Brevo (excess stays `QUEUED`), and uses signed HMAC tokens for `/volunteer/events/[id]?invite=...` and 1-click unsubscribe.
+- **Emergency Read-Only Recovery:** If Platform Read-Only Mode needs to be cleared from a developer terminal without logging in, run `npx tsx apps/api/src/db/clear-read-only.ts` with `DATABASE_URL` and `REDIS_URL` configured.
