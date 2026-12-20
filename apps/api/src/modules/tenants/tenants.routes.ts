@@ -23,6 +23,13 @@ export function createTenantsRouter(): Router {
     asyncHandler(controller.listManaged)
   );
   router.get(
+    '/:id/export.txt',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(controller.exportTxt)
+  );
+  router.get(
     '/:id',
     requireAuth,
     resolveTenant({ allowSuperAdminHeaderOverride: true }),

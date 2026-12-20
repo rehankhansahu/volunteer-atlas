@@ -14,9 +14,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, downloadProtectedFile } from '@/lib/api';
 import type { ManagedTenantItem } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
+
+const EXPORT_SECTION_OPTIONS = [
+  { key: 'org', label: 'Org' },
+  { key: 'admins', label: 'Admins' },
+  { key: 'volunteers', label: 'Volunteers' },
+  { key: 'events', label: 'Events' },
+  { key: 'certificates', label: 'Certificates' },
+  { key: 'summary', label: 'Summary' },
+  { key: 'audit', label: 'Audit Logs' },
+] as const;
 
 const createTenantFormSchema = z.object({
   name: z.string().trim().min(2, 'Organization name is required').max(150),
@@ -44,6 +54,46 @@ export default function SuperAdminTenantsPage() {
   const [showCreate, setShowCreate] = useState(false);
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
+  const [exportingTenantId, setExportingTenantId] = useState<string | null>(null);
+  const [selectedSections, setSelectedSections] = useState<string[]>(
+    EXPORT_SECTION_OPTIONS.map((o) => o.key)
+  );
+
+  const toggleSection = (key: string) => {
+    setSelectedSections((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  };
+
+  const handleExportTxt = async (t: ManagedTenantItem) => {
+    if (selectedSections.length === 0) {
+      setBannerSuccess(null);
+      setBannerError('Please select at least one export section.');
+      return;
+    }
+    setBannerError(null);
+    setBannerSuccess(null);
+    setExportingTenantId(t.id);
+    try {
+      const qs =
+        selectedSections.length === EXPORT_SECTION_OPTIONS.length
+          ? ''
+          : `?sections=${encodeURIComponent(selectedSections.join(','))}`;
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      await downloadProtectedFile(
+        `/tenants/${encodeURIComponent(t.id)}/export.txt${qs}`,
+        `volunteer-atlas-${t.slug}-${dateStamp}.txt`,
+        t.slug
+      );
+      setBannerSuccess(`Export download started for "${t.name}".`);
+    } catch (err) {
+      setBannerError(
+        err instanceof ApiError ? err.message : 'Unable to export organization TXT file'
+      );
+    } finally {
+      setExportingTenantId(null);
+    }
+  };
 
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
 
@@ -413,6 +463,23 @@ export default function SuperAdminTenantsPage() {
         </Card>
       ) : (
         <Card className="overflow-hidden p-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--bd)] bg-[var(--bg)] px-4 py-2.5 text-[12px]">
+            <span className="font-semibold text-[var(--mu)]">Export sections:</span>
+            {EXPORT_SECTION_OPTIONS.map((opt) => (
+              <label
+                key={opt.key}
+                className="flex cursor-pointer items-center gap-1.5 text-[var(--tx)] select-none"
+              >
+                <input
+                  type="checkbox"
+                  checked={selectedSections.includes(opt.key)}
+                  onChange={() => toggleSection(opt.key)}
+                  className="h-3.5 w-3.5 rounded border-[var(--bd)] accent-[var(--ac)]"
+                />
+                <span>{opt.label}</span>
+              </label>
+            ))}
+          </div>
           <div
             tabIndex={0}
             role="region"
@@ -464,6 +531,22 @@ export default function SuperAdminTenantsPage() {
                       <td className="px-4 py-3 text-[var(--mu)]">{formatDate(t.created_at)}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={exportingTenantId === t.id}
+                            onClick={() => void handleExportTxt(t)}
+                          >
+                            <i
+                              className={`bi ${
+                                exportingTenantId === t.id
+                                  ? 'bi-arrow-repeat animate-spin'
+                                  : 'bi-filetype-txt'
+                              }`}
+                              aria-hidden="true"
+                            />
+                            {exportingTenantId === t.id ? 'Exporting...' : 'Export TXT'}
+                          </Button>
                           <Link
                             href={`/admin/audit-logs?tenant=${encodeURIComponent(t.slug)}`}
                             className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-2.5 py-1 text-[12px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"

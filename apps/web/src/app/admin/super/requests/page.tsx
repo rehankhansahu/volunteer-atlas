@@ -10,8 +10,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ApiError, apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, downloadProtectedFile } from '@/lib/api';
 import { formatDate } from '@/lib/utils';
+
+interface ArchiveSummaryItem {
+  id: string;
+  org_name: string;
+  slug: string;
+  status: string;
+  purged_at: string;
+  events_count: number;
+  volunteers_count: number;
+  certificates_count: number;
+}
 
 interface OrgRequestItem {
   id: string;
@@ -37,7 +48,7 @@ interface OrgRequestItem {
   purge_after: string | null;
 }
 
-type StatusTab = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+type StatusTab = 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED' | 'ARCHIVE';
 
 export default function SuperAdminOrgRequestsPage() {
   const { user } = useAuth();
@@ -46,6 +57,8 @@ export default function SuperAdminOrgRequestsPage() {
   const [statusTab, setStatusTab] = useState<StatusTab>('PENDING_REVIEW');
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [downloadedArchives, setDownloadedArchives] = useState<Record<string, boolean>>({});
+  const [downloadingArchiveId, setDownloadingArchiveId] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
   const [bannerError, setBannerError] = useState<string | null>(null);
 
@@ -53,7 +66,7 @@ export default function SuperAdminOrgRequestsPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['org-registrations', statusTab],
-    enabled: Boolean(isSuperAdmin),
+    enabled: Boolean(isSuperAdmin && statusTab !== 'ARCHIVE'),
     queryFn: async () => {
       const res = await apiFetch<{
         data: { requests: OrgRequestItem[]; pendingCount: number };
@@ -61,6 +74,55 @@ export default function SuperAdminOrgRequestsPage() {
       return res.data;
     },
   });
+
+  const { data: archiveData = [], isLoading: archiveLoading } = useQuery({
+    queryKey: ['org-registrations', 'archive-history'],
+    enabled: Boolean(isSuperAdmin && statusTab === 'ARCHIVE'),
+    queryFn: async () => {
+      const res = await apiFetch<{ data: ArchiveSummaryItem[] }>(
+        '/org-registrations/archive-history'
+      );
+      return res.data;
+    },
+  });
+
+  const purgeMutation = useMutation({
+    mutationFn: async (id: string) =>
+      apiFetch(`/org-registrations/${id}/purge-rejected`, {
+        method: 'POST',
+        body: JSON.stringify({ archiveDownloaded: true }),
+      }),
+    onSuccess: async () => {
+      setBannerError(null);
+      setBannerSuccess('Rejected organization purged. PII-free summary saved in Archive History.');
+      await queryClient.invalidateQueries({ queryKey: ['org-registrations'] });
+    },
+    onError: (err) => {
+      setBannerSuccess(null);
+      setBannerError(err instanceof ApiError ? err.message : 'Unable to purge organization');
+    },
+  });
+
+  const handleDownloadArchive = async (req: OrgRequestItem) => {
+    setBannerError(null);
+    setBannerSuccess(null);
+    setDownloadingArchiveId(req.id);
+    try {
+      const slug = req.tenant_slug || req.org_name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      await downloadProtectedFile(
+        `/tenants/${encodeURIComponent(req.tenant_id)}/export.txt`,
+        `volunteer-atlas-${slug}-${dateStamp}.txt`,
+        req.tenant_slug
+      );
+      setDownloadedArchives((prev) => ({ ...prev, [req.id]: true }));
+      setBannerSuccess(`Archive downloaded for "${req.org_name}". You can now purge it.`);
+    } catch (err) {
+      setBannerError(err instanceof ApiError ? err.message : 'Unable to download archive TXT');
+    } finally {
+      setDownloadingArchiveId(null);
+    }
+  };
 
   const approveMutation = useMutation({
     mutationFn: async (id: string) =>
@@ -126,6 +188,7 @@ export default function SuperAdminOrgRequestsPage() {
               ['PENDING_REVIEW', 'Pending'],
               ['APPROVED', 'Approved'],
               ['REJECTED', 'Rejected'],
+              ['ARCHIVE', 'Archive History'],
             ] as const
           ).map(([key, label]) => (
             <Button
@@ -154,7 +217,67 @@ export default function SuperAdminOrgRequestsPage() {
         </AlertBanner>
       )}
 
-      {isLoading ? (
+      {statusTab === 'ARCHIVE' ? (
+        archiveLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+          </div>
+        ) : archiveData.length === 0 ? (
+          <Card>
+            <CardBody className="py-10 text-center text-[13.5px] text-[var(--mu)]">
+              No purged organization summaries recorded yet.
+            </CardBody>
+          </Card>
+        ) : (
+          <Card className="overflow-hidden p-0">
+            <div className="border-b border-[var(--bd)] bg-[var(--bg)] px-4 py-2.5 text-[12px] text-[var(--mu)]">
+              Automatic 7-day / applicant-acknowledged purges still hard-delete tenant data and
+              anonymize audit PII, keeping only these PII-free counts.
+            </div>
+            <div
+              tabIndex={0}
+              role="region"
+              aria-label="Archive history table"
+              className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-[var(--ac)]"
+            >
+              <table className="w-full border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
+                    <th className="px-4 py-3">Organization</th>
+                    <th className="px-4 py-3">Slug</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Purged At</th>
+                    <th className="px-4 py-3">Events</th>
+                    <th className="px-4 py-3">Volunteers</th>
+                    <th className="px-4 py-3">Certificates</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {archiveData.map((item) => (
+                    <tr
+                      key={item.id}
+                      className="border-b border-[var(--bd)] text-[13px] last:border-b-0"
+                    >
+                      <td className="px-4 py-3 font-semibold text-[var(--tx)]">{item.org_name}</td>
+                      <td className="px-4 py-3 font-mono text-[12px] text-[var(--ac)]">
+                        {item.slug}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge variant="danger">{item.status}</Badge>
+                      </td>
+                      <td className="px-4 py-3 text-[var(--mu)]">{formatDate(item.purged_at)}</td>
+                      <td className="px-4 py-3 text-[var(--tx)]">{item.events_count}</td>
+                      <td className="px-4 py-3 text-[var(--tx)]">{item.volunteers_count}</td>
+                      <td className="px-4 py-3 text-[var(--tx)]">{item.certificates_count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )
+      ) : isLoading ? (
         <div className="space-y-3">
           <Skeleton className="h-32 w-full" />
           <Skeleton className="h-32 w-full" />
@@ -218,6 +341,55 @@ export default function SuperAdminOrgRequestsPage() {
                   <AlertBanner tone="danger" icon="bi-info-circle">
                     Rejection Reason: {req.decision_reason}
                   </AlertBanner>
+                )}
+
+                {req.status === 'REJECTED' && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--bd)] pt-3">
+                    <span className="text-[12px] text-[var(--mu)]">
+                      Auto-purge still runs after 7 days or when the applicant clicks Understood
+                      (PII is anonymized, summary counts retained).
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={downloadingArchiveId === req.id}
+                        onClick={() => void handleDownloadArchive(req)}
+                      >
+                        <i
+                          className={`bi ${
+                            downloadingArchiveId === req.id
+                              ? 'bi-arrow-repeat animate-spin'
+                              : 'bi-filetype-txt'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        {downloadingArchiveId === req.id
+                          ? 'Downloading...'
+                          : downloadedArchives[req.id]
+                            ? 'Archive Downloaded (.txt)'
+                            : 'Download Archive (.txt)'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        disabled={
+                          isReadOnly || !downloadedArchives[req.id] || purgeMutation.isPending
+                        }
+                        title={
+                          isReadOnly
+                            ? 'Disabled in Read-Only Mode'
+                            : !downloadedArchives[req.id]
+                              ? 'Download the archive TXT first'
+                              : undefined
+                        }
+                        onClick={() => purgeMutation.mutate(req.id)}
+                      >
+                        <i className="bi bi-trash" aria-hidden="true" />
+                        Purge Rejected Org
+                      </Button>
+                    </div>
+                  </div>
                 )}
 
                 {req.status === 'PENDING_REVIEW' && (

@@ -366,6 +366,44 @@ export class OrgRegistrationsRepository {
   async purgeTenantTransaction(tenantId: string): Promise<void> {
     const tenantHash = crypto.createHash('sha256').update(tenantId).digest('hex').slice(0, 16);
     await withTransaction(async (client) => {
+      // Save lightweight PII-free summary before hard-deleting the tenant
+      const infoRes = await client.query<{
+        name: string;
+        slug: string;
+        status: string;
+        events_count: number;
+        volunteers_count: number;
+        certificates_count: number;
+      }>(
+        `SELECT
+           t.name,
+           t.slug,
+           t.status,
+           (SELECT COUNT(*)::int FROM events WHERE tenant_id = t.id) AS events_count,
+           (SELECT COUNT(*)::int FROM users WHERE tenant_id = t.id AND role = 'VOLUNTEER') AS volunteers_count,
+           (SELECT COUNT(*)::int FROM certificates WHERE tenant_id = t.id) AS certificates_count
+         FROM tenants t
+         WHERE t.id = $1
+         LIMIT 1`,
+        [tenantId]
+      );
+      const info = infoRes.rows[0];
+      if (info) {
+        await client.query(
+          `INSERT INTO organization_archive_summary
+             (org_name, slug, status, events_count, volunteers_count, certificates_count)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            info.name,
+            info.slug,
+            info.status,
+            info.events_count,
+            info.volunteers_count,
+            info.certificates_count,
+          ]
+        );
+      }
+
       // Strip PII from existing audit logs for this tenant before deleting tenant
       await client.query(
         `UPDATE audit_logs
@@ -387,5 +425,35 @@ export class OrgRegistrationsRepository {
 
       await client.query(`DELETE FROM tenants WHERE id = $1`, [tenantId]);
     });
+  }
+
+  async listArchiveSummaries(): Promise<
+    Array<{
+      id: string;
+      org_name: string;
+      slug: string;
+      status: string;
+      purged_at: string;
+      events_count: number;
+      volunteers_count: number;
+      certificates_count: number;
+    }>
+  > {
+    const res = await query<{
+      id: string;
+      org_name: string;
+      slug: string;
+      status: string;
+      purged_at: string;
+      events_count: number;
+      volunteers_count: number;
+      certificates_count: number;
+    }>(
+      `SELECT id, org_name, slug, status, purged_at, events_count, volunteers_count, certificates_count
+       FROM organization_archive_summary
+       ORDER BY purged_at DESC
+       LIMIT 200`
+    );
+    return res.rows;
   }
 }

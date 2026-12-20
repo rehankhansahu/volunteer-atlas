@@ -102,6 +102,32 @@ export function createOrgRegistrationsRouter(): Router {
   );
 
   router.get(
+    '/archive-history',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(async (_req: Request, res: Response) => {
+      const data = await service.listArchiveSummaries();
+      res.status(200).json({ data });
+    })
+  );
+
+  router.post(
+    '/:id/purge-rejected',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(async (req: Request, res: Response) => {
+      const archiveDownloaded = req.body?.archiveDownloaded === true;
+      const data = await service.purgeRejectedBySuperAdmin(
+        paramString(req.params.id),
+        archiveDownloaded
+      );
+      res.status(200).json({ data });
+    })
+  );
+
+  router.get(
     '/',
     requireAuth,
     resolveTenant({ allowSuperAdminHeaderOverride: true }),

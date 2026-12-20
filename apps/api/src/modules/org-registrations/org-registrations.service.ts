@@ -549,6 +549,28 @@ export class OrgRegistrationsService {
     return { purged: true };
   }
 
+  async listArchiveSummaries() {
+    return this.repo.listArchiveSummaries();
+  }
+
+  async purgeRejectedBySuperAdmin(requestId: string, archiveDownloaded: boolean) {
+    if (!archiveDownloaded) {
+      throw badRequest(
+        'Please download the organization archive (.txt) before purging this rejected request.'
+      );
+    }
+    const req = await this.repo.getById(requestId);
+    if (!req) {
+      throw notFound('Registration request not found');
+    }
+    if (req.status !== 'REJECTED') {
+      throw forbidden('Only rejected registrations can be purged');
+    }
+
+    await this.purgeTenantAndCache(req.tenant_id);
+    return { purged: true, orgName: req.org_name };
+  }
+
   async purgeTenantAndCache(tenantId: string): Promise<void> {
     await this.repo.purgeTenantTransaction(tenantId);
     await invalidateTenantEventsCache(tenantId).catch(() => undefined);

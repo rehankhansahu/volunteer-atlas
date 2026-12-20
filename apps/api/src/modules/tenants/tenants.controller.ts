@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { attachCacheHeaders } from '../../cache/cache-aside.js';
 import { unauthorized } from '../../utils/errors.js';
 import { paramString } from '../../utils/request.js';
+import { parseExportSections, TenantsExportService } from './tenants-export.service.js';
 import { TenantsService } from './tenants.service.js';
 
 const createTenantSchema = z.object({
@@ -37,7 +38,25 @@ const updateTenantSchema = z.object({
 });
 
 export class TenantsController {
-  constructor(private readonly service = new TenantsService()) {}
+  constructor(
+    private readonly service = new TenantsService(),
+    private readonly exportService = new TenantsExportService()
+  ) {}
+
+  exportTxt = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) throw unauthorized();
+    const rawSections = typeof req.query.sections === 'string' ? req.query.sections : undefined;
+    const sections = parseExportSections(rawSections);
+    await this.exportService.streamTenantExport(res, {
+      tenantId: paramString(req.params.id),
+      sections,
+      actor: {
+        userId: req.user.sub,
+        role: req.user.role,
+        requestId: req.requestId ?? null,
+      },
+    });
+  };
 
   list = async (_req: Request, res: Response): Promise<void> => {
     const cached = await this.service.listPublicTenants();
