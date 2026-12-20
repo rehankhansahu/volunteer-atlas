@@ -307,11 +307,11 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
   - Eligible volunteers: active, non-opted-out volunteers in the same tenant with `present` attendance on a completed event who have not already applied.
   - **Free-Tier Limits:** Reuses existing `volunteer.emails` and `volunteer.audit` Kafka topics (staying within Aiven's 5-topic limit), enforces a `100` per-event batch cap and a `250/day` global Redis safety cap for Brevo (excess stays `QUEUED`), and uses signed HMAC tokens for `/volunteer/events/[id]?invite=...` and 1-click unsubscribe.
 - **Emergency Read-Only Recovery:** If Platform Read-Only Mode needs to be cleared from a developer terminal without logging in, run `npx tsx apps/api/src/db/clear-read-only.ts` with `DATABASE_URL` and `REDIS_URL` configured.
-- **Organization Data Export (TXT) & Archive History:** SuperAdmins can stream a sanitized, keyset-paginated (`500` rows/batch, `50 MB` cap, Redis lock + `10/hr` rate limit) organization export via `GET /api/v1/tenants/:id/export.txt?sections=...`. Purged organizations record only PII-free counts in `organization_archive_summary`:
+- **Organization Data Export (TXT) & Archive History:** SuperAdmins can stream a sanitized, keyset-paginated (`500` rows/batch, `50 MB` cap, Redis lock + `10/hr` rate limit) organization export via `GET /api/v1/tenants/:id/export.txt?sections=...`. Purged organizations record only PII-free counts in `organization_archive_summary` (audit logs are exported separately via CSV on `/admin/audit-logs`):
   ```text
   VOLUNTEER ATLAS — ORGANIZATION DATA EXPORT
   Organization: <Org Name> | Slug: <slug> | Status: ACTIVE
   --- 1. ORGANIZATION & REGISTRATION REQUEST ---
   --- 2. ADMINS --- | --- 3. VOLUNTEERS --- | --- 4. EVENTS ---
-  --- 5. CERTIFICATES --- | --- 6. SUMMARY --- | --- 7. AUDIT LOG HISTORY ---
+  --- 5. CERTIFICATES --- | --- 6. SUMMARY ---
   ```

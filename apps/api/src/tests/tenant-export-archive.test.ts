@@ -11,6 +11,7 @@ import {
   releaseExportLockForTest,
   resetExportStateForTests,
   sanitizeExportValue,
+  sanitizePhoneValue,
   TenantsExportService,
 } from '../modules/tenants/tenants-export.service.js';
 import { OrgRegistrationsService } from '../modules/org-registrations/org-registrations.service.js';
@@ -138,12 +139,22 @@ describe('SuperAdmin Organization Data Export (TXT) & Archive Summary', () => {
     // Contains Tenant 1, excludes Tenant 2 data
     expect(text).toContain('COMSATS Welfare Society');
     expect(text).not.toContain('zara.malik@alkhidmat-youth.org');
-    // Strips secrets, hashes, IPs
+    // Strips secrets, hashes, IPs and excludes audit log history section completely
+    expect(text).not.toContain('AUDIT LOG HISTORY');
+    expect(text).not.toContain(
+      'Sections:       org, admins, volunteers, events, certificates, summary, audit'
+    );
+    expect(text).toContain(
+      'Sections:       org, admins, volunteers, events, certificates, summary'
+    );
     expect(text).not.toContain('HASH_NEVER_EXPORT');
     expect(text).not.toContain('SECRET_REFRESH_DO_NOT_LEAK');
     expect(text).not.toContain('SECRET_SIGNING_DO_NOT_LEAK');
     expect(text).not.toContain('198.51.100.77');
-    expect(text).toContain('KEEP_ME');
+    expect(text).not.toContain('KEEP_ME');
+    // Phone number is clean without leading apostrophe
+    expect(text).toContain('Phone: +923000000000');
+    expect(text).not.toContain("Phone: '+923000000000");
     // Sanitizes newlines & formula prefixes
     expect(text).toContain(`'=CMD("calc") \\n LineBreak`);
     // Section counts & end marker
@@ -165,6 +176,11 @@ describe('SuperAdmin Organization Data Export (TXT) & Archive Summary', () => {
       .get(`/api/v1/tenants/${tenant1Id}/export.txt?sections=unknown`)
       .set('Authorization', `Bearer ${superAdminToken}`);
     expect(badSec.status).toBe(400);
+
+    const auditSec = await request(app)
+      .get(`/api/v1/tenants/${tenant1Id}/export.txt?sections=audit`)
+      .set('Authorization', `Bearer ${superAdminToken}`);
+    expect(auditSec.status).toBe(400);
 
     const summaryOnly = await request(app)
       .get(`/api/v1/tenants/${tenant1Id}/export.txt?sections=summary`)
@@ -199,7 +215,7 @@ describe('SuperAdmin Organization Data Export (TXT) & Archive Summary', () => {
     const svc = new TenantsExportService();
     const result = await svc.streamTenantExport(mockRes, {
       tenantId: tenant1Id,
-      sections: parseExportSections('org,volunteers,audit'),
+      sections: parseExportSections('org,volunteers,summary'),
       actor: { userId: superAdminUserId, role: 'SUPER_ADMIN' },
       maxBytes: 250,
     });
@@ -207,13 +223,13 @@ describe('SuperAdmin Organization Data Export (TXT) & Archive Summary', () => {
     expect(chunks.join('')).toContain('EXPORT STOPPED');
   });
 
-  it('sanitizes control characters and formula injection prefixes', () => {
+  it('sanitizes control characters and formula injection prefixes while keeping + phone numbers clean', () => {
     expect(sanitizeExportValue('=SUM(A1:A2)\nhello\r\tworld')).toBe(
       "'=SUM(A1:A2) \\n hello \\n  world"
     );
-    expect(sanitizeExportValue('+1234')).toBe("'+1234");
     expect(sanitizeExportValue('-alert')).toBe("'-alert");
     expect(sanitizeExportValue('@cmd')).toBe("'@cmd");
+    expect(sanitizePhoneValue('+92 300 5550199')).toBe('+92 300 5550199');
   });
 
   it('records PII-free summary in organization_archive_summary on purge', async () => {

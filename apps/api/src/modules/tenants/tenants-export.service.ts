@@ -11,7 +11,6 @@ export const EXPORT_SECTIONS = [
   'events',
   'certificates',
   'summary',
-  'audit',
 ] as const;
 
 export type ExportSection = (typeof EXPORT_SECTIONS)[number];
@@ -26,31 +25,6 @@ export const DEFAULT_EXPORT_MAX_BYTES = 50 * 1024 * 1024;
 let memLockToken: string | null = null;
 let memLockExpiresAt = 0;
 const memRateMap = new Map<string, { count: number; expiresAt: number }>();
-
-const SENSITIVE_AUDIT_KEYS = new Set([
-  'ip',
-  'ipaddress',
-  'password',
-  'passwordhash',
-  'password_hash',
-  'token',
-  'refreshtoken',
-  'refresh_token',
-  'accesstoken',
-  'access_token',
-  'secret',
-  'signingsecret',
-  'signing_secret',
-  'apikey',
-  'api_key',
-  'bottoken',
-  'bot_token',
-  'servicetoken',
-  'service_token',
-  'rediskey',
-  'redis_key',
-  'authorization',
-]);
 
 export function sanitizeExportValue(input: unknown): string {
   if (input === null || input === undefined) return 'N/A';
@@ -68,11 +42,27 @@ export function sanitizeExportValue(input: unknown): string {
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001F\u007F]/g, '');
 
-  // Neutralize potential spreadsheet/formula injection prefixes
-  if (/^[=+\-@]/.test(cleaned)) {
+  // Neutralize potential spreadsheet/formula injection prefixes (=, @, -)
+  if (/^[=@-]/.test(cleaned)) {
     cleaned = `'${cleaned}`;
   }
   return cleaned;
+}
+
+export function sanitizePhoneValue(input: unknown): string {
+  if (input === null || input === undefined) return 'N/A';
+  const cleaned = String(input)
+    .replace(/\r\n|\r|\n/g, ' ')
+    .replace(/\t/g, ' ')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .trim();
+  if (!cleaned) return 'N/A';
+  // Allow clean phone numbers starting with '+' without formula-prefix apostrophe
+  if (/^\+[0-9()\-\s]{4,30}$/.test(cleaned)) {
+    return cleaned;
+  }
+  return sanitizeExportValue(cleaned);
 }
 
 export function parseExportSections(raw?: string): ExportSection[] {
@@ -94,16 +84,6 @@ export function parseExportSections(raw?: string): ExportSection[] {
     );
   }
   return Array.from(new Set(parsed)) as ExportSection[];
-}
-
-function stripSensitiveMetadata(meta: unknown): Record<string, unknown> {
-  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return {};
-  const safe: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(meta as Record<string, unknown>)) {
-    if (SENSITIVE_AUDIT_KEYS.has(key.toLowerCase())) continue;
-    safe[key] = val;
-  }
-  return safe;
 }
 
 async function acquireExportLock(): Promise<string> {
@@ -271,7 +251,7 @@ export class TenantsExportService {
         truncated = true;
         const stopMsg =
           `\n\n[EXPORT STOPPED: Size limit (${Math.round(maxBytes / (1024 * 1024)) || maxBytes + 'B'} MB) reached. ` +
-          `Please download section-by-section using ?sections=events,volunteers,certificates,audit.]\n`;
+          `Please download section-by-section using ?sections=events,volunteers,certificates,summary.]\n`;
         res.write(stopMsg);
         bytesWritten += Buffer.byteLength(stopMsg, 'utf8');
         return false;
@@ -353,7 +333,7 @@ export class TenantsExportService {
             `Location:              ${sanitizeExportValue(reg.city)}, ${sanitizeExportValue(reg.country)}\n`
           );
           writeChunk(`Official Email:        ${sanitizeExportValue(reg.official_email)}\n`);
-          writeChunk(`Phone:                 ${sanitizeExportValue(reg.phone)}\n`);
+          writeChunk(`Phone:                 ${sanitizePhoneValue(reg.phone)}\n`);
           writeChunk(`Website:               ${sanitizeExportValue(reg.website)}\n`);
           writeChunk(`Description:           ${sanitizeExportValue(reg.description)}\n`);
           writeChunk(`Planned Event Types:   ${sanitizeExportValue(reg.planned_event_types)}\n`);
@@ -441,7 +421,7 @@ export class TenantsExportService {
           for (const row of batch.rows) {
             count += 1;
             const ok = writeChunk(
-              `${count}. ${sanitizeExportValue(row.name)} | ${sanitizeExportValue(row.email)} | Phone: ${sanitizeExportValue(row.phone)} | Dept: ${sanitizeExportValue(row.department)} | Joined: ${sanitizeExportValue(row.created_at)} | Telegram: ${row.telegram_linked ? 'Yes' : 'No'} | Invites Opt-Out: ${row.invitations_opt_out ? 'Yes' : 'No'}\n`
+              `${count}. ${sanitizeExportValue(row.name)} | ${sanitizeExportValue(row.email)} | Phone: ${sanitizePhoneValue(row.phone)} | Dept: ${sanitizeExportValue(row.department)} | Joined: ${sanitizeExportValue(row.created_at)} | Telegram: ${row.telegram_linked ? 'Yes' : 'No'} | Invites Opt-Out: ${row.invitations_opt_out ? 'Yes' : 'No'}\n`
             );
             if (!ok) break;
             lastId = row.id;
@@ -730,52 +710,6 @@ export class TenantsExportService {
         );
         writeChunk(`Total Certificates:  ${s.certificates_count}\n`);
         writeChunk(`Record Count: 7\n\n`);
-      }
-
-      // 7. Audit log history (keyset pagination, zero IPs/tokens)
-      if (sectionSet.has('audit') && !truncated) {
-        writeChunk('--- 7. AUDIT LOG HISTORY ---\n');
-        let lastId = '00000000-0000-0000-0000-000000000000';
-        let count = 0;
-        while (!truncated) {
-          const batch = await query<{
-            id: string;
-            action: string;
-            entity_type: string;
-            created_at: Date;
-            actor_name: string | null;
-            actor_role: string | null;
-            metadata: Record<string, unknown> | null;
-          }>(
-            `SELECT a.id, a.action, a.entity_type, a.created_at,
-                    u.name AS actor_name, u.role AS actor_role, a.metadata
-             FROM audit_logs a
-             LEFT JOIN users u ON u.id = a.actor_user_id
-             WHERE a.tenant_id = $1 AND a.id > $2::uuid
-             ORDER BY a.id ASC
-             LIMIT $3`,
-            [tenant.id, lastId, BATCH_SIZE]
-          );
-          if (batch.rows.length === 0) break;
-          for (const row of batch.rows) {
-            count += 1;
-            const actor = row.actor_name
-              ? `${sanitizeExportValue(row.actor_name)} (${sanitizeExportValue(row.actor_role)})`
-              : 'System';
-            const meta = stripSensitiveMetadata(row.metadata);
-            const metaStr =
-              Object.keys(meta).length > 0 ? ` | Meta: ${sanitizeExportValue(meta)}` : '';
-            if (
-              !writeChunk(
-                `${count}. ${sanitizeExportValue(row.created_at)} | ${sanitizeExportValue(row.action)} | Entity: ${sanitizeExportValue(row.entity_type)} | Actor: ${actor}${metaStr}\n`
-              )
-            )
-              break;
-            lastId = row.id;
-          }
-          if (batch.rows.length < BATCH_SIZE) break;
-        }
-        writeChunk(`Record Count: ${count}\n\n`);
       }
 
       if (!truncated) {

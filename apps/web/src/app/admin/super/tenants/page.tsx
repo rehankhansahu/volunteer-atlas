@@ -25,7 +25,6 @@ const EXPORT_SECTION_OPTIONS = [
   { key: 'events', label: 'Events' },
   { key: 'certificates', label: 'Certificates' },
   { key: 'summary', label: 'Summary' },
-  { key: 'audit', label: 'Audit Logs' },
 ] as const;
 
 const createTenantFormSchema = z.object({

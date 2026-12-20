@@ -77,6 +77,7 @@ test.describe('SuperAdmin TXT Export & Archive History UI', () => {
     await expect(page).toHaveURL(/\/admin\/super\/tenants/);
 
     await expect(page.getByText('Export sections:')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Audit Logs' })).toHaveCount(0);
     const downloadPromise = page.waitForEvent('download');
     await page.getByRole('button', { name: /Export TXT/i }).click();
     const download = await downloadPromise;
