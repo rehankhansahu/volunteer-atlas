@@ -195,116 +195,118 @@ export function AuthBrandPanel({ variant }: { variant: AuthPanelVariant }) {
           setIsPaused(false);
         }
       }}
-      className="spotlight auth-brand-surface relative flex flex-col justify-between overflow-hidden border-b border-[var(--bd)] px-5 py-4 md:col-span-5 md:border-r md:border-b-0 md:px-7 md:py-[clamp(20px,3vh,36px)]"
+      className="spotlight auth-brand-surface relative flex flex-col rounded-t-[12px] border-b border-[var(--bd)] px-5 py-5 md:col-span-5 md:rounded-l-[12px] md:rounded-tr-none md:border-r md:border-b-0 md:px-7 md:py-7"
     >
-      {/* Soft radial ambient gradient orbs strictly inside panel bounds (zero clipped borders) */}
+      {/* Soft radial ambient gradient orbs strictly inside panel bounds */}
       <div
         aria-hidden="true"
-        className="auth-orb auth-orb-a absolute top-6 right-4 hidden h-40 w-40 md:block"
-      />
-      <div
-        aria-hidden="true"
-        className="auth-orb auth-orb-b absolute bottom-8 left-4 hidden h-32 w-32 md:block"
-      />
-
-      {/* Brand identity block (doubles as sleek compact mobile header strip) */}
-      <div className="relative z-10 flex items-center justify-between gap-3 md:block">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[var(--ac-border)] bg-[var(--sf)] shadow-xs">
-            <Image
-              src="/volunteer-atlas-mark.svg"
-              alt="Volunteer Atlas"
-              width={24}
-              height={24}
-              priority
-            />
-          </div>
-          <div>
-            <div className="text-[18px] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
-              Volunteer Atlas
-            </div>
-            <p className="m-0 text-[12px] leading-snug text-[var(--mu)] md:hidden">
-              A Smart Multi-Tenant Volunteer Management Platform
-            </p>
-          </div>
-        </div>
-
-        <span className="inline-flex shrink-0 items-center rounded-[7px] border border-[var(--ac-border)] bg-[var(--sf)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ac-text)] md:mt-3.5">
-          {portalLabel}
-        </span>
-
-        <p className="mt-2.5 hidden max-w-[300px] text-[13.5px] leading-relaxed text-[var(--mu)] md:block">
-          A Smart Multi-Tenant Volunteer Management Platform
-        </p>
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-t-[12px] md:rounded-l-[12px] md:rounded-tr-none"
+      >
+        <div className="auth-orb auth-orb-a absolute top-6 right-4 hidden h-40 w-40 md:block" />
+        <div className="auth-orb auth-orb-b absolute bottom-8 left-4 hidden h-32 w-32 md:block" />
       </div>
 
-      {/* Interactive Highlight Slide Carousel */}
-      <div className="relative z-10 mt-6 hidden flex-col justify-end md:flex">
-        <div
-          key={currentSlide.title}
-          className="auth-slide-enter overflow-hidden rounded-[12px] border border-[var(--ac-border)] bg-[var(--sf)] p-4.5 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.18)]"
-        >
-          <div className="mb-2.5 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[14px] text-white shadow-xs"
-                style={{
-                  background: 'linear-gradient(135deg, var(--ac), var(--ac-hover))',
-                }}
-              >
-                <i className={`bi ${currentSlide.icon}`} aria-hidden="true" />
-              </span>
-              <span className="text-[11px] font-semibold tracking-wider text-[var(--ac-text)] uppercase">
-                {currentSlide.badge}
-              </span>
+      {/* Sticky inner wrapper keeps branding visible when tall forms scroll */}
+      <div className="relative z-10 flex h-full flex-col justify-center gap-6 md:sticky md:top-6 md:h-auto md:my-auto">
+        {/* Brand identity block (doubles as sleek compact mobile header strip) */}
+        <div className="flex items-center justify-between gap-3 md:block">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[var(--ac-border)] bg-[var(--sf)] shadow-xs">
+              <Image
+                src="/volunteer-atlas-mark.svg"
+                alt="Volunteer Atlas"
+                width={24}
+                height={24}
+                priority
+              />
             </div>
-            <span className="font-mono text-[11px] font-semibold text-[var(--mu)]">
-              {slideCounter}
-            </span>
+            <div>
+              <div className="text-[18px] leading-tight font-bold tracking-[-0.025em] text-[var(--tx)]">
+                Volunteer Atlas
+              </div>
+              <p className="m-0 text-[12px] leading-snug text-[var(--mu)] md:hidden">
+                A Smart Multi-Tenant Volunteer Management Platform
+              </p>
+            </div>
           </div>
 
-          <h2 className="mb-1 text-[16px] leading-snug font-bold tracking-[-0.02em] text-[var(--tx)]">
-            {currentSlide.title}
-          </h2>
-          <p className="mb-3 text-[13px] leading-relaxed text-[var(--mu)]">
-            {currentSlide.description}
+          <span className="inline-flex shrink-0 items-center rounded-[7px] border border-[var(--ac-border)] bg-[var(--sf)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--ac-text)] md:mt-3.5">
+            {portalLabel}
+          </span>
+
+          <p className="mt-2.5 hidden max-w-[300px] text-[13.5px] leading-relaxed text-[var(--mu)] md:block">
+            A Smart Multi-Tenant Volunteer Management Platform
           </p>
-
-          <div className="auth-slide-progress-track" aria-hidden="true">
-            <span
-              className={cn('auth-slide-progress-fill', isPaused && 'auth-slide-progress-paused')}
-            />
-          </div>
         </div>
 
-        <div
-          role="tablist"
-          aria-label="Platform highlights"
-          className="mt-3.5 flex items-center justify-center gap-2"
-        >
-          {slides.map((slide, index) => {
-            const isActive = index === activeIndex;
-            return (
-              <button
-                key={slide.title}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                aria-label={`Slide ${index + 1} of ${slides.length}`}
-                onClick={() => setActiveIndex(index)}
-                className="flex h-6 cursor-pointer items-center justify-center border-0 bg-transparent px-0.5"
-              >
+        {/* Interactive Highlight Slide Carousel */}
+        <div className="hidden flex-col md:flex">
+          <div
+            key={currentSlide.title}
+            className="auth-slide-enter rounded-[12px] border border-[var(--ac-border)] bg-[var(--sf)] p-4.5 shadow-[0_8px_24px_-14px_rgba(15,23,42,0.18)]"
+          >
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
                 <span
-                  className={cn(
-                    'block h-2 rounded-full transition-[width,background-color] duration-200',
-                    isActive
-                      ? 'w-[26px] bg-[var(--ac)]'
-                      : 'w-2 bg-[color-mix(in_srgb,var(--mu)_45%,var(--bd))] hover:bg-[var(--mu)]'
-                  )}
-                />
-              </button>
-            );
-          })}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[14px] text-white shadow-xs"
+                  style={{
+                    background: 'linear-gradient(135deg, var(--ac), var(--ac-hover))',
+                  }}
+                >
+                  <i className={`bi ${currentSlide.icon}`} aria-hidden="true" />
+                </span>
+                <span className="text-[11px] font-semibold tracking-wider text-[var(--ac-text)] uppercase">
+                  {currentSlide.badge}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] font-semibold text-[var(--mu)]">
+                {slideCounter}
+              </span>
+            </div>
+
+            <h2 className="mb-1 text-[16px] leading-snug font-bold tracking-[-0.02em] text-[var(--tx)]">
+              {currentSlide.title}
+            </h2>
+            <p className="mb-3 text-[13px] leading-relaxed text-[var(--mu)]">
+              {currentSlide.description}
+            </p>
+
+            <div className="auth-slide-progress-track" aria-hidden="true">
+              <span
+                className={cn('auth-slide-progress-fill', isPaused && 'auth-slide-progress-paused')}
+              />
+            </div>
+          </div>
+
+          <div
+            role="tablist"
+            aria-label="Platform highlights"
+            className="mt-3.5 flex items-center justify-center gap-2"
+          >
+            {slides.map((slide, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={slide.title}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Slide ${index + 1} of ${slides.length}`}
+                  onClick={() => setActiveIndex(index)}
+                  className="flex h-6 cursor-pointer items-center justify-center border-0 bg-transparent px-0.5"
+                >
+                  <span
+                    className={cn(
+                      'block h-2 rounded-full transition-[width,background-color] duration-200',
+                      isActive
+                        ? 'w-[26px] bg-[var(--ac)]'
+                        : 'w-2 bg-[color-mix(in_srgb,var(--mu)_45%,var(--bd))] hover:bg-[var(--mu)]'
+                    )}
+                  />
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
     </aside>

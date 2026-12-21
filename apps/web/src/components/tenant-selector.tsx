@@ -35,8 +35,8 @@ export function TenantSelector({
     <div>
       <label
         htmlFor={id}
-        className={`block font-medium text-[var(--mu)] ${
-          compact ? 'mb-1 text-[12px]' : 'mb-1.5 text-[13px]'
+        className={`block font-semibold text-[var(--tx)] ${
+          compact ? 'mb-1 text-[12.5px]' : 'mb-1.5 text-[13px]'
         }`}
       >
         Organization
@@ -47,7 +47,7 @@ export function TenantSelector({
         onChange={(e) => onChange(e.target.value)}
         disabled={isLoading}
         required
-        className={compact ? 'px-3 py-[7px] text-[13.5px]' : undefined}
+        className={compact ? 'h-10 px-3 text-[13.5px]' : 'h-11 px-3 text-[13.5px]'}
       >
         {isLoading ? (
           <option value="">Loading organizations...</option>

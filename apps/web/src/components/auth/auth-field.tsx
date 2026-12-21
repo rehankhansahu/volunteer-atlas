@@ -22,8 +22,8 @@ export const AuthField = React.forwardRef<HTMLInputElement, AuthFieldProps>(
         <label
           htmlFor={fieldId}
           className={cn(
-            'block font-medium text-[var(--mu)]',
-            compact ? 'mb-1 text-[12px]' : 'mb-1.5 text-[13px]'
+            'block font-semibold text-[var(--tx)]',
+            compact ? 'mb-1 text-[12.5px]' : 'mb-1.5 text-[13px]'
           )}
         >
           {label}
@@ -39,7 +39,8 @@ export const AuthField = React.forwardRef<HTMLInputElement, AuthFieldProps>(
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : undefined}
           className={cn(
-            compact && 'px-3 py-[7px] text-[13.5px]',
+            'h-11 px-3 text-[13.5px]',
+            compact && 'h-10 px-3 text-[13.5px]',
             error && 'border-[var(--err)]',
             className
           )}
@@ -68,8 +69,8 @@ export const AuthPasswordField = React.forwardRef<HTMLInputElement, Omit<AuthFie
         <label
           htmlFor={fieldId}
           className={cn(
-            'block font-medium text-[var(--mu)]',
-            compact ? 'mb-1 text-[12px]' : 'mb-1.5 text-[13px]'
+            'block font-semibold text-[var(--tx)]',
+            compact ? 'mb-1 text-[12.5px]' : 'mb-1.5 text-[13px]'
           )}
         >
           {label}
@@ -87,8 +88,8 @@ export const AuthPasswordField = React.forwardRef<HTMLInputElement, Omit<AuthFie
             aria-invalid={error ? 'true' : undefined}
             aria-describedby={error ? errorId : undefined}
             className={cn(
-              'pr-10',
-              compact && 'py-[7px] pl-3 text-[13.5px]',
+              'h-11 pr-10 pl-3 text-[13.5px]',
+              compact && 'h-10 pr-10 pl-3 text-[13.5px]',
               error && 'border-[var(--err)]',
               className
             )}
@@ -114,3 +115,62 @@ export const AuthPasswordField = React.forwardRef<HTMLInputElement, Omit<AuthFie
   }
 );
 AuthPasswordField.displayName = 'AuthPasswordField';
+
+export interface AuthSelectFieldProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
+  label: string;
+  error?: string;
+  requiredMark?: boolean;
+  compact?: boolean;
+  wrapperClassName?: string;
+}
+
+export const AuthSelectField = React.forwardRef<HTMLSelectElement, AuthSelectFieldProps>(
+  (
+    { label, error, requiredMark, compact, id, className, wrapperClassName, children, ...props },
+    ref
+  ) => {
+    const generatedId = useId();
+    const fieldId = id ?? generatedId;
+    const errorId = `${fieldId}-error`;
+
+    return (
+      <div className={wrapperClassName}>
+        <label
+          htmlFor={fieldId}
+          className={cn(
+            'block font-semibold text-[var(--tx)]',
+            compact ? 'mb-1 text-[12.5px]' : 'mb-1.5 text-[13px]'
+          )}
+        >
+          {label}
+          {requiredMark && (
+            <span aria-hidden="true" className="ml-0.5 text-[var(--err-text)]">
+              *
+            </span>
+          )}
+        </label>
+        <select
+          ref={ref}
+          id={fieldId}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? errorId : undefined}
+          className={cn(
+            'h-11 w-full rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 text-[13.5px] text-[var(--tx)]',
+            compact && 'h-10',
+            error && 'border-[var(--err)]',
+            className
+          )}
+          {...props}
+        >
+          {children}
+        </select>
+        {error && (
+          <p id={errorId} role="alert" className="mt-1 mb-0 text-[11.5px] text-[var(--err-text)]">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+);
+AuthSelectField.displayName = 'AuthSelectField';
