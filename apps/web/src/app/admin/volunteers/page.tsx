@@ -1,18 +1,25 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { EmptyState } from '@/components/clean-pro';
+import { useState } from 'react';
+import { AlertBanner, EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
-import { useAuth } from '@/components/providers';
+import { useAuth, usePlatformStatus } from '@/components/providers';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import type { VolunteerListItem } from '@/lib/types';
 import { formatDate } from '@/lib/utils';
 
 export default function AdminVolunteersPage() {
   const { user } = useAuth();
+  const { isReadOnly } = usePlatformStatus();
+  const queryClient = useQueryClient();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+  const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
+  const [bannerError, setBannerError] = useState<string | null>(null);
 
   const { data: volunteers = [], isLoading } = useQuery({
     queryKey: ['users', 'volunteers'],
@@ -23,9 +30,33 @@ export default function AdminVolunteersPage() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => apiFetch(`/users/${id}`, { method: 'DELETE' }),
+    onSuccess: async () => {
+      setBannerError(null);
+      setBannerSuccess('User permanently deleted. They will no longer receive any emails.');
+      await queryClient.invalidateQueries({ queryKey: ['users'] });
+    },
+    onError: (err) => {
+      setBannerSuccess(null);
+      setBannerError(err instanceof ApiError ? err.message : 'Unable to delete user');
+    },
+  });
+
   return (
     <AdminShell title="All Volunteers">
       <h5 className="mb-4 text-[20px] font-bold text-[var(--tx)]">All Volunteers</h5>
+
+      {bannerSuccess && (
+        <AlertBanner tone="success" icon="bi-check-circle" className="mb-4">
+          {bannerSuccess}
+        </AlertBanner>
+      )}
+      {bannerError && (
+        <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-4">
+          {bannerError}
+        </AlertBanner>
+      )}
 
       {isLoading ? (
         <Card className="p-5">
@@ -65,13 +96,34 @@ export default function AdminVolunteersPage() {
                     <td className="px-4 py-3 text-[var(--mu)]">{vol.department ?? '-'}</td>
                     <td className="px-4 py-3 text-[var(--mu)]">{formatDate(vol.created_at)}</td>
                     <td className="px-4 py-3">
-                      <Link
-                        href={`/admin/volunteers/${vol.id}`}
-                        className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--info-border)] bg-[var(--info-tint)] px-2.5 py-1 text-[12px] font-medium text-[var(--info-text)] no-underline transition-colors hover:border-[var(--info)]"
-                      >
-                        <i className="bi bi-eye" />
-                        View
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/admin/volunteers/${vol.id}`}
+                          className="inline-flex items-center gap-1 rounded-[7px] border border-[var(--info-border)] bg-[var(--info-tint)] px-2.5 py-1 text-[12px] font-medium text-[var(--info-text)] no-underline transition-colors hover:border-[var(--info)]"
+                        >
+                          <i className="bi bi-eye" />
+                          View
+                        </Link>
+                        {isSuperAdmin && (
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            disabled={isReadOnly || deleteMutation.isPending}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Permanently delete ${vol.name} (${vol.email})? This removes all their records and stops all future emails.`
+                                )
+                              ) {
+                                deleteMutation.mutate(vol.id);
+                              }
+                            }}
+                          >
+                            <i className="bi bi-trash" aria-hidden="true" />
+                            Delete
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

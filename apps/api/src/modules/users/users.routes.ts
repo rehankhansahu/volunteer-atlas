@@ -32,6 +32,14 @@ export function createUsersRouter(): Router {
     asyncHandler(controller.getById)
   );
 
+  router.delete(
+    '/:id',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(controller.deleteById)
+  );
+
   return router;
 }
 

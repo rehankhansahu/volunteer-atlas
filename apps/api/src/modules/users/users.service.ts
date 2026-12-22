@@ -1,7 +1,8 @@
 import { cacheAside, type CacheAsideResult } from '../../cache/cache-aside.js';
 import { buildAdminDashboardKey, CACHE_TTL } from '../../cache/cache-keys.js';
+import { getRedisClient } from '../../cache/redis.js';
 import { toSafeUser, type SafeUser } from '../../domain/types.js';
-import { notFound } from '../../utils/errors.js';
+import { forbidden, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import {
   UsersRepository,
@@ -59,5 +60,29 @@ export class UsersService {
     }
     const stats = await this.repo.getVolunteerDashboardStats(volunteerId, tenantId);
     return { stats, volunteer: toSafeUser(user) };
+  }
+
+  async deleteUserBySuperAdmin(
+    userId: string,
+    actorUserId: string
+  ): Promise<{ deleted: true; id: string; tenantId: string }> {
+    const target = await this.repo.findByIdAnyTenant(userId);
+    if (!target) {
+      throw notFound('User not found');
+    }
+    if (target.role === 'SUPER_ADMIN') {
+      throw forbidden('Cannot delete a SuperAdmin account');
+    }
+    await this.repo.deleteUserHardTransaction(
+      target.id,
+      target.tenant_id,
+      target.role,
+      actorUserId
+    );
+    const redis = getRedisClient();
+    if (redis) {
+      await redis.del(buildAdminDashboardKey(target.tenant_id)).catch(() => undefined);
+    }
+    return { deleted: true, id: target.id, tenantId: target.tenant_id };
   }
 }

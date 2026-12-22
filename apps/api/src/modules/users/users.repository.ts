@@ -1,4 +1,4 @@
-import { query } from '../../config/database.js';
+import { query, withTransaction } from '../../config/database.js';
 import type { UserRecord } from '../../domain/types.js';
 
 export interface VolunteerListRow {
@@ -39,6 +39,25 @@ export class UsersRepository {
   async findByIdAnyTenant(userId: string): Promise<UserRecord | null> {
     const res = await query<UserRecord>(`SELECT * FROM users WHERE id = $1 LIMIT 1`, [userId]);
     return res.rows[0] ?? null;
+  }
+
+  async deleteUserHardTransaction(
+    userId: string,
+    tenantId: string,
+    role: string,
+    actorUserId: string
+  ): Promise<void> {
+    await withTransaction(async (client) => {
+      await client.query(`UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id = $1`, [
+        userId,
+      ]);
+      await client.query(
+        `INSERT INTO audit_logs (tenant_id, actor_user_id, action, entity_type, entity_id, metadata)
+         VALUES ($1, $2, 'USER_DELETED_BY_SUPERADMIN', 'user', NULL, $3)`,
+        [tenantId, actorUserId, JSON.stringify({ deletedRole: role })]
+      );
+      await client.query(`DELETE FROM users WHERE id = $1`, [userId]);
+    });
   }
 
   async listVolunteersInTenant(input: {

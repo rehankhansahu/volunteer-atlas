@@ -50,4 +50,13 @@ export class UsersController {
     const data = await this.service.getVolunteerDashboard(req.user.sub, req.tenant.id);
     res.status(200).json({ data });
   };
+
+  deleteById = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) throw unauthorized();
+    const data = await this.service.deleteUserBySuperAdmin(
+      paramString(req.params.id),
+      req.user.sub
+    );
+    res.status(200).json({ data });
+  };
 }
