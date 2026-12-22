@@ -10,8 +10,7 @@ test.describe('Org Self-Registration & Past-Volunteer Invitation UI', () => {
 
     await expect(page).toHaveURL(/\/admin\/login\?tab=register/);
     await expect(page.getByRole('heading', { name: 'Admin', exact: true })).toBeVisible();
-    await expect(page.getByText('Step 1 of 2: Organization details')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Next: Admin account/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Submit for review/i })).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth

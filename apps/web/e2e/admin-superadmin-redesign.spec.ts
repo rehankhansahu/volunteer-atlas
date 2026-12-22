@@ -50,14 +50,22 @@ test.describe('Unified Admin Auth & Hidden SuperAdmin Login', () => {
     expect(orgOptions.some((o) => o.includes('comsats-welfare'))).toBe(true);
     expect(orgOptions.some((o) => o.includes('alkhidmat-youth'))).toBe(true);
 
-    // Switch to Register tab: no Organization dropdown, 2-step flow, clean heading
+    // Switch to Register tab: single crisp card, no Organization dropdown, no extra bloat
     await page.getByRole('tab', { name: 'Register' }).click();
     await expect(page).toHaveURL(/\/admin\/login\?tab=register/);
     await expect(page.locator('#tenantSlug')).toHaveCount(0);
-    await expect(
-      page.getByText('Main ek nayi organization register karwana chahta hoon')
-    ).toHaveCount(0);
-    await expect(page.getByText('Step 1 of 2: Organization details')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Submit for review/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
+
+    // Verify single-card Register tab fits cleanly inside 1366x768 without clipping or scroll
+    const regMetrics = await page.evaluate(() => ({
+      scrollHeight: document.documentElement.scrollHeight,
+      innerHeight: window.innerHeight,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(regMetrics.scrollHeight).toBeLessThanOrEqual(regMetrics.innerHeight);
+    expect(regMetrics.scrollWidth).toBeLessThanOrEqual(regMetrics.clientWidth);
 
     // Verify Organization Name input & Organization Type select have aligned heights & labels
     const alignMetrics = await page.evaluate(() => {
@@ -73,35 +81,11 @@ test.describe('Unified Admin Auth & Hidden SuperAdmin Login', () => {
     expect(alignMetrics.heightDiff).toBeLessThanOrEqual(2);
     expect(alignMetrics.topDiff).toBeLessThanOrEqual(2);
 
-    // Step 1 validation works on empty Next click
-    await page.getByRole('button', { name: /Next: Admin account/i }).click();
+    // Validation works on empty submit
+    await page.getByRole('button', { name: /Submit for review/i }).click();
     await expect(page.getByText(/Organization name is required/i)).toBeVisible();
 
-    // Fill Step 1 and advance to Step 2
-    await page.locator('input[name="orgName"]').fill('Edhi Youth Wing');
-    await page.locator('select[name="orgType"]').selectOption('NGO');
-    await page.locator('input[name="city"]').fill('Islamabad');
-    await page.locator('input[name="country"]').fill('Pakistan');
-    await page.locator('input[name="phone"]').fill('+92 300 0000000');
-    await page.locator('input[name="officialEmail"]').fill('info@edhiyouth.org');
-    await page.locator('input[name="plannedEventTypes"]').fill('Blood drives, workshops');
-    await page.locator('input[name="firstPlannedEvent"]').fill('Campus Relief Camp');
-    await page.locator('input[name="expectedVolunteers"]').fill('30');
-    await page
-      .locator('textarea[name="description"]')
-      .fill('Community service and campus relief organization.');
-
-    await page.getByRole('button', { name: /Next: Admin account/i }).click();
-    await expect(page.getByText('Step 2 of 2: Admin account')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Submit for review/i })).toBeVisible();
-
-    // Verify Back preserves Step 1 values
-    await page.getByRole('button', { name: /^Back$/i }).click();
-    await expect(page.getByText('Step 1 of 2: Organization details')).toBeVisible();
-    await expect(page.locator('input[name="orgName"]')).toHaveValue('Edhi Youth Wing');
-
-    // Light & Dark axe check + no clipping/overflow on Register tab
+    // Light & Dark axe check + no overflow on Register tab
     for (const theme of ['light', 'dark'] as const) {
       await page.evaluate((t) => {
         document.documentElement.dataset.theme = t;
@@ -272,17 +256,7 @@ test.describe('Unified Admin Auth & Hidden SuperAdmin Login', () => {
     await page.locator('input[name="orgName"]').fill('Wakeup Test Org');
     await page.locator('select[name="orgType"]').selectOption('NGO');
     await page.locator('input[name="city"]').fill('Islamabad');
-    await page.locator('input[name="country"]').fill('Pakistan');
     await page.locator('input[name="phone"]').fill('+92 300 0000000');
-    await page.locator('input[name="officialEmail"]').fill('info@wakeup.org');
-    await page.locator('input[name="plannedEventTypes"]').fill('Health camps');
-    await page.locator('input[name="firstPlannedEvent"]').fill('Camp 1');
-    await page.locator('input[name="expectedVolunteers"]').fill('20');
-    await page
-      .locator('textarea[name="description"]')
-      .fill('Testing automatic 504 retry and idempotent response.');
-
-    await page.getByRole('button', { name: /Next: Admin account/i }).click();
     await page.locator('input[name="applicantName"]').fill('Test Applicant');
     await page.locator('input[name="applicantEmail"]').fill('applicant@wakeup.org');
     await page.locator('input[name="password"]').fill('StrongPass123');

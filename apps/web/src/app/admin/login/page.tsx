@@ -28,14 +28,7 @@ const orgRegisterSchema = z
     orgName: z.string().trim().min(2, 'Organization name is required').max(150),
     orgType: z.enum(['NGO', 'Society', 'Institute', 'Other']),
     city: z.string().trim().min(2, 'City is required').max(100),
-    country: z.string().trim().min(2, 'Country is required').max(100),
-    officialEmail: z.string().trim().email('Valid official email required').max(255),
     phone: z.string().trim().min(5, 'Phone is required').max(30),
-    website: z.string().trim().max(500).optional(),
-    description: z.string().trim().min(10, 'Description (min 10 chars) required').max(2000),
-    plannedEventTypes: z.string().trim().min(3, 'Planned event types required').max(255),
-    firstPlannedEvent: z.string().trim().min(3, 'First planned event required').max(255),
-    expectedVolunteers: z.number().int().min(1, 'At least 1').max(100000),
     applicantName: z.string().trim().min(2, 'Your name is required').max(150),
     applicantEmail: z.string().trim().email('Valid email required').max(255),
     password: z
@@ -53,19 +46,25 @@ const orgRegisterSchema = z
 
 type OrgRegisterValues = z.infer<typeof orgRegisterSchema>;
 
-const STEP_1_FIELDS: Array<keyof OrgRegisterValues> = [
-  'orgName',
-  'orgType',
-  'city',
-  'country',
-  'officialEmail',
-  'phone',
-  'website',
-  'plannedEventTypes',
-  'firstPlannedEvent',
-  'expectedVolunteers',
-  'description',
-];
+function buildOrgRegistrationPayload(values: OrgRegisterValues) {
+  return {
+    orgName: values.orgName,
+    orgType: values.orgType,
+    city: values.city,
+    country: 'Pakistan',
+    officialEmail: values.applicantEmail,
+    phone: values.phone,
+    website: '',
+    description: `${values.orgName} registered via Volunteer Atlas.`,
+    plannedEventTypes: 'Community Events',
+    firstPlannedEvent: 'Upcoming Volunteer Drive',
+    expectedVolunteers: 25,
+    applicantName: values.applicantName,
+    applicantEmail: values.applicantEmail,
+    password: values.password,
+    honeypot: values.honeypot,
+  };
+}
 
 function GoogleIcon() {
   return <i className="bi bi-google text-[14px] text-[var(--ac-text)]" aria-hidden="true" />;
@@ -79,7 +78,6 @@ function AdminPortalContent() {
 
   const initialTab = searchParams.get('tab') === 'register' ? 'register' : 'signin';
   const [activeTab, setActiveTab] = useState<'signin' | 'register'>(initialTab);
-  const [regStep, setRegStep] = useState<1 | 2>(1);
 
   // Sign-in state
   const [tenantSlug, setTenantSlug] = useState('comsats-welfare');
@@ -148,9 +146,7 @@ function AdminPortalContent() {
     setActiveTab(tab);
     setLoginError(null);
     setRegError(null);
-    if (tab === 'register') {
-      setRegStep(1);
-    }
+    setRegNotice(null);
     const params = new URLSearchParams(searchParams.toString());
     if (tab === 'register') {
       params.set('tab', 'register');
@@ -169,8 +165,6 @@ function AdminPortalContent() {
     resolver: zodResolver(orgRegisterSchema),
     defaultValues: {
       orgType: 'NGO',
-      country: 'Pakistan',
-      expectedVolunteers: 25,
     },
   });
 
@@ -228,28 +222,10 @@ function AdminPortalContent() {
     window.location.href = `/api/v1/auth/oauth/google?${qs.toString()}`;
   };
 
-  const handleNextStep = async () => {
-    setRegError(null);
-    const valid = await regForm.trigger(STEP_1_FIELDS);
-    if (!valid) {
-      const firstInvalid = STEP_1_FIELDS.find((f) => regForm.getFieldState(f).invalid);
-      if (firstInvalid) {
-        regForm.setFocus(firstInvalid);
-        const el = document.querySelector(`[name="${firstInvalid}"]`);
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-      return;
-    }
-    setRegStep(2);
-  };
-
   const onRegisterSubmit = async (values: OrgRegisterValues) => {
     setRegError(null);
     setRegNotice(null);
-    const payload = JSON.stringify({
-      ...values,
-      website: values.website?.trim() || '',
-    });
+    const payload = JSON.stringify(buildOrgRegistrationPayload(values));
 
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
@@ -283,10 +259,12 @@ function AdminPortalContent() {
 
   const handleGoogleRegister = async () => {
     setRegError(null);
-    const valid = await regForm.trigger(STEP_1_FIELDS);
+    setRegNotice(null);
+    const valid = await regForm.trigger(['orgName', 'orgType', 'city', 'phone', 'applicantEmail']);
     if (!valid) {
-      setRegStep(1);
-      setRegError('Please fill all required organization details before continuing with Google.');
+      setRegError(
+        'Please fill Organization Name, Type, City, Phone, and Email before continuing with Google.'
+      );
       return;
     }
     const values = regForm.getValues();
@@ -299,14 +277,14 @@ function AdminPortalContent() {
           orgName: values.orgName,
           orgType: values.orgType,
           city: values.city,
-          country: values.country,
-          officialEmail: values.officialEmail,
+          country: 'Pakistan',
+          officialEmail: values.applicantEmail,
           phone: values.phone,
-          website: values.website?.trim() || '',
-          description: values.description,
-          plannedEventTypes: values.plannedEventTypes,
-          firstPlannedEvent: values.firstPlannedEvent,
-          expectedVolunteers: Number(values.expectedVolunteers),
+          website: '',
+          description: `${values.orgName} registered via Volunteer Atlas.`,
+          plannedEventTypes: 'Community Events',
+          firstPlannedEvent: 'Upcoming Volunteer Drive',
+          expectedVolunteers: 25,
           applicantName: values.applicantName?.trim() || undefined,
           honeypot: values.honeypot,
         }),
@@ -326,11 +304,11 @@ function AdminPortalContent() {
     <AuthShell
       variant="admin"
       hideAdminLink
-      cardClassName={activeTab === 'register' ? 'max-w-[1160px]' : undefined}
+      cardClassName={activeTab === 'register' ? 'max-w-[1140px]' : undefined}
     >
       <div
         className={
-          activeTab === 'register' ? 'mx-auto w-full max-w-[580px]' : 'mx-auto w-full max-w-[430px]'
+          activeTab === 'register' ? 'mx-auto w-full max-w-[540px]' : 'mx-auto w-full max-w-[430px]'
         }
       >
         <div className="mb-3 text-center">
@@ -346,7 +324,7 @@ function AdminPortalContent() {
           <p className="mt-0.5 mb-0 text-[12.5px] leading-snug text-[var(--mu)]">
             {activeTab === 'signin'
               ? 'Sign in to manage your organization events, volunteers, and certificates.'
-              : 'Tell us about your organization. Our platform team will review your request and email you once approved.'}
+              : 'Register your organization for review. You will be notified by email once approved.'}
           </p>
 
           <div
@@ -386,7 +364,7 @@ function AdminPortalContent() {
         {activeTab === 'signin' ? (
           <>
             {loginError && (
-              <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-3.5 py-2.5">
+              <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-3 py-2">
                 {loginError}
               </AlertBanner>
             )}
@@ -472,7 +450,7 @@ function AdminPortalContent() {
               <AlertBanner
                 tone="warning"
                 icon="bi-shield-exclamation"
-                className="mb-3 py-2 text-[12.5px]"
+                className="mb-2.5 py-2 text-[12px]"
               >
                 Platform Read-Only Mode is active. New organization registrations are temporarily
                 paused.
@@ -483,7 +461,7 @@ function AdminPortalContent() {
               <AlertBanner
                 tone="info"
                 icon="bi-hourglass-split"
-                className="mb-3 py-2 text-[12.5px]"
+                className="mb-2.5 py-2 text-[12px]"
               >
                 Verifying your email address...
               </AlertBanner>
@@ -492,7 +470,7 @@ function AdminPortalContent() {
               <AlertBanner
                 tone="success"
                 icon="bi-check-circle"
-                className="mb-3 py-2 text-[12.5px]"
+                className="mb-2.5 py-2 text-[12px]"
               >
                 {verifyMsg}
               </AlertBanner>
@@ -501,7 +479,7 @@ function AdminPortalContent() {
               <AlertBanner
                 tone="danger"
                 icon="bi-exclamation-triangle"
-                className="mb-3 py-2 text-[12.5px]"
+                className="mb-2.5 py-2 text-[12px]"
               >
                 {verifyMsg}
               </AlertBanner>
@@ -511,7 +489,7 @@ function AdminPortalContent() {
               <AlertBanner
                 tone="info"
                 icon="bi-hourglass-split"
-                className="mb-3 py-2 text-[12.5px]"
+                className="mb-2.5 py-2 text-[12px]"
               >
                 {regNotice}
               </AlertBanner>
@@ -521,7 +499,7 @@ function AdminPortalContent() {
               <AlertBanner
                 tone="danger"
                 icon="bi-exclamation-triangle"
-                className="mb-3 py-2 text-[12.5px]"
+                className="mb-2.5 py-2 text-[12px]"
               >
                 {regError}
               </AlertBanner>
@@ -559,265 +537,135 @@ function AdminPortalContent() {
                   <Button
                     type="button"
                     onClick={() => switchTab('signin')}
-                    className="h-11 px-6 text-[14px]"
+                    className="h-10 px-6 text-[13.5px]"
                   >
                     Go to Sign in
                   </Button>
                 </div>
               </div>
             ) : (
-              <>
-                <div className="mb-4">
-                  <div className="mb-2 flex items-center justify-between text-[12.5px] font-semibold">
-                    <span className="text-[var(--tx)]">
-                      {regStep === 1
-                        ? 'Step 1 of 2: Organization details'
-                        : 'Step 2 of 2: Admin account'}
-                    </span>
-                    <span className="text-[var(--ac-text)]">{regStep === 1 ? '50%' : '100%'}</span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--bd)]">
-                    <div
-                      className="h-full rounded-full bg-[var(--ac)] transition-[width] duration-300"
-                      style={{ width: regStep === 1 ? '50%' : '100%' }}
-                    />
-                  </div>
+              <form onSubmit={regForm.handleSubmit(onRegisterSubmit)} className="space-y-2.5">
+                <input
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="hidden"
+                  {...regForm.register('honeypot')}
+                />
+
+                <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2">
+                  <AuthField
+                    compact
+                    label="Organization Name"
+                    placeholder="Edhi Youth Wing"
+                    requiredMark
+                    error={regForm.formState.errors.orgName?.message}
+                    {...regForm.register('orgName')}
+                  />
+                  <AuthSelectField
+                    compact
+                    label="Organization Type"
+                    requiredMark
+                    error={regForm.formState.errors.orgType?.message}
+                    {...regForm.register('orgType')}
+                  >
+                    <option value="NGO">NGO</option>
+                    <option value="Society">Society</option>
+                    <option value="Institute">Institute</option>
+                    <option value="Other">Other</option>
+                  </AuthSelectField>
                 </div>
 
-                <form onSubmit={regForm.handleSubmit(onRegisterSubmit)} className="space-y-3.5">
-                  <input
-                    type="text"
-                    tabIndex={-1}
-                    autoComplete="off"
-                    aria-hidden="true"
-                    className="hidden"
-                    {...regForm.register('honeypot')}
+                <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2">
+                  <AuthField
+                    compact
+                    label="City"
+                    placeholder="Islamabad"
+                    requiredMark
+                    error={regForm.formState.errors.city?.message}
+                    {...regForm.register('city')}
                   />
+                  <AuthField
+                    compact
+                    label="Phone"
+                    placeholder="+92 300 0000000"
+                    requiredMark
+                    error={regForm.formState.errors.phone?.message}
+                    {...regForm.register('phone')}
+                  />
+                </div>
 
-                  {regStep === 1 ? (
-                    <>
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                        <AuthField
-                          label="Organization Name"
-                          placeholder="Edhi Youth Wing"
-                          requiredMark
-                          error={regForm.formState.errors.orgName?.message}
-                          {...regForm.register('orgName')}
-                        />
-                        <AuthSelectField
-                          label="Organization Type"
-                          requiredMark
-                          error={regForm.formState.errors.orgType?.message}
-                          {...regForm.register('orgType')}
-                        >
-                          <option value="NGO">NGO</option>
-                          <option value="Society">Society</option>
-                          <option value="Institute">Institute</option>
-                          <option value="Other">Other</option>
-                        </AuthSelectField>
-                      </div>
+                <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2">
+                  <AuthField
+                    compact
+                    label="Your Full Name"
+                    placeholder="Sara Ahmed"
+                    requiredMark
+                    error={regForm.formState.errors.applicantName?.message}
+                    {...regForm.register('applicantName')}
+                  />
+                  <AuthField
+                    compact
+                    label="Email"
+                    type="email"
+                    placeholder="sara@org.org"
+                    requiredMark
+                    error={regForm.formState.errors.applicantEmail?.message}
+                    {...regForm.register('applicantEmail')}
+                  />
+                </div>
 
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-3">
-                        <AuthField
-                          label="City"
-                          placeholder="Islamabad"
-                          requiredMark
-                          error={regForm.formState.errors.city?.message}
-                          {...regForm.register('city')}
-                        />
-                        <AuthField
-                          label="Country"
-                          placeholder="Pakistan"
-                          requiredMark
-                          error={regForm.formState.errors.country?.message}
-                          {...regForm.register('country')}
-                        />
-                        <AuthField
-                          label="Phone"
-                          placeholder="+92 300 0000000"
-                          requiredMark
-                          error={regForm.formState.errors.phone?.message}
-                          {...regForm.register('phone')}
-                        />
-                      </div>
+                <div className="grid grid-cols-1 items-start gap-2.5 sm:grid-cols-2">
+                  <AuthPasswordField
+                    compact
+                    label="Password"
+                    placeholder="Min 8 chars (letter + number)"
+                    requiredMark
+                    error={regForm.formState.errors.password?.message}
+                    {...regForm.register('password')}
+                  />
+                  <AuthPasswordField
+                    compact
+                    label="Confirm Password"
+                    placeholder="Re-enter password"
+                    requiredMark
+                    error={regForm.formState.errors.confirmPassword?.message}
+                    {...regForm.register('confirmPassword')}
+                  />
+                </div>
 
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                        <AuthField
-                          label="Official Email"
-                          type="email"
-                          placeholder="info@org.org"
-                          requiredMark
-                          error={regForm.formState.errors.officialEmail?.message}
-                          {...regForm.register('officialEmail')}
-                        />
-                        <AuthField
-                          label="Website (optional)"
-                          placeholder="https://org.org"
-                          error={regForm.formState.errors.website?.message}
-                          {...regForm.register('website')}
-                        />
-                      </div>
+                <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+                  <Button
+                    type="submit"
+                    disabled={regForm.formState.isSubmitting || isReadOnly}
+                    className="h-10 w-full text-[13.5px]"
+                  >
+                    {regForm.formState.isSubmitting ? (
+                      <>
+                        <i className="bi bi-arrow-repeat animate-spin" aria-hidden="true" />
+                        <span>Submitting...</span>
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-building-check" aria-hidden="true" />
+                        <span>Submit for review</span>
+                      </>
+                    )}
+                  </Button>
 
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                        <AuthField
-                          label="Planned Event Types"
-                          placeholder="Blood drives, workshops"
-                          requiredMark
-                          error={regForm.formState.errors.plannedEventTypes?.message}
-                          {...regForm.register('plannedEventTypes')}
-                        />
-                        <AuthField
-                          label="First Planned Event"
-                          placeholder="Campus Relief Camp"
-                          requiredMark
-                          error={regForm.formState.errors.firstPlannedEvent?.message}
-                          {...regForm.register('firstPlannedEvent')}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                        <AuthField
-                          label="Expected Volunteers"
-                          type="number"
-                          min={1}
-                          requiredMark
-                          error={regForm.formState.errors.expectedVolunteers?.message}
-                          {...regForm.register('expectedVolunteers', { valueAsNumber: true })}
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="org-description"
-                          className="mb-1.5 block text-[13px] font-semibold text-[var(--tx)]"
-                        >
-                          Organization Description
-                          <span aria-hidden="true" className="ml-0.5 text-[var(--err-text)]">
-                            *
-                          </span>
-                        </label>
-                        <textarea
-                          id="org-description"
-                          rows={3}
-                          placeholder="Briefly describe your mission and volunteer activities..."
-                          aria-invalid={regForm.formState.errors.description ? 'true' : undefined}
-                          className="w-full resize-y rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-2.5 text-[13.5px] text-[var(--tx)]"
-                          {...regForm.register('description')}
-                        />
-                        {regForm.formState.errors.description && (
-                          <p
-                            role="alert"
-                            className="mt-1 mb-0 text-[11.5px] text-[var(--err-text)]"
-                          >
-                            {regForm.formState.errors.description.message}
-                          </p>
-                        )}
-                      </div>
-
-                      <Button
-                        type="button"
-                        disabled={isReadOnly}
-                        onClick={() => void handleNextStep()}
-                        className="h-11 w-full text-[14px]"
-                      >
-                        <span>Next: Admin account</span>
-                        <i className="bi bi-arrow-right" aria-hidden="true" />
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                        <AuthField
-                          label="Your Full Name"
-                          placeholder="Sara Ahmed"
-                          requiredMark
-                          error={regForm.formState.errors.applicantName?.message}
-                          {...regForm.register('applicantName')}
-                        />
-                        <AuthField
-                          label="Admin Email"
-                          type="email"
-                          placeholder="sara@org.org"
-                          requiredMark
-                          error={regForm.formState.errors.applicantEmail?.message}
-                          {...regForm.register('applicantEmail')}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
-                        <AuthPasswordField
-                          label="Password"
-                          placeholder="Min 8 chars (letter + number)"
-                          requiredMark
-                          error={regForm.formState.errors.password?.message}
-                          {...regForm.register('password')}
-                        />
-                        <AuthPasswordField
-                          label="Confirm Password"
-                          placeholder="Re-enter password"
-                          requiredMark
-                          error={regForm.formState.errors.confirmPassword?.message}
-                          {...regForm.register('confirmPassword')}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 gap-2.5 pt-1 sm:grid-cols-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            setRegError(null);
-                            setRegStep(1);
-                          }}
-                          className="h-11 w-full text-[14px]"
-                        >
-                          <i className="bi bi-arrow-left" aria-hidden="true" />
-                          <span>Back</span>
-                        </Button>
-
-                        <Button
-                          type="submit"
-                          disabled={regForm.formState.isSubmitting || isReadOnly}
-                          className="h-11 w-full text-[14px]"
-                        >
-                          {regForm.formState.isSubmitting ? (
-                            <>
-                              <i className="bi bi-arrow-repeat animate-spin" aria-hidden="true" />
-                              <span>Submitting...</span>
-                            </>
-                          ) : (
-                            <>
-                              <i className="bi bi-building-check" aria-hidden="true" />
-                              <span>Submit for review</span>
-                            </>
-                          )}
-                        </Button>
-                      </div>
-
-                      <div className="my-2 flex items-center gap-3">
-                        <div className="h-px flex-1 bg-[var(--bd)]" />
-                        <span className="text-[11.5px] font-medium text-[var(--mu)] uppercase">
-                          or
-                        </span>
-                        <div className="h-px flex-1 bg-[var(--bd)]" />
-                      </div>
-
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={googleDraftLoading || isReadOnly}
-                        onClick={() => void handleGoogleRegister()}
-                        className="h-11 w-full justify-center gap-2 text-[13.5px]"
-                      >
-                        <GoogleIcon />
-                        <span>
-                          {googleDraftLoading ? 'Redirecting...' : 'Continue with Google'}
-                        </span>
-                      </Button>
-                    </>
-                  )}
-                </form>
-              </>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={googleDraftLoading || isReadOnly}
+                    onClick={() => void handleGoogleRegister()}
+                    className="h-10 w-full justify-center gap-2 text-[13px]"
+                  >
+                    <GoogleIcon />
+                    <span>{googleDraftLoading ? 'Redirecting...' : 'Continue with Google'}</span>
+                  </Button>
+                </div>
+              </form>
             )}
           </>
         )}
