@@ -12,6 +12,8 @@ import {
 
 let producerInstance: Producer | null = null;
 let producerConnectPromise: Promise<Producer | null> | null = null;
+let kafkaCooldownUntil = 0;
+const KAFKA_COOLDOWN_MS = 30_000;
 
 async function getConnectedProducer(): Promise<Producer | null> {
   const kafka = getKafkaClient();
@@ -21,16 +23,26 @@ async function getConnectedProducer(): Promise<Producer | null> {
     return producerInstance;
   }
 
+  if (Date.now() < kafkaCooldownUntil) {
+    return null;
+  }
+
   if (!producerConnectPromise) {
     producerConnectPromise = (async () => {
-      await ensureKafkaTopics();
-      const producer = kafka.producer({
-        allowAutoTopicCreation: true,
-        idempotent: false,
-      });
-      await producer.connect();
-      producerInstance = producer;
-      return producer;
+      try {
+        await ensureKafkaTopics();
+        const producer = kafka.producer({
+          allowAutoTopicCreation: true,
+          idempotent: false,
+        });
+        await producer.connect();
+        producerInstance = producer;
+        kafkaCooldownUntil = 0;
+        return producer;
+      } catch (err) {
+        kafkaCooldownUntil = Date.now() + KAFKA_COOLDOWN_MS;
+        throw err;
+      }
     })().finally(() => {
       producerConnectPromise = null;
     });

@@ -65,6 +65,23 @@ export class OrgRegistrationsRepository {
     return (res.rowCount ?? 0) > 0;
   }
 
+  async findPendingEmailVerificationByEmailAndName(
+    applicantEmail: string,
+    orgName: string
+  ): Promise<{ id: string; tenant_id: string; slug: string; status: string } | null> {
+    const res = await query<{ id: string; tenant_id: string; slug: string; status: string }>(
+      `SELECT r.id, r.tenant_id, t.slug, r.status
+       FROM tenant_registration_requests r
+       JOIN tenants t ON t.id = r.tenant_id
+       WHERE LOWER(r.applicant_email) = LOWER($1)
+         AND LOWER(r.org_name) = LOWER($2)
+         AND r.status = 'PENDING_EMAIL_VERIFICATION'
+       LIMIT 1`,
+      [applicantEmail, orgName]
+    );
+    return res.rows[0] ?? null;
+  }
+
   async createRegistration(input: {
     orgName: string;
     slug: string;

@@ -233,4 +233,63 @@ test.describe('Unified Admin Auth & Hidden SuperAdmin Login', () => {
     await expect(page.getByText(/Platform Read-Only Mode is active/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Disable Read-Only Mode/i })).toBeEnabled();
   });
+
+  test('/admin/login?tab=register auto-retries once on 504 with friendly wake-up message', async ({
+    page,
+  }) => {
+    await page.route('**/api/v1/platform/status', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: { readOnly: false, updatedAt: null, updatedBy: null } }),
+      });
+    });
+    let attempts = 0;
+    await page.route('**/api/v1/org-registrations', async (route) => {
+      attempts += 1;
+      if (attempts === 1) {
+        await route.fulfill({
+          status: 504,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: { code: 'TIMEOUT', message: 'Gateway Timeout' } }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: {
+            slug: 'wakeup-org',
+            status: 'PENDING_EMAIL_VERIFICATION',
+            alreadySubmitted: true,
+          },
+        }),
+      });
+    });
+
+    await page.goto('/admin/login?tab=register', { waitUntil: 'networkidle' });
+    await page.locator('input[name="orgName"]').fill('Wakeup Test Org');
+    await page.locator('select[name="orgType"]').selectOption('NGO');
+    await page.locator('input[name="city"]').fill('Islamabad');
+    await page.locator('input[name="country"]').fill('Pakistan');
+    await page.locator('input[name="phone"]').fill('+92 300 0000000');
+    await page.locator('input[name="officialEmail"]').fill('info@wakeup.org');
+    await page.locator('input[name="plannedEventTypes"]').fill('Health camps');
+    await page.locator('input[name="firstPlannedEvent"]').fill('Camp 1');
+    await page.locator('input[name="expectedVolunteers"]').fill('20');
+    await page
+      .locator('textarea[name="description"]')
+      .fill('Testing automatic 504 retry and idempotent response.');
+
+    await page.getByRole('button', { name: /Next: Admin account/i }).click();
+    await page.locator('input[name="applicantName"]').fill('Test Applicant');
+    await page.locator('input[name="applicantEmail"]').fill('applicant@wakeup.org');
+    await page.locator('input[name="password"]').fill('StrongPass123');
+    await page.locator('input[name="confirmPassword"]').fill('StrongPass123');
+    await page.getByRole('button', { name: /Submit for review/i }).click();
+
+    await expect(page.getByRole('heading', { name: 'Already Submitted' })).toBeVisible();
+    expect(attempts).toBe(2);
+  });
 });

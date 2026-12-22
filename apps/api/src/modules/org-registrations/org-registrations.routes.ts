@@ -52,7 +52,8 @@ export function createOrgRegistrationsRouter(): Router {
         throw badRequest(parsed.error.issues[0]?.message ?? 'Invalid registration payload');
       }
       const data = await service.registerOrganization(parsed.data, req.ip ?? 'unknown');
-      res.status(201).json({ data });
+      const statusCode = 'alreadySubmitted' in data && data.alreadySubmitted ? 200 : 201;
+      res.status(statusCode).json({ data });
     })
   );
 

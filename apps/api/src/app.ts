@@ -76,10 +76,15 @@ export function createApp(): Express {
     ]);
 
     const redisRequired = Boolean(env.REDIS_URL);
-    const healthy = postgres.ok && (!redisRequired || redis.ok) && (!kafka.configured || kafka.ok);
+    const healthy = postgres.ok && (!redisRequired || redis.ok);
+    const statusLabel = !healthy
+      ? 'degraded'
+      : kafka.configured && !kafka.ok
+        ? 'ready_kafka_degraded'
+        : 'ready';
 
     res.status(healthy ? 200 : 503).json({
-      status: healthy ? 'ready' : 'degraded',
+      status: statusLabel,
       service: 'volunteer-atlas-api',
       requestId: req.requestId ?? null,
       timestamp: new Date().toISOString(),

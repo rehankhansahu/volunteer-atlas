@@ -99,8 +99,8 @@ describe('Feature A (Org Registration & Purge) and Feature B (Event Invitations)
     const { requestId, tenantId } = regRes.body.data;
     createdTenantIds.push(tenantId);
 
-    // Duplicate org/email must fail with 409
-    const dupRes = await request(app).post('/api/v1/org-registrations').send({
+    // Idempotent retry of same pending orgName + applicantEmail returns 200 alreadySubmitted
+    const retryRes = await request(app).post('/api/v1/org-registrations').send({
       orgName,
       orgType: 'NGO',
       city: 'Lahore',
@@ -115,6 +115,27 @@ describe('Feature A (Org Registration & Purge) and Feature B (Event Invitations)
       applicantEmail: orgEmail,
       password: 'StrongPassword1',
     });
+    expect(retryRes.status).toBe(200);
+    expect(retryRes.body.data.alreadySubmitted).toBe(true);
+
+    // Different org reusing same email must still fail with 409
+    const dupRes = await request(app)
+      .post('/api/v1/org-registrations')
+      .send({
+        orgName: `${orgName} Different`,
+        orgType: 'NGO',
+        city: 'Lahore',
+        country: 'Pakistan',
+        officialEmail: orgEmail,
+        phone: '+923001112223',
+        description: 'Different org reusing email.',
+        plannedEventTypes: 'Blood drives',
+        firstPlannedEvent: 'Youth Drive',
+        expectedVolunteers: 20,
+        applicantName: 'Test Applicant',
+        applicantEmail: orgEmail,
+        password: 'StrongPassword1',
+      });
     expect(dupRes.status).toBe(409);
 
     // Unverified request must NOT be visible to SuperAdmin yet, and NOT in public tenants

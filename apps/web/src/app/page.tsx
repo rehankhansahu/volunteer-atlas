@@ -20,6 +20,7 @@ async function fetchPublicTenants(): Promise<TenantItem[]> {
   try {
     const res = await fetch(`${apiUrl.replace(/\/$/, '')}/tenants`, {
       next: { revalidate: 60 },
+      signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) return [];
     const json = (await res.json()) as { data?: TenantItem[] };

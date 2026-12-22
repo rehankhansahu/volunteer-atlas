@@ -94,9 +94,16 @@ function AdminPortalContent() {
     email?: string;
     viaGoogle?: boolean;
     orgName?: string;
+    alreadySubmitted?: boolean;
   } | null>(null);
   const [regError, setRegError] = useState<string | null>(null);
+  const [regNotice, setRegNotice] = useState<string | null>(null);
   const [googleDraftLoading, setGoogleDraftLoading] = useState(false);
+
+  // Silently wake up Render free-tier API when user lands on /admin/login
+  useEffect(() => {
+    void fetch('/api/v1/platform/status', { cache: 'no-store' }).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -238,18 +245,39 @@ function AdminPortalContent() {
 
   const onRegisterSubmit = async (values: OrgRegisterValues) => {
     setRegError(null);
-    try {
-      const res = await apiFetch<{ data: { slug: string } }>('/org-registrations', {
-        method: 'POST',
-        skipAuthRefresh: true,
-        body: JSON.stringify({
-          ...values,
-          website: values.website?.trim() || '',
-        }),
-      });
-      setSubmittedInfo({ slug: res.data.slug, email: values.applicantEmail });
-    } catch (err) {
-      setRegError(err instanceof ApiError ? err.message : 'Unable to submit registration');
+    setRegNotice(null);
+    const payload = JSON.stringify({
+      ...values,
+      website: values.website?.trim() || '',
+    });
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const res = await apiFetch<{
+          data: { slug: string; alreadySubmitted?: boolean };
+        }>('/org-registrations', {
+          method: 'POST',
+          skipAuthRefresh: true,
+          body: payload,
+        });
+        setRegNotice(null);
+        setSubmittedInfo({
+          slug: res.data.slug,
+          email: values.applicantEmail,
+          alreadySubmitted: res.data.alreadySubmitted === true,
+        });
+        return;
+      } catch (err) {
+        const isWakeupTimeout =
+          err instanceof ApiError && (err.status === 504 || err.status === 502);
+        if (isWakeupTimeout && attempt === 0) {
+          setRegNotice('Server abhi so kar jag raha hai, dobara koshish ho rahi hai...');
+          continue;
+        }
+        setRegNotice(null);
+        setRegError(err instanceof ApiError ? err.message : 'Unable to submit registration');
+        return;
+      }
     }
   };
 
@@ -479,6 +507,16 @@ function AdminPortalContent() {
               </AlertBanner>
             )}
 
+            {regNotice && (
+              <AlertBanner
+                tone="info"
+                icon="bi-hourglass-split"
+                className="mb-3 py-2 text-[12.5px]"
+              >
+                {regNotice}
+              </AlertBanner>
+            )}
+
             {regError && (
               <AlertBanner
                 tone="danger"
@@ -493,13 +531,22 @@ function AdminPortalContent() {
               <div className="space-y-3 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-6 text-center">
                 <i className="bi bi-envelope-check text-[32px] text-[var(--ac-text)]" />
                 <h2 className="m-0 text-[18px] font-semibold text-[var(--tx)]">
-                  {submittedInfo.viaGoogle ? 'Organization Request Submitted' : 'Check Your Email'}
+                  {submittedInfo.viaGoogle
+                    ? 'Organization Request Submitted'
+                    : submittedInfo.alreadySubmitted
+                      ? 'Already Submitted'
+                      : 'Check Your Email'}
                 </h2>
                 <p className="m-0 text-[13px] leading-relaxed text-[var(--mu)]">
                   {submittedInfo.viaGoogle ? (
                     <>
                       Your Google account is verified and <strong>{submittedInfo.orgName}</strong>{' '}
                       is now pending approval. You can check status using the Sign in tab.
+                    </>
+                  ) : submittedInfo.alreadySubmitted ? (
+                    <>
+                      Already submitted — verification email check karein (
+                      <strong>{submittedInfo.email}</strong>).
                     </>
                   ) : (
                     <>

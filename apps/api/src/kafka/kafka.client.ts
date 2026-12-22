@@ -66,8 +66,13 @@ export function getKafkaClient(): Kafka | null {
       brokers,
       ssl,
       sasl,
-      connectionTimeout: 10_000,
-      requestTimeout: 25_000,
+      connectionTimeout: 4_000,
+      requestTimeout: 8_000,
+      retry: {
+        initialRetryTime: 200,
+        maxRetryTime: 1_000,
+        retries: 2,
+      },
       logLevel: logLevel.ERROR,
     });
   }
@@ -118,9 +123,17 @@ export async function checkKafkaHealth(): Promise<{
   }
   const start = performance.now();
   const admin = kafka.admin();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await admin.connect();
-    await admin.listTopics();
+    await Promise.race([
+      (async () => {
+        await admin.connect();
+        await admin.listTopics();
+      })(),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Kafka health check timeout')), 2_500);
+      }),
+    ]);
     return {
       configured: true,
       ok: true,
@@ -133,6 +146,7 @@ export async function checkKafkaHealth(): Promise<{
       latencyMs: Number((performance.now() - start).toFixed(2)),
     };
   } finally {
-    await admin.disconnect().catch(() => undefined);
+    if (timer) clearTimeout(timer);
+    void admin.disconnect().catch(() => undefined);
   }
 }

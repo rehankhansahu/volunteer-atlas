@@ -124,6 +124,21 @@ export class OrgRegistrationsService {
       );
     }
 
+    const pendingSame = await this.repo.findPendingEmailVerificationByEmailAndName(
+      input.applicantEmail,
+      input.orgName
+    );
+    if (pendingSame) {
+      return {
+        requestId: pendingSame.id,
+        tenantId: pendingSame.tenant_id,
+        slug: pendingSame.slug,
+        status: 'PENDING_EMAIL_VERIFICATION',
+        alreadySubmitted: true,
+        message: 'Your registration was already submitted. Please check your verification email.',
+      };
+    }
+
     const duplicate = await this.repo.existsByEmailOrName(
       input.officialEmail,
       input.applicantEmail,
