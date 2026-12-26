@@ -119,6 +119,10 @@ export function AdminShell({ title, children }: { title: string; children: React
             <i className="bi bi-check2-square" />
             Attendance
           </Link>
+          <Link href="/admin/progress" className={navLinkClass('/admin/progress')}>
+            <i className="bi bi-bar-chart-steps" />
+            Progress Tracking
+          </Link>
           <Link href="/admin/certificates" className={navLinkClass('/admin/certificates')}>
             <i className="bi bi-award" />
             Certificates

@@ -13,8 +13,8 @@ import { Card } from '@/components/ui/card';
 import { Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiFetch } from '@/lib/api';
+import { deriveEventStatus, formatEventTimeRangePkt } from '@/lib/event-time';
 import type { EventItem, PaginationMeta } from '@/lib/types';
-import { formatDate } from '@/lib/utils';
 
 function EventsSkeleton() {
   return (
@@ -176,8 +176,24 @@ function VolunteerEventsContent() {
                     <h6 className="m-0 text-[15.5px] font-semibold text-[var(--tx)]">
                       {event.event_name}
                     </h6>
-                    <Badge variant="subtle">{formatDate(event.event_date)}</Badge>
+                    <Badge
+                      variant={
+                        deriveEventStatus(event.start_at, event.end_at, event.status) === 'ONGOING'
+                          ? 'success'
+                          : deriveEventStatus(event.start_at, event.end_at, event.status) ===
+                              'COMPLETED'
+                            ? 'neutral'
+                            : 'subtle'
+                      }
+                    >
+                      {event.derived_status ??
+                        deriveEventStatus(event.start_at, event.end_at, event.status)}
+                    </Badge>
                   </div>
+                  <p className="mb-1 text-[12.5px] text-[var(--mu)]">
+                    <i className="bi bi-clock mr-1.5" />
+                    {formatEventTimeRangePkt(event.start_at, event.end_at, event.event_date)}
+                  </p>
                   <p className="mb-1 text-[13px] text-[var(--mu)]">
                     <i className="bi bi-geo-alt mr-1.5" />
                     {event.venue}

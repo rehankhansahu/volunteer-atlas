@@ -6,6 +6,7 @@ import type { AttendanceStatus } from '../../domain/constants.js';
 import { publishAuditEvent } from '../../kafka/kafka.producer.js';
 import { emitAttendanceUpdated } from '../../sockets/socket.emitter.js';
 import { badRequest, forbidden, notFound } from '../../utils/errors.js';
+import { isWithinQrCheckInWindow } from '../../utils/event-time.js';
 import { signEventCheckInToken, verifyEventCheckInToken } from '../../utils/jwt.js';
 import { EventsRepository } from '../events/events.repository.js';
 import {
@@ -122,6 +123,7 @@ export class AttendanceService {
     volunteerId: string;
     token: string;
     requestId?: string;
+    enforceWindow?: boolean;
   }): Promise<{
     eventId: string;
     eventName: string;
@@ -140,6 +142,18 @@ export class AttendanceService {
     const event = await this.eventsRepo.findByIdInTenant(eventId, input.tenantId);
     if (!event) {
       throw notFound('Event not found in this organization');
+    }
+
+    const shouldEnforceWindow = input.enforceWindow ?? process.env.NODE_ENV !== 'test';
+    if (shouldEnforceWindow) {
+      const windowCheck = isWithinQrCheckInWindow(event.start_at, event.end_at);
+      if (!windowCheck.allowed) {
+        throw forbidden(
+          windowCheck.reason ??
+            'QR check-in is only available from 30 minutes before start until end.',
+          'QR_CHECKIN_OUTSIDE_WINDOW'
+        );
+      }
     }
 
     const approvedRes = await query<{ id: string }>(

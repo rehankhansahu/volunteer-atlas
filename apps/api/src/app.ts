@@ -21,8 +21,10 @@ import { createAutomationRouter } from './modules/automation/automation.routes.j
 import { createCertificatesRouter } from './modules/certificates/certificates.routes.js';
 import { createEventsRouter } from './modules/events/events.routes.js';
 import { createInvitationsRouter } from './modules/invitations/invitations.routes.js';
+import { createNotificationsRouter } from './modules/notifications/notifications.routes.js';
 import { createOrgRegistrationsRouter } from './modules/org-registrations/org-registrations.routes.js';
 import { createPlatformRouter } from './modules/platform/platform.routes.js';
+import { createProgressRouter } from './modules/progress/progress.routes.js';
 import { createRolesRouter } from './modules/roles/roles.routes.js';
 import { createTelegramRouter } from './modules/telegram/telegram.routes.js';
 import { createTenantsRouter } from './modules/tenants/tenants.routes.js';
@@ -131,6 +133,8 @@ export function createApp(): Express {
   app.use('/api/v1/applications', createApplicationsRouter());
   app.use('/api/v1/roles', createRolesRouter());
   app.use('/api/v1/attendance', createAttendanceRouter());
+  app.use('/api/v1/progress', createProgressRouter());
+  app.use('/api/v1/notifications', createNotificationsRouter());
   app.use('/api/v1/certificates', createCertificatesRouter());
   app.use('/api/v1/audit-logs', createAuditRouter());
   app.use('/api/v1/rpc', createRpcRouter());

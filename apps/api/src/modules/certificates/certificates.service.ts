@@ -5,6 +5,7 @@ import { generateCertificatePdfBuffer } from '../../utils/certificate-pdf.js';
 import { badRequest, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import { EventsRepository } from '../events/events.repository.js';
+import { createNotification } from '../notifications/notifications.service.js';
 import { CertificatesRepository, type CertificateRow } from './certificates.repository.js';
 
 export class CertificatesService {
@@ -45,6 +46,14 @@ export class CertificatesService {
         eventId: cert.event_id,
         certificateCode: cert.certificate_code,
         timestamp: nowIso,
+      });
+      void createNotification({
+        tenantId: cert.tenant_id,
+        userId: cert.volunteer_id,
+        type: 'CERTIFICATE_READY',
+        title: 'Certificate Ready',
+        body: `Your certificate (${cert.certificate_code}) for "${event.event_name}" is ready to download.`,
+        link: '/volunteer/certificates',
       });
     }
     void publishAuditEvent({

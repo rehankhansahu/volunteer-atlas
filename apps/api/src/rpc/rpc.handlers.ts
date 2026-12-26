@@ -4,6 +4,7 @@ import type { JwtAccessPayload, TenantContext } from '../domain/types.js';
 import { ApplicationsService } from '../modules/applications/applications.service.js';
 import { AttendanceService } from '../modules/attendance/attendance.service.js';
 import { CertificatesService } from '../modules/certificates/certificates.service.js';
+import { ProgressService } from '../modules/progress/progress.service.js';
 import { AppError } from '../utils/errors.js';
 import { RPC_ERROR, type JsonRpcResponse, type RpcId } from './rpc.types.js';
 
@@ -27,6 +28,20 @@ const generateCertificatesParamsSchema = z.object({
   eventId: z.string().uuid(),
 });
 
+const bulkProgressParamsSchema = z.object({
+  eventId: z.string().uuid(),
+  records: z
+    .array(
+      z.object({
+        volunteerId: z.string().uuid(),
+        status: z.enum(['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED']),
+        hoursContributed: z.coerce.number().min(0).max(1000).nullable().optional(),
+        adminNote: z.string().trim().max(1000).nullable().optional(),
+      })
+    )
+    .min(1),
+});
+
 const rpcEnvelopeSchema = z.object({
   jsonrpc: z.literal('2.0'),
   id: z.union([z.string(), z.number(), z.null()]).optional(),
@@ -42,6 +57,7 @@ export interface RpcExecutionContext {
 const applicationsService = new ApplicationsService();
 const attendanceService = new AttendanceService();
 const certificatesService = new CertificatesService();
+const progressService = new ProgressService();
 
 function mapErrorToRpc(id: RpcId, err: unknown): JsonRpcResponse {
   if (err instanceof z.ZodError) {
@@ -128,6 +144,17 @@ export async function executeRpcCall(
           tenantId: ctx.tenant.id,
           eventId: params.eventId,
           markedBy: ctx.user.sub,
+          records: params.records,
+        });
+        break;
+      }
+
+      case 'bulkUpdateProgress': {
+        const params = bulkProgressParamsSchema.parse(req.params ?? {});
+        result = await progressService.bulkUpdateProgress({
+          tenantId: ctx.tenant.id,
+          eventId: params.eventId,
+          actorUserId: ctx.user.sub,
           records: params.records,
         });
         break;

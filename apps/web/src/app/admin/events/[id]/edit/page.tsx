@@ -14,15 +14,28 @@ import { Card, CardBody } from '@/components/ui/card';
 import { Input, Textarea } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiError, apiFetch } from '@/lib/api';
+import { pktInputToIso, utcToPktInputValue, validateEventWindowClient } from '@/lib/event-time';
 import type { EventItem } from '@/lib/types';
 
-const editEventSchema = z.object({
-  eventName: z.string().trim().min(2).max(255),
-  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  venue: z.string().trim().min(2).max(255),
-  description: z.string().trim().min(10),
-  requiredVolunteers: z.number().int().min(1),
-});
+const editEventSchema = z
+  .object({
+    eventName: z.string().trim().min(2).max(255),
+    startAt: z.string().trim().min(10, 'Start date & time is required'),
+    endAt: z.string().trim().min(10, 'End date & time is required'),
+    venue: z.string().trim().min(2).max(255),
+    description: z.string().trim().min(10),
+    requiredVolunteers: z.number().int().min(1),
+  })
+  .superRefine((vals, ctx) => {
+    const err = validateEventWindowClient(vals.startAt, vals.endAt, false);
+    if (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endAt'],
+        message: err,
+      });
+    }
+  });
 
 type EditEventValues = z.infer<typeof editEventSchema>;
 
@@ -53,7 +66,8 @@ export default function AdminEditEventPage() {
     if (event) {
       reset({
         eventName: event.event_name,
-        eventDate: String(event.event_date).slice(0, 10),
+        startAt: utcToPktInputValue(event.start_at, event.event_date, '09:00'),
+        endAt: utcToPktInputValue(event.end_at, event.event_date, '17:00'),
         venue: event.venue,
         description: event.description,
         requiredVolunteers: event.required_volunteers,
@@ -63,10 +77,24 @@ export default function AdminEditEventPage() {
 
   const onSubmit = async (values: EditEventValues) => {
     setServerError(null);
+    const startIso = pktInputToIso(values.startAt);
+    const endIso = pktInputToIso(values.endAt);
+    if (!startIso || !endIso) {
+      setServerError('Please enter valid Pakistan time (PKT) start and end values.');
+      return;
+    }
     try {
       await apiFetch(`/events/${id}`, {
         method: 'PATCH',
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          eventName: values.eventName,
+          eventDate: values.startAt.slice(0, 10),
+          startAt: startIso,
+          endAt: endIso,
+          venue: values.venue,
+          description: values.description,
+          requiredVolunteers: values.requiredVolunteers,
+        }),
       });
       await queryClient.invalidateQueries({ queryKey: ['events'] });
       router.push('/admin/events');
@@ -117,22 +145,41 @@ export default function AdminEditEventPage() {
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
                     <label
-                      htmlFor="edit-event-date"
+                      htmlFor="edit-event-start"
                       className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
                     >
-                      Event Date
+                      Start Date &amp; Time (PKT)
                     </label>
-                    <Input id="edit-event-date" type="date" {...register('eventDate')} />
+                    <Input id="edit-event-start" type="datetime-local" {...register('startAt')} />
+                    {errors.startAt && (
+                      <p className="mt-1 text-[12px] text-[var(--err-text)]">
+                        {errors.startAt.message}
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label
-                      htmlFor="edit-event-venue"
+                      htmlFor="edit-event-end"
                       className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
                     >
-                      Venue
+                      End Date &amp; Time (PKT)
                     </label>
-                    <Input id="edit-event-venue" {...register('venue')} />
+                    <Input id="edit-event-end" type="datetime-local" {...register('endAt')} />
+                    {errors.endAt && (
+                      <p className="mt-1 text-[12px] text-[var(--err-text)]">
+                        {errors.endAt.message}
+                      </p>
+                    )}
                   </div>
+                </div>
+                <div>
+                  <label
+                    htmlFor="edit-event-venue"
+                    className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
+                  >
+                    Venue
+                  </label>
+                  <Input id="edit-event-venue" {...register('venue')} />
                 </div>
                 <div>
                   <label

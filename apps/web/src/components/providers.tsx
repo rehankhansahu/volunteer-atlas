@@ -11,6 +11,7 @@ import {
   setAuthToken,
   setTenantSlug,
 } from '@/lib/api';
+import { playNotificationPing, unlockNotificationAudio } from '@/lib/notification-sound';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
 type Theme = 'light' | 'dark';
@@ -157,6 +158,24 @@ function SocketBridge({
       void queryClient.invalidateQueries({ queryKey: ['org-registrations'] });
     });
 
+    socket.on('progress:updated', (payload: { status?: string; progressPercent?: number }) => {
+      onNotice(
+        `Live update: Progress ${payload.status ?? 'updated'} (${payload.progressPercent ?? 0}%)`
+      );
+      void queryClient.invalidateQueries({ queryKey: ['progress'] });
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    });
+
+    socket.on('notification:new', (payload: { title?: string }) => {
+      onNotice(payload.title ? `New notification: ${payload.title}` : 'New notification received');
+      playNotificationPing();
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    });
+
+    socket.on('connect', () => {
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    });
+
     return () => {
       socket.disconnect();
     };
@@ -250,6 +269,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
     setTenant(null);
     queryClient.clear();
   }, [queryClient]);
+
+  useEffect(() => {
+    const onInteract = () => {
+      unlockNotificationAudio();
+      window.removeEventListener('pointerdown', onInteract);
+      window.removeEventListener('keydown', onInteract);
+    };
+    window.addEventListener('pointerdown', onInteract, { passive: true });
+    window.addEventListener('keydown', onInteract, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onInteract);
+      window.removeEventListener('keydown', onInteract);
+    };
+  }, []);
 
   useEffect(() => {
     if (!liveNotice) return;

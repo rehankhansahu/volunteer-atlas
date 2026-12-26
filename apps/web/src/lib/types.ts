@@ -34,6 +34,10 @@ export interface EventItem {
   tenant_id: string;
   event_name: string;
   event_date: string;
+  start_at?: string | null;
+  end_at?: string | null;
+  status?: string;
+  derived_status?: 'UPCOMING' | 'ONGOING' | 'COMPLETED';
   venue: string;
   description: string;
   required_volunteers: number;
@@ -151,4 +155,92 @@ export interface AuditLogItem {
   actor_name: string | null;
   actor_email: string | null;
   actor_role: string | null;
+}
+
+export interface NotificationItem {
+  id: string;
+  tenant_id: string;
+  user_id: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string | null;
+  is_read: boolean;
+  read_at: string | null;
+  created_at: string;
+}
+
+export type ProgressStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface EventTaskItem {
+  id: string;
+  tenant_id: string;
+  event_id: string;
+  title: string;
+  description: string | null;
+  weight: number;
+  sort_order: number;
+  created_at: string;
+}
+
+export interface VolunteerTaskCompletionItem {
+  task_id: string;
+  title: string;
+  description: string | null;
+  weight: number;
+  sort_order: number;
+  completed: boolean;
+  completed_at: string | null;
+  completed_by: 'VOLUNTEER' | 'ADMIN' | null;
+  verified_by_admin: boolean;
+}
+
+export interface VolunteerProgressEventItem {
+  event_id: string;
+  event_name: string;
+  event_date: string;
+  start_at: string | null;
+  end_at: string | null;
+  venue: string;
+  progress_id: string | null;
+  status: ProgressStatus;
+  progress_percent: number;
+  hours_contributed: string | number | null;
+  admin_note: string | null;
+  updated_at: string | null;
+  tasks: VolunteerTaskCompletionItem[];
+}
+
+export interface AdminProgressEventSummary {
+  id: string;
+  event_name: string;
+  event_date: string;
+  start_at: string | null;
+  end_at: string | null;
+  venue: string;
+  tasks_count: number;
+  approved_volunteers_count: number;
+  completed_count: number;
+  in_progress_count: number;
+  avg_progress_percent: number;
+}
+
+export interface AdminEventProgressVolunteerRow {
+  volunteer_id: string;
+  volunteer_name: string;
+  volunteer_email: string;
+  volunteer_department: string | null;
+  attendance_status: 'present' | 'absent' | null;
+  progress_id: string | null;
+  status: ProgressStatus;
+  progress_percent: number;
+  hours_contributed: string | number | null;
+  admin_note: string | null;
+  updated_at: string | null;
+  completions: Array<{
+    task_id: string;
+    completed_at: string;
+    completed_by: 'VOLUNTEER' | 'ADMIN';
+    verified_by_admin: boolean;
+  }>;
 }

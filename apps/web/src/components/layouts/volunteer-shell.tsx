@@ -9,6 +9,7 @@ import { DeveloperCredit } from '../developer-credit';
 import { PlatformReadOnlyBanner } from '../platform-read-only-banner';
 import { useAuth } from '../providers';
 import { ThemeToggle } from '../theme-toggle';
+import { NotificationBell } from '../volunteer/notification-bell';
 import { SiteFooter } from './public-nav';
 
 const NAV_ITEMS = [
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { href: '/volunteer/applications', label: 'My Applications', icon: 'bi-clipboard' },
   { href: '/volunteer/roles', label: 'My Roles', icon: 'bi-tag' },
   { href: '/volunteer/attendance', label: 'My Attendance', icon: 'bi-check2-square' },
+  { href: '/volunteer/progress', label: 'Progress', icon: 'bi-bar-chart-steps' },
   { href: '/volunteer/check-in', label: 'QR Check-In', icon: 'bi-qr-code-scan' },
   { href: '/volunteer/certificates', label: 'My Certificates', icon: 'bi-award' },
 ];
@@ -83,6 +85,7 @@ export function VolunteerShell({ children }: { children: React.ReactNode }) {
         </Link>
 
         <div className="flex items-center gap-2.5">
+          <NotificationBell />
           <ThemeToggle />
           <span className="hidden text-[13px] text-[var(--mu)] md:inline">
             <i className="bi bi-person-circle mr-1" />

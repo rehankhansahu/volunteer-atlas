@@ -13,16 +13,36 @@ const listEventsQuerySchema = paginationQuerySchema.extend({
   sortBy: z.enum(['event_date', 'created_at', 'event_name']).default('created_at'),
 });
 
-const createEventSchema = z.object({
-  eventName: z.string().trim().min(2).max(255),
-  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'eventDate must be YYYY-MM-DD'),
-  venue: z.string().trim().min(2).max(255),
-  description: z.string().trim().min(10).max(5000),
-  requiredVolunteers: z.coerce.number().int().min(1).max(10000),
-  invitePastVolunteers: z.boolean().optional(),
-});
+const createEventSchema = z
+  .object({
+    eventName: z.string().trim().min(2).max(255),
+    eventDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'eventDate must be YYYY-MM-DD')
+      .optional(),
+    startAt: z.string().trim().min(10).max(64).optional(),
+    endAt: z.string().trim().min(10).max(64).optional(),
+    venue: z.string().trim().min(2).max(255),
+    description: z.string().trim().min(10).max(5000),
+    requiredVolunteers: z.coerce.number().int().min(1).max(10000),
+    invitePastVolunteers: z.boolean().optional(),
+  })
+  .refine((v) => Boolean((v.startAt && v.endAt) || v.eventDate), {
+    message: 'Start/end date & time (or eventDate) is required',
+  });
 
-const updateEventSchema = createEventSchema.partial();
+const updateEventSchema = z.object({
+  eventName: z.string().trim().min(2).max(255).optional(),
+  eventDate: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'eventDate must be YYYY-MM-DD')
+    .optional(),
+  startAt: z.string().trim().min(10).max(64).optional(),
+  endAt: z.string().trim().min(10).max(64).optional(),
+  venue: z.string().trim().min(2).max(255).optional(),
+  description: z.string().trim().min(10).max(5000).optional(),
+  requiredVolunteers: z.coerce.number().int().min(1).max(10000).optional(),
+});
 
 const generateDescriptionSchema = z.object({
   eventName: z.string().trim().min(2).max(255),
@@ -83,6 +103,8 @@ export class EventsController {
       createdBy: req.user.sub,
       eventName: body.eventName,
       eventDate: body.eventDate,
+      startAt: body.startAt,
+      endAt: body.endAt,
       venue: body.venue,
       description: body.description,
       requiredVolunteers: body.requiredVolunteers,

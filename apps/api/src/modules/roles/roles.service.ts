@@ -3,6 +3,7 @@ import { VOLUNTEER_ROLES, type VolunteerRoleName } from '../../domain/constants.
 import { emitRoleAssigned } from '../../sockets/socket.emitter.js';
 import { badRequest, notFound } from '../../utils/errors.js';
 import { EventsRepository } from '../events/events.repository.js';
+import { createNotification } from '../notifications/notifications.service.js';
 import {
   RolesRepository,
   type ApprovedVolunteerRoleRow,
@@ -71,6 +72,14 @@ export class RolesService {
         volunteerId: row.volunteer_id,
         roleName: row.role_name,
         updatedAt: new Date(row.updated_at).toISOString(),
+      });
+      void createNotification({
+        tenantId: row.tenant_id,
+        userId: row.volunteer_id,
+        type: 'ROLE_ASSIGNED',
+        title: 'Role Assigned',
+        body: `You have been assigned "${row.role_name}" for "${event.event_name}".`,
+        link: '/volunteer/roles',
       });
     }
     return saved;

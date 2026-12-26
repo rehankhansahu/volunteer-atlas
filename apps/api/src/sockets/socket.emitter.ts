@@ -105,3 +105,44 @@ export function emitOrgRegistrationUpdated(payload: {
   io.to('platform:superadmins').emit('org-registration:updated', payload);
   io.to(tenantAdminsRoom(payload.tenantId)).emit('org-registration:status', payload);
 }
+
+export interface ProgressUpdatedEvent {
+  tenantId: string;
+  eventId: string;
+  volunteerId: string;
+  status: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED';
+  progressPercent: number;
+  hoursContributed: number | null;
+  updatedAt: string;
+}
+
+export function emitProgressUpdated(payload: ProgressUpdatedEvent): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  io.to([
+    tenantAdminsRoom(payload.tenantId),
+    tenantUserRoom(payload.tenantId, payload.volunteerId),
+    tenantEventRoom(payload.tenantId, payload.eventId),
+  ]).emit('progress:updated', payload);
+}
+
+export interface NotificationNewEvent {
+  id: string;
+  tenantId: string;
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  link: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export function emitNotificationNew(payload: NotificationNewEvent): void {
+  const io = getSocketServer();
+  if (!io) return;
+
+  // Strictly isolated to the target user's tenant-scoped room
+  io.to(tenantUserRoom(payload.tenantId, payload.userId)).emit('notification:new', payload);
+}

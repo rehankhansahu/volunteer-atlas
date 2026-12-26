@@ -13,7 +13,10 @@ export const EXPORT_SECTIONS = [
   'summary',
 ] as const;
 
-export type ExportSection = (typeof EXPORT_SECTIONS)[number];
+export const OPTIONAL_EXPORT_SECTIONS = ['progress'] as const;
+
+export type ExportSection =
+  (typeof EXPORT_SECTIONS)[number] | (typeof OPTIONAL_EXPORT_SECTIONS)[number];
 
 const BATCH_SIZE = 500;
 const EXPORT_LOCK_KEY = 'lock:tenant_export:active';
@@ -69,7 +72,7 @@ export function parseExportSections(raw?: string): ExportSection[] {
   if (!raw || raw.trim() === '') {
     return [...EXPORT_SECTIONS];
   }
-  const allowed = new Set<string>(EXPORT_SECTIONS);
+  const allowed = new Set<string>([...EXPORT_SECTIONS, ...OPTIONAL_EXPORT_SECTIONS]);
   const parsed = raw
     .split(',')
     .map((s) => s.trim().toLowerCase())
@@ -80,7 +83,7 @@ export function parseExportSections(raw?: string): ExportSection[] {
   const invalid = parsed.filter((s) => !allowed.has(s));
   if (invalid.length > 0) {
     throw badRequest(
-      `Invalid export sections: ${invalid.join(', ')}. Allowed: ${EXPORT_SECTIONS.join(', ')}`
+      `Invalid export sections: ${invalid.join(', ')}. Allowed: ${[...EXPORT_SECTIONS, ...OPTIONAL_EXPORT_SECTIONS].join(', ')}`
     );
   }
   return Array.from(new Set(parsed)) as ExportSection[];
@@ -441,11 +444,13 @@ export class TenantsExportService {
             id: string;
             event_name: string;
             event_date: Date;
+            start_at: Date | null;
+            end_at: Date | null;
             venue: string;
             status: string;
             required_volunteers: number;
           }>(
-            `SELECT id, event_name, event_date, venue, status, required_volunteers
+            `SELECT id, event_name, event_date, start_at, end_at, venue, status, required_volunteers
              FROM events
              WHERE tenant_id = $1 AND id > $2::uuid
              ORDER BY id ASC
@@ -457,8 +462,12 @@ export class TenantsExportService {
           for (const ev of evBatch.rows) {
             if (truncated) break;
             eventCount += 1;
+            const windowInfo =
+              ev.start_at && ev.end_at
+                ? ` | Start: ${sanitizeExportValue(ev.start_at)} | End: ${sanitizeExportValue(ev.end_at)}`
+                : '';
             writeChunk(
-              `\n[Event ${eventCount}] ${sanitizeExportValue(ev.event_name)} | Date: ${sanitizeExportValue(ev.event_date)} | Venue: ${sanitizeExportValue(ev.venue)} | Status: ${sanitizeExportValue(ev.status)} | Required: ${ev.required_volunteers}\n`
+              `\n[Event ${eventCount}] ${sanitizeExportValue(ev.event_name)} | Date: ${sanitizeExportValue(ev.event_date)}${windowInfo} | Venue: ${sanitizeExportValue(ev.venue)} | Status: ${sanitizeExportValue(ev.status)} | Required: ${ev.required_volunteers}\n`
             );
 
             // Applications
@@ -682,6 +691,8 @@ export class TenantsExportService {
           rejected_count: number;
           attendance_total: number;
           attendance_present: number;
+          progress_total: number;
+          progress_completed: number;
           certificates_count: number;
         }>(
           `SELECT
@@ -692,6 +703,8 @@ export class TenantsExportService {
              (SELECT COUNT(*)::int FROM event_applications WHERE tenant_id = $1 AND status = 'rejected') AS rejected_count,
              (SELECT COUNT(*)::int FROM attendance WHERE tenant_id = $1) AS attendance_total,
              (SELECT COUNT(*)::int FROM attendance WHERE tenant_id = $1 AND attendance_status = 'present') AS attendance_present,
+             (SELECT COUNT(*)::int FROM volunteer_event_progress WHERE tenant_id = $1) AS progress_total,
+             (SELECT COUNT(*)::int FROM volunteer_event_progress WHERE tenant_id = $1 AND status = 'COMPLETED') AS progress_completed,
              (SELECT COUNT(*)::int FROM certificates WHERE tenant_id = $1) AS certificates_count`,
           [tenant.id]
         );
@@ -700,16 +713,70 @@ export class TenantsExportService {
           s.attendance_total > 0
             ? `${Math.round((s.attendance_present / s.attendance_total) * 100)}%`
             : '0%';
-        writeChunk(`Total Events:        ${s.events_count}\n`);
-        writeChunk(`Total Volunteers:    ${s.volunteers_count}\n`);
-        writeChunk(`Total Applications:  ${s.applications_count}\n`);
-        writeChunk(`Approved Apps:       ${s.approved_count}\n`);
-        writeChunk(`Rejected Apps:       ${s.rejected_count}\n`);
+        const progressRate =
+          s.progress_total > 0
+            ? `${Math.round((s.progress_completed / s.progress_total) * 100)}%`
+            : '0%';
+        writeChunk(`Total Events:             ${s.events_count}\n`);
+        writeChunk(`Total Volunteers:         ${s.volunteers_count}\n`);
+        writeChunk(`Total Applications:       ${s.applications_count}\n`);
+        writeChunk(`Approved Apps:            ${s.approved_count}\n`);
+        writeChunk(`Rejected Apps:            ${s.rejected_count}\n`);
         writeChunk(
-          `Attendance Rate:     ${rate} (${s.attendance_present}/${s.attendance_total})\n`
+          `Attendance Rate:          ${rate} (${s.attendance_present}/${s.attendance_total})\n`
         );
-        writeChunk(`Total Certificates:  ${s.certificates_count}\n`);
-        writeChunk(`Record Count: 7\n\n`);
+        writeChunk(
+          `Progress Completion Rate: ${progressRate} (${s.progress_completed}/${s.progress_total})\n`
+        );
+        writeChunk(`Total Certificates:       ${s.certificates_count}\n`);
+        writeChunk(`Record Count: 8\n\n`);
+      }
+
+      // 7. Optional Progress Tracking section (requested via ?sections=...,progress)
+      if (sectionSet.has('progress') && !truncated) {
+        writeChunk('--- 7. PROGRESS TRACKING ---\n');
+        let lastId = '00000000-0000-0000-0000-000000000000';
+        let count = 0;
+        while (!truncated) {
+          const batch = await query<{
+            id: string;
+            volunteer_name: string;
+            event_name: string;
+            status: string;
+            progress_percent: number;
+            hours_contributed: string | number | null;
+            admin_note: string | null;
+            updated_at: Date;
+          }>(
+            `SELECT vep.id, u.name AS volunteer_name, e.event_name,
+                    vep.status, vep.progress_percent, vep.hours_contributed,
+                    vep.admin_note, vep.updated_at
+             FROM volunteer_event_progress vep
+             JOIN users u ON u.id = vep.volunteer_id
+             JOIN events e ON e.id = vep.event_id
+             WHERE vep.tenant_id = $1 AND vep.id > $2::uuid
+             ORDER BY vep.id ASC
+             LIMIT $3`,
+            [tenant.id, lastId, BATCH_SIZE]
+          );
+          if (batch.rows.length === 0) break;
+          for (const row of batch.rows) {
+            count += 1;
+            const hoursText =
+              row.hours_contributed !== null && row.hours_contributed !== undefined
+                ? `${row.hours_contributed}h`
+                : 'N/A';
+            if (
+              !writeChunk(
+                `${count}. ${sanitizeExportValue(row.volunteer_name)} | Event: ${sanitizeExportValue(row.event_name)} | Status: ${sanitizeExportValue(row.status)} | Progress: ${row.progress_percent}% | Hours: ${sanitizeExportValue(hoursText)} | Note: ${sanitizeExportValue(row.admin_note)} | Updated: ${sanitizeExportValue(row.updated_at)}\n`
+              )
+            )
+              break;
+            lastId = row.id;
+          }
+          if (batch.rows.length < BATCH_SIZE) break;
+        }
+        writeChunk(`Record Count: ${count}\n\n`);
       }
 
       if (!truncated) {

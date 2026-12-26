@@ -3,6 +3,7 @@ import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer
 import { getDailyEmailUsage, GLOBAL_DAILY_EMAIL_CAP } from '../../kafka/mailer.js';
 import { badRequest, forbidden, notFound } from '../../utils/errors.js';
 import { EventsRepository } from '../events/events.repository.js';
+import { createNotification } from '../notifications/notifications.service.js';
 import { InvitationsRepository } from './invitations.repository.js';
 import {
   signInviteToken,
@@ -108,6 +109,14 @@ export class InvitationsService {
         eventId: input.eventId,
         volunteerId: item.volunteer_id,
         timestamp: new Date().toISOString(),
+      });
+      void createNotification({
+        tenantId: input.tenantId,
+        userId: item.volunteer_id,
+        type: 'EVENT_INVITATION',
+        title: 'New Event Invitation',
+        body: `You are invited to volunteer for "${event.event_name}" at ${event.venue}.`,
+        link: `/volunteer/events/${input.eventId}`,
       });
     }
 

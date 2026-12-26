@@ -6,6 +6,10 @@ export interface EventRow {
   created_by: string | null;
   event_name: string;
   event_date: Date;
+  start_at: Date | null;
+  end_at: Date | null;
+  status?: string;
+  derived_status?: 'UPCOMING' | 'ONGOING' | 'COMPLETED';
   venue: string;
   description: string;
   required_volunteers: number;
@@ -130,19 +134,23 @@ export class EventsRepository {
     createdBy: string;
     eventName: string;
     eventDate: string;
+    startAt?: Date | null;
+    endAt?: Date | null;
     venue: string;
     description: string;
     requiredVolunteers: number;
   }): Promise<EventRow> {
     const res = await query<EventRow>(
-      `INSERT INTO events (tenant_id, created_by, event_name, event_date, venue, description, required_volunteers)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO events (tenant_id, created_by, event_name, event_date, start_at, end_at, venue, description, required_volunteers)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        RETURNING *`,
       [
         input.tenantId,
         input.createdBy,
         input.eventName,
         input.eventDate,
+        input.startAt ? input.startAt.toISOString() : null,
+        input.endAt ? input.endAt.toISOString() : null,
         input.venue,
         input.description,
         input.requiredVolunteers,
@@ -157,6 +165,8 @@ export class EventsRepository {
     input: Partial<{
       eventName: string;
       eventDate: string;
+      startAt: Date | null;
+      endAt: Date | null;
       venue: string;
       description: string;
       requiredVolunteers: number;
@@ -172,6 +182,14 @@ export class EventsRepository {
     if (input.eventDate !== undefined) {
       params.push(input.eventDate);
       fields.push(`event_date = $${params.length}`);
+    }
+    if (input.startAt !== undefined) {
+      params.push(input.startAt ? input.startAt.toISOString() : null);
+      fields.push(`start_at = $${params.length}`);
+    }
+    if (input.endAt !== undefined) {
+      params.push(input.endAt ? input.endAt.toISOString() : null);
+      fields.push(`end_at = $${params.length}`);
     }
     if (input.venue !== undefined) {
       params.push(input.venue);

@@ -14,15 +14,28 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Input, Textarea } from '@/components/ui/input';
 import { ApiError, apiFetch } from '@/lib/api';
+import { pktInputToIso, validateEventWindowClient } from '@/lib/event-time';
 
-const createEventSchema = z.object({
-  eventName: z.string().trim().min(2, 'Event name is required').max(255),
-  eventDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Please pick a valid date'),
-  venue: z.string().trim().min(2, 'Venue is required').max(255),
-  description: z.string().trim().min(10, 'Description must be at least 10 characters'),
-  requiredVolunteers: z.number().int().min(1, 'At least 1 volunteer required'),
-  invitePastVolunteers: z.boolean().optional(),
-});
+const createEventSchema = z
+  .object({
+    eventName: z.string().trim().min(2, 'Event name is required').max(255),
+    startAt: z.string().trim().min(10, 'Start date & time is required'),
+    endAt: z.string().trim().min(10, 'End date & time is required'),
+    venue: z.string().trim().min(2, 'Venue is required').max(255),
+    description: z.string().trim().min(10, 'Description must be at least 10 characters'),
+    requiredVolunteers: z.number().int().min(1, 'At least 1 volunteer required'),
+    invitePastVolunteers: z.boolean().optional(),
+  })
+  .superRefine((vals, ctx) => {
+    const err = validateEventWindowClient(vals.startAt, vals.endAt, true);
+    if (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['endAt'],
+        message: err,
+      });
+    }
+  });
 
 type CreateEventValues = z.infer<typeof createEventSchema>;
 
@@ -90,10 +103,26 @@ export default function AdminCreateEventPage() {
 
   const onSubmit = async (values: CreateEventValues) => {
     setServerError(null);
+    const startIso = pktInputToIso(values.startAt);
+    const endIso = pktInputToIso(values.endAt);
+    if (!startIso || !endIso) {
+      setServerError('Please enter valid Pakistan time (PKT) start and end values.');
+      return;
+    }
+    const eventDate = values.startAt.slice(0, 10);
     try {
       await apiFetch('/events', {
         method: 'POST',
-        body: JSON.stringify(values),
+        body: JSON.stringify({
+          eventName: values.eventName,
+          eventDate,
+          startAt: startIso,
+          endAt: endIso,
+          venue: values.venue,
+          description: values.description,
+          requiredVolunteers: values.requiredVolunteers,
+          invitePastVolunteers: values.invitePastVolunteers,
+        }),
       });
       await queryClient.invalidateQueries({ queryKey: ['events'] });
       await queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -147,34 +176,51 @@ export default function AdminCreateEventPage() {
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
                 <label
-                  htmlFor="create-event-date"
+                  htmlFor="create-event-start"
                   className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
                 >
-                  Event Date <span className="text-[var(--err-text)]">*</span>
+                  Start Date &amp; Time (PKT) <span className="text-[var(--err-text)]">*</span>
                 </label>
-                <Input id="create-event-date" type="date" {...register('eventDate')} />
-                {errors.eventDate && (
+                <Input id="create-event-start" type="datetime-local" {...register('startAt')} />
+                {errors.startAt && (
                   <p className="mt-1 text-[12px] text-[var(--err-text)]">
-                    {errors.eventDate.message}
+                    {errors.startAt.message}
                   </p>
                 )}
               </div>
               <div>
                 <label
-                  htmlFor="create-event-venue"
+                  htmlFor="create-event-end"
                   className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
                 >
-                  Venue <span className="text-[var(--err-text)]">*</span>
+                  End Date &amp; Time (PKT) <span className="text-[var(--err-text)]">*</span>
                 </label>
-                <Input
-                  id="create-event-venue"
-                  placeholder="e.g. Main Auditorium / City Park"
-                  {...register('venue')}
-                />
-                {errors.venue && (
-                  <p className="mt-1 text-[12px] text-[var(--err-text)]">{errors.venue.message}</p>
+                <Input id="create-event-end" type="datetime-local" {...register('endAt')} />
+                {errors.endAt && (
+                  <p className="mt-1 text-[12px] text-[var(--err-text)]">{errors.endAt.message}</p>
                 )}
               </div>
+            </div>
+            <p className="mt-[-8px] text-[12px] text-[var(--mu)]">
+              Times are entered in Pakistan time (Asia/Karachi, PKT). QR check-in opens 30 minutes
+              before start and closes at end time.
+            </p>
+
+            <div>
+              <label
+                htmlFor="create-event-venue"
+                className="mb-1.5 block text-[13px] font-semibold text-[var(--mu)]"
+              >
+                Venue <span className="text-[var(--err-text)]">*</span>
+              </label>
+              <Input
+                id="create-event-venue"
+                placeholder="e.g. Main Auditorium / City Park"
+                {...register('venue')}
+              />
+              {errors.venue && (
+                <p className="mt-1 text-[12px] text-[var(--err-text)]">{errors.venue.message}</p>
+              )}
             </div>
 
             <div>

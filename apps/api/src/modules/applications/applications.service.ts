@@ -11,6 +11,7 @@ import { conflict, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
 import { EventsRepository } from '../events/events.repository.js';
 import { InvitationsRepository } from '../invitations/invitations.repository.js';
+import { createNotification } from '../notifications/notifications.service.js';
 import { ApplicationsRepository, type ApplicationRow } from './applications.repository.js';
 
 export class ApplicationsService {
@@ -117,6 +118,17 @@ export class ApplicationsService {
       updatedAt: new Date(updated.updated_at).toISOString(),
     });
     const detailed = await this.repo.findByIdInTenant(updated.id, input.tenantId);
+    void createNotification({
+      tenantId: updated.tenant_id,
+      userId: updated.volunteer_id,
+      type: updated.status === 'approved' ? 'APPLICATION_APPROVED' : 'APPLICATION_REJECTED',
+      title: updated.status === 'approved' ? 'Application Approved' : 'Application Rejected',
+      body:
+        updated.status === 'approved'
+          ? `Your application for "${detailed?.event_name ?? 'event'}" has been approved.`
+          : `Your application for "${detailed?.event_name ?? 'event'}" was not approved.`,
+      link: '/volunteer/applications',
+    });
     if (detailed?.volunteer_email && detailed.volunteer_name) {
       void publishEmailEvent({
         type: input.status === 'approved' ? 'APPLICATION_APPROVED' : 'APPLICATION_REJECTED',

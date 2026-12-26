@@ -7,13 +7,14 @@ import { Suspense, useState } from 'react';
 import { EmptyState } from '@/components/clean-pro';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth } from '@/components/providers';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
+import { deriveEventStatus, formatEventTimeRangePkt } from '@/lib/event-time';
 import type { EventItem, PaginationMeta } from '@/lib/types';
-import { formatDate } from '@/lib/utils';
 
 function AdminEventsContent() {
   const { user } = useAuth();
@@ -116,7 +117,8 @@ function AdminEventsContent() {
                   <tr className="border-b border-[var(--bd)] bg-[var(--bg)] text-[12.5px] font-semibold text-[var(--mu)]">
                     <th className="px-4 py-3">#</th>
                     <th className="px-4 py-3">Event Name</th>
-                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Schedule (PKT)</th>
+                    <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Venue</th>
                     <th className="px-4 py-3">Required</th>
                     <th className="px-4 py-3">Actions</th>
@@ -130,11 +132,36 @@ function AdminEventsContent() {
                     >
                       <td className="px-4 py-3 text-[var(--mu)]">{idx + 1}</td>
                       <td className="px-4 py-3 font-medium text-[var(--tx)]">{event.event_name}</td>
-                      <td className="px-4 py-3 text-[var(--mu)]">{formatDate(event.event_date)}</td>
+                      <td className="px-4 py-3 text-[12.5px] text-[var(--mu)]">
+                        {formatEventTimeRangePkt(event.start_at, event.end_at, event.event_date)}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={
+                            deriveEventStatus(event.start_at, event.end_at, event.status) ===
+                            'ONGOING'
+                              ? 'success'
+                              : deriveEventStatus(event.start_at, event.end_at, event.status) ===
+                                  'COMPLETED'
+                                ? 'neutral'
+                                : 'subtle'
+                          }
+                        >
+                          {event.derived_status ??
+                            deriveEventStatus(event.start_at, event.end_at, event.status)}
+                        </Badge>
+                      </td>
                       <td className="px-4 py-3 text-[var(--mu)]">{event.venue}</td>
                       <td className="px-4 py-3 text-[var(--mu)]">{event.required_volunteers}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-1.5">
+                          <Link
+                            href={`/admin/progress/${event.id}`}
+                            title="Progress Tracking"
+                            className="inline-flex rounded-[7px] border border-[var(--ac-border)] bg-[var(--ac-tint)] px-2.5 py-1 text-[12px] text-[var(--ac-text)] no-underline transition-colors hover:border-[var(--ac)]"
+                          >
+                            <i className="bi bi-bar-chart-steps" />
+                          </Link>
                           <Link
                             href={`/admin/events/${event.id}/volunteers`}
                             title="Volunteers"

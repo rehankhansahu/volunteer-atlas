@@ -12,10 +12,12 @@ export const READ_ONLY_EXEMPT_LOGIN_PATHS = [
 export const READ_ONLY_EXEMPT_WRITE_PATHS = [
   ...READ_ONLY_EXEMPT_LOGIN_PATHS,
   '/platform/read-only',
+  '/notifications/read-all',
 ] as const;
 
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const EXEMPT_WRITE_PATHS = new Set<string>(READ_ONLY_EXEMPT_WRITE_PATHS);
+const EXEMPT_WRITE_REGEX = [/^\/notifications\/[^/]+\/read$/];
 
 export async function enforcePlatformReadOnly(
   req: Request,
@@ -28,7 +30,10 @@ export async function enforcePlatformReadOnly(
   }
 
   const normalizedPath = req.path.replace(/\/+$/, '') || '/';
-  if (EXEMPT_WRITE_PATHS.has(normalizedPath)) {
+  if (
+    EXEMPT_WRITE_PATHS.has(normalizedPath) ||
+    EXEMPT_WRITE_REGEX.some((re) => re.test(normalizedPath))
+  ) {
     next();
     return;
   }

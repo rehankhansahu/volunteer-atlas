@@ -315,3 +315,19 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
   --- 2. ADMINS --- | --- 3. VOLUNTEERS --- | --- 4. EVENTS ---
   --- 5. CERTIFICATES --- | --- 6. SUMMARY ---
   ```
+  - Optional `?sections=progress` appends `--- 7. PROGRESS TRACKING ---` without changing the default export.
+
+---
+
+## Progress Tracking, Notifications & Event Schedule (PKT)
+
+- **Progress Tracking (`/volunteer/progress`, `/admin/progress`, `/admin/progress/[eventId]`):**
+  - Runs completely alongside **Attendance** (attendance routes, QR check-in, `bulkMarkAttendance`, `attendance:updated`, and certificate/invitation `PRESENT` eligibility are unchanged).
+  - Weighted `event_tasks` checklists (manual mode when no tasks exist), volunteer tick/untick, admin verification (verified tasks are locked from volunteer uncheck), `hours_contributed`, `admin_note`, JSON-RPC `bulkUpdateProgress`, Socket.IO `progress:updated`, and PII-free audit actions (`EVENT_TASKS_UPDATED`, `PROGRESS_TASK_COMPLETED`, `PROGRESS_TASK_VERIFIED`, `PROGRESS_UPDATED_BY_ADMIN`).
+- **Volunteer Notification Bell (`/volunteer/notifications`):**
+  - DB-backed `notifications` table (lazy retention: `>30 days` or `>200/user`) with real-time Socket.IO `notification:new` delivery to `tenant:{tenantId}:user:{userId}` (no new Kafka topic).
+  - Top-bar bell with `99+` badge, `(n) Volunteer Atlas` tab title, mark read / mark all read (allowed during Read-Only Mode), and Web Audio API 2-note ping (no audio asset, unlocked on first user interaction, 2s debounce, `localStorage` mute toggle).
+- **Event Start & End Date-Time (PKT / `Asia/Karachi`):**
+  - `events.start_at` and `events.end_at` (`TIMESTAMPTZ` UTC) backfilled as `09:00–17:00 PKT` while preserving `event_date`.
+  - Status (`UPCOMING`, `ONGOING`, `COMPLETED`) is derived at query time (no cron/scheduler).
+  - Validation enforces `end > start`, `15 min – 14 days` duration, and future start on create; volunteer event details show non-blocking overlap warnings; QR check-in enforces `[start_at - 30m, end_at]` in production/development.

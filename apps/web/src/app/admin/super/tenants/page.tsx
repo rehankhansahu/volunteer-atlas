@@ -23,6 +23,7 @@ const EXPORT_SECTION_OPTIONS = [
   { key: 'admins', label: 'Admins' },
   { key: 'volunteers', label: 'Volunteers' },
   { key: 'events', label: 'Events' },
+  { key: 'progress', label: 'Progress' },
   { key: 'certificates', label: 'Certificates' },
   { key: 'summary', label: 'Summary' },
 ] as const;
@@ -54,9 +55,14 @@ export default function SuperAdminTenantsPage() {
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
   const [exportingTenantId, setExportingTenantId] = useState<string | null>(null);
-  const [selectedSections, setSelectedSections] = useState<string[]>(
-    EXPORT_SECTION_OPTIONS.map((o) => o.key)
-  );
+  const [selectedSections, setSelectedSections] = useState<string[]>([
+    'org',
+    'admins',
+    'volunteers',
+    'events',
+    'certificates',
+    'summary',
+  ]);
 
   const toggleSection = (key: string) => {
     setSelectedSections((prev) =>
@@ -74,10 +80,13 @@ export default function SuperAdminTenantsPage() {
     setBannerSuccess(null);
     setExportingTenantId(t.id);
     try {
-      const qs =
-        selectedSections.length === EXPORT_SECTION_OPTIONS.length
-          ? ''
-          : `?sections=${encodeURIComponent(selectedSections.join(','))}`;
+      const defaultKeys = ['org', 'admins', 'volunteers', 'events', 'certificates', 'summary'];
+      const isDefaultSelection =
+        selectedSections.length === defaultKeys.length &&
+        defaultKeys.every((k) => selectedSections.includes(k));
+      const qs = isDefaultSelection
+        ? ''
+        : `?sections=${encodeURIComponent(selectedSections.join(','))}`;
       const dateStamp = new Date().toISOString().slice(0, 10);
       await downloadProtectedFile(
         `/tenants/${encodeURIComponent(t.id)}/export.txt${qs}`,

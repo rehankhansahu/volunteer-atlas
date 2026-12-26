@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
+import { deriveEventStatus, eventsOverlap, formatEventTimeRangePkt } from '@/lib/event-time';
 import type { EventItem } from '@/lib/types';
-import { formatDate } from '@/lib/utils';
 
 export function EventDetailClient({ eventId }: { eventId: string }) {
   const { user } = useAuth();
@@ -48,6 +48,26 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
       return res.data;
     },
   });
+
+  const { data: allEvents = [] } = useQuery({
+    queryKey: ['events', 'volunteer', 'overlap-check'],
+    enabled: Boolean(user && event && !event.my_application_status),
+    queryFn: async () => {
+      const res = await apiFetch<{ data: EventItem[] }>('/events?page=1&limit=50');
+      return res.data;
+    },
+  });
+
+  const overlappingEvent =
+    event && !event.my_application_status
+      ? allEvents.find(
+          (other) =>
+            other.id !== event.id &&
+            (other.my_application_status === 'approved' ||
+              other.my_application_status === 'pending') &&
+            eventsOverlap(event.start_at, event.end_at, other.start_at, other.end_at)
+        )
+      : undefined;
 
   const applyMutation = useMutation({
     mutationFn: () =>
@@ -85,11 +105,26 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
           <CardBody className="p-6">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <h4 className="m-0 text-[22px] font-bold text-[var(--tx)]">{event.event_name}</h4>
-              <Badge variant="subtle" className="px-3 py-1 text-[13px]">
-                {formatDate(event.event_date)}
+              <Badge
+                variant={
+                  deriveEventStatus(event.start_at, event.end_at, event.status) === 'ONGOING'
+                    ? 'success'
+                    : deriveEventStatus(event.start_at, event.end_at, event.status) === 'COMPLETED'
+                      ? 'neutral'
+                      : 'subtle'
+                }
+                className="px-3 py-1 text-[13px]"
+              >
+                {event.derived_status ??
+                  deriveEventStatus(event.start_at, event.end_at, event.status)}
               </Badge>
             </div>
 
+            <p className="mb-1.5 text-[14px] text-[var(--mu)]">
+              <i className="bi bi-clock mr-2" />
+              <strong className="text-[var(--tx)]">Schedule:</strong>{' '}
+              {formatEventTimeRangePkt(event.start_at, event.end_at, event.event_date)}
+            </p>
             <p className="mb-1.5 text-[14px] text-[var(--mu)]">
               <i className="bi bi-geo-alt mr-2" />
               <strong className="text-[var(--tx)]">Venue:</strong> {event.venue}
@@ -116,6 +151,19 @@ export function EventDetailClient({ eventId }: { eventId: string }) {
             {inviteError && (
               <AlertBanner tone="warning" icon="bi-exclamation-triangle" className="mb-4">
                 {inviteError}
+              </AlertBanner>
+            )}
+
+            {overlappingEvent && (
+              <AlertBanner tone="warning" icon="bi-calendar-x" className="mb-4">
+                Schedule overlap notice: This event overlaps with{' '}
+                <strong>{overlappingEvent.event_name}</strong> (
+                {formatEventTimeRangePkt(
+                  overlappingEvent.start_at,
+                  overlappingEvent.end_at,
+                  overlappingEvent.event_date
+                )}
+                ). You can still apply if you prefer.
               </AlertBanner>
             )}
 
