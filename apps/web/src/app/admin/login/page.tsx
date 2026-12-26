@@ -311,8 +311,8 @@ function AdminPortalContent() {
           activeTab === 'register' ? 'mx-auto w-full max-w-[540px]' : 'mx-auto w-full max-w-[430px]'
         }
       >
-        <div className="mb-3 text-center">
-          <div className="mb-1.5 flex justify-center">
+        <div className="mb-2 text-center">
+          <div className="mb-1 flex justify-center">
             <Badge variant="primary" className="gap-1.5 px-2.5 py-0.5 tracking-wide uppercase">
               <i className="bi bi-building-lock" aria-hidden="true" />
               Organization Portal
@@ -330,7 +330,7 @@ function AdminPortalContent() {
           <div
             role="tablist"
             aria-label="Admin authentication mode"
-            className="mx-auto mt-2.5 grid max-w-[290px] grid-cols-2 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-1"
+            className="mx-auto mt-2 grid max-w-[290px] grid-cols-2 rounded-[10px] border border-[var(--bd)] bg-[var(--bg)] p-1"
           >
             <button
               type="button"
@@ -369,7 +369,7 @@ function AdminPortalContent() {
               </AlertBanner>
             )}
 
-            <form onSubmit={loginForm.handleSubmit(onSignInSubmit)} className="space-y-2.5">
+            <form onSubmit={loginForm.handleSubmit(onSignInSubmit)} className="space-y-2">
               {!pendingOrgMode && (
                 <TenantSelector compact value={tenantSlug} onChange={setTenantSlug} />
               )}

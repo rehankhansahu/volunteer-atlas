@@ -21,7 +21,7 @@ export function AuthShell({
     <div className="flex min-h-dvh flex-col overflow-x-clip text-[var(--tx)]">
       <PublicNav compact hideAdminLink={hideAdminLink} />
 
-      <main className="flex flex-1 items-center justify-center px-3 py-3 sm:px-5 sm:py-3.5">
+      <main className="flex flex-1 items-center justify-center px-3 py-2 sm:px-5 sm:py-2.5">
         <SpotlightCard
           spotlight={false}
           className={cn(
@@ -32,7 +32,7 @@ export function AuthShell({
           <AuthBrandPanel variant={variant} />
           <div
             className={cn(
-              'relative z-[6] flex flex-col justify-center rounded-b-[12px] border-t border-[var(--bd)]/50 bg-[var(--sf)] px-5 py-4 sm:px-8 sm:py-5 md:col-span-7 md:rounded-r-[12px] md:rounded-bl-none md:border-t-0 lg:px-10 lg:py-5',
+              'relative z-[6] flex flex-col justify-center rounded-b-[12px] border-t border-[var(--bd)]/50 bg-[var(--sf)] px-5 py-3.5 sm:px-8 sm:py-4 md:col-span-7 md:rounded-r-[12px] md:rounded-bl-none md:border-t-0 lg:px-10 lg:py-4',
               contentClassName
             )}
           >

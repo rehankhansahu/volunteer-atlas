@@ -245,7 +245,7 @@ test.describe('Auth & Verify Redesign Verification', () => {
           expect(
             metrics.scrollHeight,
             `${route.key} [${theme}] @ ${vp.name} scrollHeight <= innerHeight`
-          ).toBeLessThanOrEqual(vp.height === 720 ? metrics.innerHeight + 24 : metrics.innerHeight);
+          ).toBeLessThanOrEqual(metrics.innerHeight);
 
           expect(
             metrics.scrollWidth,
