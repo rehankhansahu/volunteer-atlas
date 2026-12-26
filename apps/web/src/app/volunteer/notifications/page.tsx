@@ -76,42 +76,47 @@ export default function VolunteerNotificationsPage() {
         </Card>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => (
-            <Card key={item.id} className={item.is_read ? '' : 'border-[var(--ac-border)]'}>
-              <CardBody className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-[14.5px] font-semibold text-[var(--tx)]">
-                      {item.title}
-                    </span>
-                    {!item.is_read && <Badge variant="subtle">Unread</Badge>}
+          {items.map((item) => {
+            const isRead = Boolean(item.read_at);
+            return (
+              <Card key={item.id} className={isRead ? '' : 'border-[var(--ac-border)]'}>
+                <CardBody className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[14.5px] font-semibold text-[var(--tx)]">
+                        {item.title}
+                      </span>
+                      {!isRead && <Badge variant="subtle">Unread</Badge>}
+                    </div>
+                    <p className="m-0 text-[13.5px] text-[var(--mu)]">{item.body}</p>
+                    <div className="text-[12px] text-[var(--mu)]">
+                      {formatDate(item.created_at)}
+                    </div>
                   </div>
-                  <p className="m-0 text-[13.5px] text-[var(--mu)]">{item.body}</p>
-                  <div className="text-[12px] text-[var(--mu)]">{formatDate(item.created_at)}</div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {item.link && (
-                    <Link
-                      href={item.link}
-                      className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
-                    >
-                      Open
-                    </Link>
-                  )}
-                  {!item.is_read && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={markReadMutation.isPending}
-                      onClick={() => markReadMutation.mutate(item.id)}
-                    >
-                      Mark read
-                    </Button>
-                  )}
-                </div>
-              </CardBody>
-            </Card>
-          ))}
+                  <div className="flex items-center gap-2">
+                    {item.link && (
+                      <Link
+                        href={item.link}
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--bd)] bg-[var(--bg)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--tx)] no-underline hover:border-[var(--ac)] hover:text-[var(--ac)]"
+                      >
+                        Open
+                      </Link>
+                    )}
+                    {!isRead && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={markReadMutation.isPending}
+                        onClick={() => markReadMutation.mutate(item.id)}
+                      >
+                        Mark read
+                      </Button>
+                    )}
+                  </div>
+                </CardBody>
+              </Card>
+            );
+          })}
 
           {meta && meta.totalPages > 1 && (
             <div className="flex items-center justify-end gap-2 pt-2">

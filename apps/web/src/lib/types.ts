@@ -165,7 +165,6 @@ export interface NotificationItem {
   title: string;
   body: string;
   link: string | null;
-  is_read: boolean;
   read_at: string | null;
   created_at: string;
 }

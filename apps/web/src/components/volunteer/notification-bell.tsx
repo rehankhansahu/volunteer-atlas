@@ -161,43 +161,48 @@ export function NotificationBell() {
                 No notifications yet.
               </div>
             ) : (
-              items.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="menuitem"
-                  onClick={async () => {
-                    if (!item.is_read) {
-                      await markReadMutation.mutateAsync(item.id).catch(() => undefined);
-                    }
-                    setOpen(false);
-                    if (item.link) {
-                      router.push(item.link);
-                    }
-                  }}
-                  className={`flex w-full cursor-pointer items-start gap-2.5 border-b border-[var(--bd)] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[var(--ac-soft)] ${
-                    item.is_read ? 'bg-[var(--sf)]' : 'bg-[var(--ac-tint)]/40'
-                  }`}
-                >
-                  <span
-                    className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
-                      item.is_read ? 'bg-transparent' : 'bg-[var(--ac)]'
+              items.map((item) => {
+                const isRead = Boolean(item.read_at);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="menuitem"
+                    onClick={async () => {
+                      if (!isRead) {
+                        await markReadMutation.mutateAsync(item.id).catch(() => undefined);
+                      }
+                      setOpen(false);
+                      if (item.link) {
+                        router.push(item.link);
+                      }
+                    }}
+                    className={`flex w-full cursor-pointer items-start gap-2.5 border-b border-[var(--bd)] px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-[var(--ac-soft)] ${
+                      isRead ? 'bg-[var(--sf)]' : 'bg-[var(--ac-tint)]/40'
                     }`}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-[13px] font-semibold text-[var(--tx)]">
-                        {item.title}
-                      </span>
-                      <span className="shrink-0 text-[11px] text-[var(--mu)]">
-                        {formatNotifTime(item.created_at)}
-                      </span>
+                  >
+                    <span
+                      className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                        isRead ? 'bg-transparent' : 'bg-[var(--ac)]'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[13px] font-semibold text-[var(--tx)]">
+                          {item.title}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-[var(--mu)]">
+                          {formatNotifTime(item.created_at)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 line-clamp-2 text-[12px] text-[var(--mu)]">
+                        {item.body}
+                      </p>
                     </div>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] text-[var(--mu)]">{item.body}</p>
-                  </div>
-                </button>
-              ))
+                  </button>
+                );
+              })
             )}
           </div>
 
