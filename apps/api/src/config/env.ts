@@ -12,6 +12,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   DATABASE_URL_POOLED: z.string().min(1).optional(),
   REDIS_URL: z.string().min(1).optional(),
+  BROKER_DRIVER: z.enum(['redis', 'kafka']).default('redis'),
   KAFKA_BROKERS: z.string().optional(),
   KAFKA_USERNAME: z.string().optional(),
   KAFKA_PASSWORD: z.string().optional(),

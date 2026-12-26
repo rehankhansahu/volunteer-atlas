@@ -331,3 +331,12 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
   - `events.start_at` and `events.end_at` (`TIMESTAMPTZ` UTC) backfilled as `09:00–17:00 PKT` while preserving `event_date`.
   - Status (`UPCOMING`, `ONGOING`, `COMPLETED`) is derived at query time (no cron/scheduler).
   - Validation enforces `end > start`, `15 min – 14 days` duration, and future start on create; volunteer event details show non-blocking overlap warnings; QR check-in enforces `[start_at - 30m, end_at]` in production/development.
+
+---
+
+## Event Broker (`BROKER_DRIVER`: Redis Streams Default, Kafka Optional)
+
+- **Default (`BROKER_DRIVER=redis`):** Uses **Redis Streams** on the existing free-tier Upstash Redis (`va:stream:<topic>`, `MAXLEN ~ 1000`, consumer groups, `XACK`, exponential backoff retries, dead-letter stream `va:stream:<topic>:dlq` after 5 failed attempts with `BROKER_MESSAGE_DLQ` audit log, and 24-hour idempotency keys).
+  - **Command-efficient:** Zero tight `BLOCK` polling loops. Events dispatch in-process immediately after durable `XADD`; pending/stuck messages are swept once on startup and every 5 minutes (~48 idle commands/hour, <7% of Upstash's 500,000 free monthly commands).
+  - `/healthz` reports `broker: { driver: "redis-streams", ok: true }` and `status: "ready"` without requiring Kafka.
+- **Optional (`BROKER_DRIVER=kafka`):** Legacy Kafka implementation (`kafka.client.ts`, `kafka.producer.ts`, `kafka.consumer.ts`) and `docker-compose.yml` remain intact for local demos. Activate by setting `BROKER_DRIVER=kafka` together with `KAFKA_BROKERS` and SASL/SSL credentials.

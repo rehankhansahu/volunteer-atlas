@@ -1,4 +1,5 @@
 import type { Producer } from 'kafkajs';
+import { getActiveBrokerDriver, getEventBroker } from '../broker/index.js';
 import { insertAuditLogEntry } from '../modules/audit/audit.repository.js';
 import { logger } from '../utils/logger.js';
 import { ensureKafkaTopics, getKafkaClient } from './kafka.client.js';
@@ -51,7 +52,17 @@ async function getConnectedProducer(): Promise<Producer | null> {
   return producerConnectPromise;
 }
 
-async function publishMessage(topic: string, key: string, payload: unknown): Promise<boolean> {
+async function publishMessage(
+  topic: (typeof KAFKA_TOPICS)[keyof typeof KAFKA_TOPICS],
+  key: string,
+  payload: unknown
+): Promise<boolean> {
+  if (getActiveBrokerDriver() === 'redis') {
+    const broker = getEventBroker();
+    const res = await broker.publish(topic, key, payload);
+    return res.published;
+  }
+
   try {
     const producer = await getConnectedProducer();
     if (!producer) return false;

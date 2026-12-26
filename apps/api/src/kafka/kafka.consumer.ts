@@ -21,7 +21,7 @@ let consumerInstance: Consumer | null = null;
 const certsRepo = new CertificatesRepository();
 const automationService = new AutomationService();
 
-async function handleEmailMessage(payload: EmailEventPayload): Promise<void> {
+export async function handleEmailMessage(payload: EmailEventPayload): Promise<void> {
   try {
     const res = await sendTransactionalEmail(payload);
     logger.info(
@@ -47,7 +47,7 @@ async function handleEmailMessage(payload: EmailEventPayload): Promise<void> {
   }
 }
 
-async function handleCertificateMessage(payload: CertificateJobPayload): Promise<void> {
+export async function handleCertificateMessage(payload: CertificateJobPayload): Promise<void> {
   const cert = await certsRepo.findDetailedByIdInTenant(payload.certificateId, payload.tenantId);
   if (!cert || !cert.volunteer_name || !cert.event_name || !cert.event_date || !cert.venue) {
     return;
@@ -101,11 +101,11 @@ async function handleCertificateMessage(payload: CertificateJobPayload): Promise
   }
 }
 
-async function handleAuditMessage(payload: AuditEventPayload): Promise<void> {
+export async function handleAuditMessage(payload: AuditEventPayload): Promise<void> {
   await insertAuditLogEntry(payload);
 }
 
-async function handleAutomationMessage(payload: AutomationEventPayload): Promise<void> {
+export async function handleAutomationMessage(payload: AutomationEventPayload): Promise<void> {
   try {
     await automationService.deliverWebhook(payload.tenantId, {
       eventType: payload.eventType,

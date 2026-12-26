@@ -3,11 +3,11 @@ import cors from 'cors';
 import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import swaggerUi from 'swagger-ui-express';
+import { getEventBroker } from './broker/index.js';
 import { pingRedis } from './cache/redis.js';
 import { query } from './config/database.js';
 import { loadEnv } from './config/env.js';
 import { buildOpenApiSpec } from './docs/openapi.js';
-import { checkKafkaHealth } from './kafka/kafka.client.js';
 import { attachRequestId, errorHandler, notFoundHandler } from './middleware/error.middleware.js';
 import { httpLogger } from './middleware/logger.middleware.js';
 import { createApiRateLimiter } from './middleware/rate-limit.middleware.js';
@@ -71,19 +71,29 @@ export function createApp(): Express {
 
   app.get('/healthz', async (req: Request, res: Response) => {
     const deep = req.query.deep !== 'false';
-    const [postgres, redis, kafka] = await Promise.all([
+    const brokerInstance = getEventBroker();
+    const [postgres, redis, broker] = await Promise.all([
       checkPostgresHealth(),
       pingRedis(),
-      deep ? checkKafkaHealth() : Promise.resolve({ configured: false, ok: true, latencyMs: null }),
+      deep
+        ? brokerInstance.health()
+        : Promise.resolve({
+            driver: brokerInstance.name,
+            configured: true,
+            ok: true,
+            latencyMs: null,
+          }),
     ]);
 
     const redisRequired = Boolean(env.REDIS_URL);
     const healthy = postgres.ok && (!redisRequired || redis.ok);
     const statusLabel = !healthy
       ? 'degraded'
-      : kafka.configured && !kafka.ok
+      : broker.driver === 'kafka' && broker.configured && !broker.ok
         ? 'ready_kafka_degraded'
-        : 'ready';
+        : broker.configured && !broker.ok
+          ? 'ready_broker_degraded'
+          : 'ready';
 
     res.status(healthy ? 200 : 503).json({
       status: statusLabel,
@@ -93,7 +103,7 @@ export function createApp(): Express {
       dependencies: {
         postgres,
         redis: { configured: redisRequired, ...redis },
-        kafka,
+        broker,
       },
     });
   });
