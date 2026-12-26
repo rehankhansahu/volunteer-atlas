@@ -109,6 +109,7 @@ export function NotificationBell() {
         {unreadCount > 0 && (
           <span
             data-testid="notif-badge"
+            aria-hidden="true"
             className="absolute -top-1.5 -right-1.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[var(--ac)] px-1 py-0.5 text-[10px] leading-none font-bold text-white"
           >
             {badgeText}
