@@ -13,7 +13,7 @@ export async function GET() {
 
   try {
     const res = await fetch(tenantsEndpoint, {
-      next: { revalidate: 60 },
+      next: { revalidate: 60, tags: ['public-tenants'] },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) {

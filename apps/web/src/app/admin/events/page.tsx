@@ -11,11 +11,11 @@ import { useAuth, usePlatformStatus } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiFetch } from '@/lib/api';
 import { deriveEventStatus, formatEventTimeRangePkt } from '@/lib/event-time';
-import type { EventItem, PaginationMeta } from '@/lib/types';
+import type { EventItem, ManagedTenantItem, PaginationMeta } from '@/lib/types';
 
 function AdminEventsContent() {
   const { user } = useAuth();
@@ -27,9 +27,18 @@ function AdminEventsContent() {
 
   const page = Number(searchParams.get('page') ?? '1') || 1;
   const search = searchParams.get('search') ?? '';
+  const selectedTenantId = searchParams.get('tenantId') ?? '';
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const [searchInput, setSearchInput] = useState(search);
   const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
+
+  const { data: tenantsData } = useQuery({
+    queryKey: ['tenants', 'manage'],
+    enabled: isSuperAdmin,
+    queryFn: () => apiFetch<{ data: ManagedTenantItem[] }>('/tenants/manage'),
+  });
+  const managedTenants = tenantsData?.data ?? [];
 
   const updateParams = (updates: Record<string, string | number | undefined>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -40,7 +49,7 @@ function AdminEventsContent() {
     router.replace(`${pathname}?${next.toString()}`);
   };
 
-  const eventsQueryKey = ['events', 'admin', { page, search }];
+  const eventsQueryKey = ['events', 'admin', { page, search, tenantId: selectedTenantId }];
   const { data, isLoading } = useQuery({
     queryKey: eventsQueryKey,
     enabled: Boolean(user && user.role !== 'VOLUNTEER'),
@@ -49,6 +58,7 @@ function AdminEventsContent() {
         page: String(page),
         limit: '10',
         ...(search ? { search } : {}),
+        ...(isSuperAdmin && selectedTenantId ? { tenantId: selectedTenantId } : {}),
       });
       return apiFetch<{ data: EventItem[]; meta: PaginationMeta }>(`/events?${qs.toString()}`);
     },
@@ -97,6 +107,21 @@ function AdminEventsContent() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h5 className="m-0 text-[20px] font-bold text-[var(--tx)]">All Events</h5>
         <div className="flex flex-wrap items-center gap-2">
+          {isSuperAdmin && (
+            <Select
+              aria-label="Filter by organization"
+              value={selectedTenantId}
+              onChange={(e) => updateParams({ tenantId: e.target.value, page: 1 })}
+              className="w-[210px] py-1.5 text-[13px]"
+            >
+              <option value="">Default Organization</option>
+              {managedTenants.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.slug})
+                </option>
+              ))}
+            </Select>
+          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -269,10 +294,16 @@ function AdminEventsContent() {
         title="Delete Event"
         description={
           deleteTarget
-            ? `Delete "${deleteTarget.event_name}"? Related applications, roles, attendance, progress, tasks, and invitations will be removed. Any issued certificates remain verifiable as "Deleted Event".`
+            ? (deleteTarget.certificates_count ?? 0) > 0
+              ? `This event has ${deleteTarget.certificates_count} issued certificate(s). Delete "${deleteTarget.event_name}"? Related applications, roles, attendance, progress, tasks, and invitations will be removed. Issued certificates remain verifiable as "Deleted Event".`
+              : `Delete "${deleteTarget.event_name}"? Related applications, roles, attendance, progress, tasks, and invitations will be removed.`
             : ''
         }
-        confirmText={user?.role === 'SUPER_ADMIN' ? deleteTarget?.event_name : undefined}
+        confirmText={
+          deleteTarget && (deleteTarget.certificates_count ?? 0) > 0
+            ? deleteTarget.event_name
+            : undefined
+        }
         confirmLabel="Delete Event"
         isPending={deleteMutation.isPending}
         onCancel={() => setDeleteTarget(null)}

@@ -43,6 +43,7 @@ export interface EventItem {
   required_volunteers: number;
   approved_count?: number;
   applications_count?: number;
+  certificates_count?: number;
   my_application_status?: 'pending' | 'approved' | 'rejected' | null;
   created_at: string;
 }
