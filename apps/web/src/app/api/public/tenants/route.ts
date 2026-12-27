@@ -4,13 +4,15 @@ import type { TenantItem } from '@/lib/types';
 export const revalidate = 60;
 
 export async function GET() {
-  const apiUrl =
+  const rawApiUrl =
     process.env.API_INTERNAL_URL ||
     process.env.NEXT_PUBLIC_API_URL ||
     'http://localhost:4000/api/v1';
+  const base = rawApiUrl.replace(/\/+$/, '');
+  const tenantsEndpoint = base.endsWith('/api/v1') ? `${base}/tenants` : `${base}/api/v1/tenants`;
 
   try {
-    const res = await fetch(`${apiUrl.replace(/\/$/, '')}/tenants`, {
+    const res = await fetch(tenantsEndpoint, {
       next: { revalidate: 60 },
       signal: AbortSignal.timeout(8000),
     });
