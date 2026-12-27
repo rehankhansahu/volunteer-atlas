@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AuthField, AuthPasswordField } from '@/components/auth/auth-field';
@@ -13,6 +13,7 @@ import { useAuth } from '@/components/providers';
 import { TenantSelector } from '@/components/tenant-selector';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
+import { isWakeableError, warmupApiPing } from '@/lib/warmup';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
 const registerSchema = z
@@ -36,6 +37,11 @@ export default function VolunteerRegisterPage() {
   const { setSession } = useAuth();
   const [tenantSlug, setTenantSlug] = useState('comsats-welfare');
   const [serverError, setServerError] = useState<string | null>(null);
+  const [wakeNotice, setWakeNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    warmupApiPing();
+  }, []);
 
   const handleGoogleSignup = () => {
     if (!tenantSlug.trim()) {
@@ -56,26 +62,45 @@ export default function VolunteerRegisterPage() {
 
   const onSubmit = async (values: RegisterFormValues) => {
     setServerError(null);
+    setWakeNotice(null);
+    const slowTimer = window.setTimeout(() => {
+      setWakeNotice('Server jag raha hai, 30-60 second lag sakte hain...');
+    }, 3_000);
     try {
-      const res = await apiFetch<{
-        data: { accessToken: string; user: AuthUser; tenant: TenantItem };
-      }>('/auth/register', {
-        method: 'POST',
-        tenantSlug,
-        skipAuthRefresh: true,
-        body: JSON.stringify({
-          tenantSlug,
-          name: values.name,
-          email: values.email,
-          phone: values.phone,
-          department: values.department,
-          password: values.password,
-        }),
-      });
-      setSession(res.data);
-      router.push('/volunteer/dashboard');
-    } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : 'Registration failed');
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        try {
+          const res = await apiFetch<{
+            data: { accessToken: string; user: AuthUser; tenant: TenantItem };
+          }>('/auth/register', {
+            method: 'POST',
+            tenantSlug,
+            skipAuthRefresh: true,
+            body: JSON.stringify({
+              tenantSlug,
+              name: values.name,
+              email: values.email,
+              phone: values.phone,
+              department: values.department,
+              password: values.password,
+            }),
+          });
+          setWakeNotice(null);
+          setSession(res.data);
+          router.push('/volunteer/dashboard');
+          return;
+        } catch (err) {
+          const status = err instanceof ApiError ? err.status : undefined;
+          if (attempt === 1 && isWakeableError(status, err)) {
+            setWakeNotice('Server abhi so kar jag raha hai, dobara koshish ho rahi hai...');
+            continue;
+          }
+          setWakeNotice(null);
+          setServerError(err instanceof ApiError ? err.message : 'Registration failed');
+          return;
+        }
+      }
+    } finally {
+      window.clearTimeout(slowTimer);
     }
   };
 
@@ -90,6 +115,12 @@ export default function VolunteerRegisterPage() {
             Join an organization community on Volunteer Atlas.
           </p>
         </div>
+
+        {wakeNotice && (
+          <AlertBanner tone="warning" icon="bi-hourglass-split" className="mb-3 py-2 text-[12.5px]">
+            {wakeNotice}
+          </AlertBanner>
+        )}
 
         {serverError && (
           <AlertBanner

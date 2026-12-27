@@ -7,6 +7,7 @@ function createPool(connectionString: string, maxConnections = 10): Pool {
   const useSsl = !connectionString.includes('sslmode=disable');
   return new Pool({
     connectionString,
+    min: 0,
     max: maxConnections,
     idleTimeoutMillis: 30_000,
     connectionTimeoutMillis: 10_000,

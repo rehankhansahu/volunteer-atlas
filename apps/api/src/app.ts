@@ -67,6 +67,29 @@ export function createApp(): Express {
   app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(sanitizeInputs);
+
+  // Lightweight DB-free, Redis-free keep-alive ping (safe for free external pingers so Neon stays asleep)
+  const pingBuckets = new Map<string, { count: number; resetAt: number }>();
+  app.get('/ping', (req: Request, res: Response) => {
+    const ip = req.ip || 'unknown';
+    const now = Date.now();
+    const entry = pingBuckets.get(ip);
+    if (!entry || entry.resetAt <= now) {
+      pingBuckets.set(ip, { count: 1, resetAt: now + 60_000 });
+    } else if (entry.count >= 60) {
+      res.status(429).json({ ok: false, error: 'Too many ping requests' });
+      return;
+    } else {
+      entry.count += 1;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(200).json({
+      ok: true,
+      service: 'volunteer-atlas-api',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
   app.use('/api/v1', createApiRateLimiter());
 
   app.get('/healthz', async (req: Request, res: Response) => {

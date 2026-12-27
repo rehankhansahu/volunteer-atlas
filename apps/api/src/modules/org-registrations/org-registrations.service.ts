@@ -177,7 +177,7 @@ export class OrgRegistrationsService {
     });
 
     const env = loadEnv();
-    const verifyUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/login?tab=register&verify=${encodeURIComponent(rawVerifyToken)}`;
+    const verifyUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/verify-email?token=${encodeURIComponent(rawVerifyToken)}`;
 
     void publishEmailEvent({
       type: 'ORG_VERIFY_EMAIL',

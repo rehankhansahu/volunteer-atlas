@@ -19,7 +19,19 @@ export function TenantSelector({
 }) {
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ['tenants'],
+    staleTime: 60_000,
     queryFn: async () => {
+      try {
+        const edgeRes = await fetch('/api/public/tenants', { cache: 'force-cache' });
+        if (edgeRes.ok) {
+          const json = (await edgeRes.json()) as { data?: TenantItem[] };
+          if (Array.isArray(json.data) && json.data.length > 0) {
+            return json.data;
+          }
+        }
+      } catch {
+        // Fallback to direct API call below
+      }
       const res = await apiFetch<{ data: TenantItem[] }>('/tenants', { skipAuthRefresh: true });
       return res.data;
     },

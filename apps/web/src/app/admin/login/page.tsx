@@ -14,6 +14,7 @@ import { TenantSelector } from '@/components/tenant-selector';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
+import { warmupApiPing } from '@/lib/warmup';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
 const adminLoginSchema = z.object({
@@ -98,9 +99,9 @@ function AdminPortalContent() {
   const [regNotice, setRegNotice] = useState<string | null>(null);
   const [googleDraftLoading, setGoogleDraftLoading] = useState(false);
 
-  // Silently wake up Render free-tier API when user lands on /admin/login
+  // Silently wake up Render free-tier API via DB-free /ping when user lands on /admin/login
   useEffect(() => {
-    void fetch('/api/v1/platform/status', { cache: 'no-store' }).catch(() => undefined);
+    warmupApiPing();
   }, []);
 
   useEffect(() => {

@@ -340,3 +340,11 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
   - **Command-efficient:** Zero tight `BLOCK` polling loops. Events dispatch in-process immediately after durable `XADD`; pending/stuck messages are swept once on startup and every 5 minutes (~48 idle commands/hour, <7% of Upstash's 500,000 free monthly commands).
   - `/healthz` reports `broker: { driver: "redis-streams", ok: true }` and `status: "ready"` without requiring Kafka.
 - **Optional (`BROKER_DRIVER=kafka`):** Legacy Kafka implementation (`kafka.client.ts`, `kafka.producer.ts`, `kafka.consumer.ts`) and `docker-compose.yml` remain intact for local demos. Activate by setting `BROKER_DRIVER=kafka` together with `KAFKA_BROKERS` and SASL/SSL credentials.
+
+---
+
+## Free-Tier Performance & Keep-Alive (`/ping`)
+
+- **DB-free keep-alive endpoint:** `GET https://volunteer-atlas-api.onrender.com/ping` returns `200 { ok: true }` with **zero PostgreSQL or Redis calls** (rate-limited `60/min/IP`).
+- **Recommended free external pinger:** Create a free monitor on **UptimeRobot** or **cron-job.org** hitting `https://volunteer-atlas-api.onrender.com/ping` every **10 minutes**. This keeps Render free tier awake (within `750` instance hours/month) while allowing **Neon Postgres** (`min: 0`, `idleTimeoutMillis: 30_000`) to scale to zero when idle.
+- **Instant dropdown & email verify:** Organization dropdown uses Next.js ISR-cached `/api/public/tenants` (`revalidate = 60`), auth pages fire a silent best-effort `/ping` warmup, and `/admin/verify-email?token=...` renders immediately with automatic retries on `504` wake-up.

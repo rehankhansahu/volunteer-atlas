@@ -13,6 +13,7 @@ import { useAuth } from '@/components/providers';
 import { TenantSelector } from '@/components/tenant-selector';
 import { Button } from '@/components/ui/button';
 import { ApiError, apiFetch } from '@/lib/api';
+import { isWakeableError, warmupApiPing } from '@/lib/warmup';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
 const loginSchema = z.object({
@@ -28,6 +29,11 @@ export default function VolunteerLoginPage() {
   const [tenantSlug, setTenantSlug] = useState('comsats-welfare');
   const [nextPath, setNextPath] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
+  const [wakeNotice, setWakeNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    warmupApiPing();
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -47,29 +53,48 @@ export default function VolunteerLoginPage() {
 
   const onSubmit = async (values: LoginFormValues) => {
     setServerError(null);
+    setWakeNotice(null);
+    const slowTimer = window.setTimeout(() => {
+      setWakeNotice('Server jag raha hai, 30-60 second lag sakte hain...');
+    }, 3_000);
     try {
-      const res = await apiFetch<{
-        data: { accessToken: string; user: AuthUser; tenant: TenantItem };
-      }>('/auth/login', {
-        method: 'POST',
-        tenantSlug,
-        skipAuthRefresh: true,
-        body: JSON.stringify({
-          tenantSlug,
-          email: values.email,
-          password: values.password,
-        }),
-      });
-      setSession(res.data);
-      const nextParam =
-        typeof window !== 'undefined'
-          ? new URLSearchParams(window.location.search).get('next')
-          : null;
-      const safeNext =
-        nextParam && nextParam.startsWith('/volunteer') ? nextParam : '/volunteer/dashboard';
-      router.push(safeNext);
-    } catch (err) {
-      setServerError(err instanceof ApiError ? err.message : 'Unable to sign in');
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        try {
+          const res = await apiFetch<{
+            data: { accessToken: string; user: AuthUser; tenant: TenantItem };
+          }>('/auth/login', {
+            method: 'POST',
+            tenantSlug,
+            skipAuthRefresh: true,
+            body: JSON.stringify({
+              tenantSlug,
+              email: values.email,
+              password: values.password,
+            }),
+          });
+          setWakeNotice(null);
+          setSession(res.data);
+          const nextParam =
+            typeof window !== 'undefined'
+              ? new URLSearchParams(window.location.search).get('next')
+              : null;
+          const safeNext =
+            nextParam && nextParam.startsWith('/volunteer') ? nextParam : '/volunteer/dashboard';
+          router.push(safeNext);
+          return;
+        } catch (err) {
+          const status = err instanceof ApiError ? err.status : undefined;
+          if (attempt === 1 && isWakeableError(status, err)) {
+            setWakeNotice('Server abhi so kar jag raha hai, dobara koshish ho rahi hai...');
+            continue;
+          }
+          setWakeNotice(null);
+          setServerError(err instanceof ApiError ? err.message : 'Unable to sign in');
+          return;
+        }
+      }
+    } finally {
+      window.clearTimeout(slowTimer);
     }
   };
 
@@ -84,6 +109,12 @@ export default function VolunteerLoginPage() {
             Sign in to your Volunteer Atlas organization workspace.
           </p>
         </div>
+
+        {wakeNotice && (
+          <AlertBanner tone="warning" icon="bi-hourglass-split" className="mb-3.5 py-2">
+            {wakeNotice}
+          </AlertBanner>
+        )}
 
         {serverError && (
           <AlertBanner tone="danger" icon="bi-exclamation-triangle" className="mb-3.5 py-2">
