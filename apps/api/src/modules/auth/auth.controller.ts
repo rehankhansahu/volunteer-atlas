@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { loadEnv } from '../../config/env.js';
-import { badRequest, unauthorized } from '../../utils/errors.js';
+import { AppError, badRequest, unauthorized } from '../../utils/errors.js';
 import { verifyOAuthState, type OAuthFlowMode } from '../../utils/jwt.js';
 import { AuthService } from './auth.service.js';
 
@@ -266,7 +266,20 @@ export class AuthController {
         res.redirect(302, `${env.FRONTEND_URL}/admin/login?${params.toString()}`);
         return;
       }
-      res.redirect(302, `${env.FRONTEND_URL}/auth/callback?error=oauth_failed`);
+      const errCode =
+        err instanceof AppError
+          ? ({
+              EMAIL_IS_VOLUNTEER: 'email_is_volunteer',
+              ADMIN_NOT_REGISTERED: 'admin_not_registered',
+              ADMIN_OAUTH_DENIED: 'admin_oauth_denied',
+              EMAIL_NOT_VERIFIED: 'email_not_verified',
+              TENANT_NOT_APPROVED: 'tenant_not_approved',
+              TENANT_INACTIVE: 'tenant_inactive',
+              INVALID_OAUTH_STATE: 'session_expired',
+              INVALID_OAUTH_NONCE: 'session_expired',
+            }[err.code] ?? 'oauth_failed')
+          : 'oauth_failed';
+      res.redirect(302, `${env.FRONTEND_URL}/auth/callback?error=${errCode}`);
     }
   };
 

@@ -676,17 +676,40 @@ export class AuthService {
     }
     if (!user) {
       user = await this.authRepo.findUserByIdentifierInTenant(input.email, input.tenantId);
-      if (user && user.role === 'TENANT_ADMIN') {
+      if (user && user.role === 'TENANT_ADMIN' && user.is_active) {
         await this.authRepo.linkOAuthAccount({
           tenantId: input.tenantId,
           userId: user.id,
           provider: 'google',
           providerUserId: input.sub,
         });
+        void publishAuditEvent({
+          tenantId: input.tenantId,
+          actorUserId: user.id,
+          action: 'OAUTH_LINKED',
+          entityType: 'user',
+          entityId: user.id,
+          metadata: { provider: 'google', role: user.role },
+          timestamp: new Date().toISOString(),
+        });
       }
     }
 
-    if (!user || !user.is_active || user.role !== 'TENANT_ADMIN') {
+    if (!user) {
+      throw unauthorized(
+        'No active organization admin account found for this Google account.',
+        'ADMIN_NOT_REGISTERED'
+      );
+    }
+
+    if (user.role === 'VOLUNTEER') {
+      throw forbidden(
+        'This email is registered as a volunteer in the selected organization.',
+        'EMAIL_IS_VOLUNTEER'
+      );
+    }
+
+    if (!user.is_active || user.role !== 'TENANT_ADMIN') {
       throw unauthorized(
         'No active organization admin account found for this Google account.',
         'ADMIN_OAUTH_DENIED'

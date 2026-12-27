@@ -8,16 +8,75 @@ import { useAuth } from '@/components/providers';
 import { apiFetch } from '@/lib/api';
 import type { AuthUser, TenantItem } from '@/lib/types';
 
+const OAUTH_ERROR_MESSAGES: Record<
+  string,
+  { message: string; backHref: string; backLabel: string }
+> = {
+  oauth_cancelled: {
+    message: 'Google sign-in was cancelled or denied.',
+    backHref: '/volunteer/login',
+    backLabel: 'Back to Login',
+  },
+  email_is_volunteer: {
+    message:
+      'Yeh email is organization mein volunteer ke taur par registered hai. Admin login ke liye apni approved organization select karein ya doosra email use karein.',
+    backHref: '/admin/login',
+    backLabel: 'Back to Admin Login',
+  },
+  admin_not_registered: {
+    message:
+      'Is Google account ke liye selected organization mein koi admin account nahi mila. Pehle sahi organization select karein ya apni organization register karein.',
+    backHref: '/admin/login',
+    backLabel: 'Back to Admin Login',
+  },
+  admin_oauth_denied: {
+    message:
+      'Is Google account ko admin login ki ijazat nahi hai. Email aur password se login karein.',
+    backHref: '/admin/login',
+    backLabel: 'Back to Admin Login',
+  },
+  email_not_verified: {
+    message: 'Google account email verified nahi hai.',
+    backHref: '/volunteer/login',
+    backLabel: 'Back to Login',
+  },
+  tenant_not_approved: {
+    message: 'Aap ki organization abhi SuperAdmin review mein hai ya approve nahi hui.',
+    backHref: '/admin/login',
+    backLabel: 'Back to Admin Login',
+  },
+  tenant_inactive: {
+    message: 'Yeh organization abhi inactive ya suspended hai.',
+    backHref: '/admin/login',
+    backLabel: 'Back to Admin Login',
+  },
+  session_expired: {
+    message: 'Google sign-in session expire ho gaya hai. Dobara koshish karein.',
+    backHref: '/admin/login',
+    backLabel: 'Back to Login',
+  },
+  oauth_failed: {
+    message: 'Google sign-in mukammal nahi ho saka. Dobara koshish karein.',
+    backHref: '/volunteer/login',
+    backLabel: 'Back to Login',
+  },
+};
+
 function CallbackInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { setSession } = useAuth();
   const [error, setError] = useState<string | null>(null);
+  const [backHref, setBackHref] = useState('/volunteer/login');
+  const [backLabel, setBackLabel] = useState('Back to Login');
 
   useEffect(() => {
     const errParam = searchParams.get('error');
     if (errParam) {
-      setError('Google sign-in was cancelled or denied.');
+      const info = OAUTH_ERROR_MESSAGES[errParam] ?? OAUTH_ERROR_MESSAGES.oauth_failed;
+      setError(info.message);
+      setBackHref(info.backHref);
+      setBackLabel(info.backLabel);
       return;
     }
 
@@ -75,8 +134,8 @@ function CallbackInner() {
             <h1 className="mb-1.5 text-[22px] font-bold text-[var(--tx)]">Sign-In Failed</h1>
             <p className="mb-5 text-[13.5px] leading-relaxed text-[var(--mu)]">{error}</p>
             <div className="flex flex-wrap items-center justify-center gap-2.5">
-              <Link href="/volunteer/login" className="btn-clean no-underline">
-                Back to Login
+              <Link href={backHref} className="btn-clean no-underline">
+                {backLabel}
               </Link>
               <Link
                 href="/"
