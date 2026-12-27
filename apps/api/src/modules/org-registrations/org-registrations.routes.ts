@@ -113,6 +113,18 @@ export function createOrgRegistrationsRouter(): Router {
     })
   );
 
+  router.delete(
+    '/archive-history/:id',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(async (req: Request, res: Response) => {
+      if (!req.user) throw unauthorized('Authentication required');
+      const data = await service.deleteArchiveSummary(paramString(req.params.id), req.user.sub);
+      res.status(200).json({ data });
+    })
+  );
+
   router.post(
     '/:id/purge-rejected',
     requireAuth,

@@ -139,6 +139,37 @@ export default function SuperAdminOrgRequestsPage() {
     },
   });
 
+  const deleteArchiveMutation = useMutation({
+    mutationFn: async (id: string) =>
+      apiFetch(`/org-registrations/archive-history/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      }),
+    onMutate: async (id) => {
+      setBannerError(null);
+      await queryClient.cancelQueries({ queryKey: ['org-registrations', 'archive-history'] });
+      const prev = queryClient.getQueryData<typeof archiveData>([
+        'org-registrations',
+        'archive-history',
+      ]);
+      if (prev) {
+        queryClient.setQueryData(
+          ['org-registrations', 'archive-history'],
+          prev.filter((item) => item.id !== id)
+        );
+      }
+      return { prev };
+    },
+    onError: (err, _id, ctx) => {
+      if (ctx?.prev) {
+        queryClient.setQueryData(['org-registrations', 'archive-history'], ctx.prev);
+      }
+      setBannerError(err instanceof ApiError ? err.message : 'Unable to delete archive summary');
+    },
+    onSuccess: () => {
+      setBannerSuccess('Archive summary row removed.');
+    },
+  });
+
   const rejectMutation = useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) =>
       apiFetch(`/org-registrations/${id}/reject`, {
@@ -251,6 +282,7 @@ export default function SuperAdminOrgRequestsPage() {
                     <th className="px-4 py-3">Events</th>
                     <th className="px-4 py-3">Volunteers</th>
                     <th className="px-4 py-3">Certificates</th>
+                    <th className="px-4 py-3">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -270,6 +302,17 @@ export default function SuperAdminOrgRequestsPage() {
                       <td className="px-4 py-3 text-[var(--tx)]">{item.events_count}</td>
                       <td className="px-4 py-3 text-[var(--tx)]">{item.volunteers_count}</td>
                       <td className="px-4 py-3 text-[var(--tx)]">{item.certificates_count}</td>
+                      <td className="px-4 py-3">
+                        <Button
+                          variant="outlineDanger"
+                          size="sm"
+                          disabled={isReadOnly || deleteArchiveMutation.isPending}
+                          onClick={() => deleteArchiveMutation.mutate(item.id)}
+                        >
+                          <i className="bi bi-trash" aria-hidden="true" />
+                          Delete
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

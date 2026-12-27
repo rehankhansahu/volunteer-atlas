@@ -5,6 +5,7 @@ import {
   invalidateTenantEventsCache,
 } from '../../cache/cache-keys.js';
 import { getRedisClient } from '../../cache/redis.js';
+import { query } from '../../config/database.js';
 import { loadEnv } from '../../config/env.js';
 import { publishAuditEvent, publishEmailEvent } from '../../kafka/kafka.producer.js';
 import { emitOrgRegistrationUpdated } from '../../sockets/socket.emitter.js';
@@ -566,6 +567,34 @@ export class OrgRegistrationsService {
 
   async listArchiveSummaries() {
     return this.repo.listArchiveSummaries();
+  }
+
+  async deleteArchiveSummary(
+    id: string,
+    actorUserId: string
+  ): Promise<{ deleted: true; id: string }> {
+    const res = await query<{ id: string; slug: string }>(
+      `DELETE FROM organization_archive_summary WHERE id = $1 RETURNING id, slug`,
+      [id]
+    );
+    if (!res.rows[0]) {
+      throw notFound('Archive summary not found');
+    }
+    const rootRes = await query<{ id: string }>(
+      `SELECT id FROM tenants WHERE slug = 'comsats-welfare' LIMIT 1`
+    );
+    if (rootRes.rows[0]) {
+      void publishAuditEvent({
+        tenantId: rootRes.rows[0].id,
+        actorUserId,
+        action: 'ARCHIVE_SUMMARY_DELETED',
+        entityType: 'organization_archive_summary',
+        entityId: null,
+        metadata: { slug: res.rows[0].slug },
+        timestamp: new Date().toISOString(),
+      });
+    }
+    return { deleted: true, id: res.rows[0].id };
   }
 
   async purgeRejectedBySuperAdmin(requestId: string, archiveDownloaded: boolean) {

@@ -11,6 +11,11 @@ const listUsersQuerySchema = paginationQuerySchema.extend({
   sortBy: z.enum(['name', 'created_at', 'department']).default('created_at'),
 });
 
+const listManagedUsersQuerySchema = paginationQuerySchema.extend({
+  tenantSlug: z.string().trim().max(100).optional(),
+  role: z.enum(['SUPER_ADMIN', 'TENANT_ADMIN', 'VOLUNTEER']).optional(),
+});
+
 export class UsersController {
   constructor(private readonly service = new UsersService()) {}
 
@@ -49,6 +54,18 @@ export class UsersController {
     if (!req.user || !req.tenant) throw unauthorized();
     const data = await this.service.getVolunteerDashboard(req.user.sub, req.tenant.id);
     res.status(200).json({ data });
+  };
+
+  listManaged = async (req: Request, res: Response): Promise<void> => {
+    const q = listManagedUsersQuerySchema.parse(req.query);
+    const result = await this.service.listAllUsersManaged({
+      page: q.page,
+      limit: q.limit,
+      search: q.search,
+      tenantSlug: q.tenantSlug,
+      role: q.role,
+    });
+    res.status(200).json({ data: result.items, meta: result.meta });
   };
 
   deleteById = async (req: Request, res: Response): Promise<void> => {

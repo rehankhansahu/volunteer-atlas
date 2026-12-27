@@ -21,6 +21,14 @@ export function createUsersRouter(): Router {
   );
 
   router.get(
+    '/manage',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(controller.listManaged)
+  );
+
+  router.get(
     '/:id',
     requireAuth,
     resolveTenant(),

@@ -37,6 +37,11 @@ const updateTenantSchema = z.object({
   isActive: z.boolean().optional(),
 });
 
+const deleteTenantSchema = z.object({
+  confirmSlug: z.string().trim().min(1, 'Please type the organization slug to confirm'),
+  archiveDownloaded: z.boolean().default(false),
+});
+
 export class TenantsController {
   constructor(
     private readonly service = new TenantsService(),
@@ -98,5 +103,16 @@ export class TenantsController {
       requestId: req.requestId,
     });
     res.status(200).json({ data: tenant });
+  };
+
+  remove = async (req: Request, res: Response): Promise<void> => {
+    if (!req.user) throw unauthorized();
+    const body = deleteTenantSchema.parse(req.body ?? {});
+    const data = await this.service.deleteTenantBySuperAdmin(paramString(req.params.id), body, {
+      userId: req.user.sub,
+      tenantId: req.user.tenantId,
+      requestId: req.requestId,
+    });
+    res.status(200).json({ data });
   };
 }

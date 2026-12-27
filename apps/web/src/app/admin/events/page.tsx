@@ -4,9 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
-import { EmptyState } from '@/components/clean-pro';
+import { AlertBanner, EmptyState } from '@/components/clean-pro';
+import { ConfirmDeleteDialog } from '@/components/clean-pro/confirm-delete-dialog';
 import { AdminShell } from '@/components/layouts/admin-shell';
-import { useAuth } from '@/components/providers';
+import { useAuth, usePlatformStatus } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,6 +19,7 @@ import type { EventItem, PaginationMeta } from '@/lib/types';
 
 function AdminEventsContent() {
   const { user } = useAuth();
+  const { isReadOnly } = usePlatformStatus();
   const queryClient = useQueryClient();
   const router = useRouter();
   const pathname = usePathname();
@@ -26,6 +28,8 @@ function AdminEventsContent() {
   const page = Number(searchParams.get('page') ?? '1') || 1;
   const search = searchParams.get('search') ?? '';
   const [searchInput, setSearchInput] = useState(search);
+  const [deleteTarget, setDeleteTarget] = useState<EventItem | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
   const updateParams = (updates: Record<string, string | number | undefined>) => {
     const next = new URLSearchParams(searchParams.toString());
@@ -36,8 +40,9 @@ function AdminEventsContent() {
     router.replace(`${pathname}?${next.toString()}`);
   };
 
+  const eventsQueryKey = ['events', 'admin', { page, search }];
   const { data, isLoading } = useQuery({
-    queryKey: ['events', 'admin', { page, search }],
+    queryKey: eventsQueryKey,
     enabled: Boolean(user && user.role !== 'VOLUNTEER'),
     queryFn: async () => {
       const qs = new URLSearchParams({
@@ -50,8 +55,35 @@ function AdminEventsContent() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => apiFetch(`/events/${id}`, { method: 'DELETE' }),
+    mutationFn: (ev: EventItem) =>
+      apiFetch(`/events/${ev.id}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ confirmEventName: ev.event_name }),
+      }),
+    onMutate: async (ev) => {
+      setFeedback(null);
+      await queryClient.cancelQueries({ queryKey: eventsQueryKey });
+      const prev = queryClient.getQueryData<{ data: EventItem[]; meta: PaginationMeta }>(
+        eventsQueryKey
+      );
+      if (prev) {
+        queryClient.setQueryData(eventsQueryKey, {
+          ...prev,
+          data: prev.data.filter((item) => item.id !== ev.id),
+        });
+      }
+      return { prev };
+    },
+    onError: (err, _ev, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(eventsQueryKey, ctx.prev);
+      setFeedback({
+        type: 'error',
+        msg: err instanceof Error ? err.message : 'Unable to delete event',
+      });
+    },
     onSuccess: () => {
+      setDeleteTarget(null);
+      setFeedback({ type: 'success', msg: 'Event deleted successfully.' });
       void queryClient.invalidateQueries({ queryKey: ['events'] });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
     },
@@ -92,6 +124,16 @@ function AdminEventsContent() {
           </Link>
         </div>
       </div>
+
+      {feedback && (
+        <AlertBanner
+          tone={feedback.type === 'success' ? 'success' : 'danger'}
+          icon={feedback.type === 'success' ? 'bi-check-circle' : 'bi-exclamation-triangle'}
+          className="mb-4"
+        >
+          {feedback.msg}
+        </AlertBanner>
+      )}
 
       {isLoading ? (
         <Card className="p-5">
@@ -181,11 +223,8 @@ function AdminEventsContent() {
                             size="sm"
                             className="px-2.5 py-1"
                             title="Delete"
-                            onClick={() => {
-                              if (window.confirm('Delete this event?')) {
-                                deleteMutation.mutate(event.id);
-                              }
-                            }}
+                            disabled={isReadOnly || deleteMutation.isPending}
+                            onClick={() => setDeleteTarget(event)}
                           >
                             <i className="bi bi-trash" />
                           </Button>
@@ -224,6 +263,23 @@ function AdminEventsContent() {
           )}
         </>
       )}
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Event"
+        description={
+          deleteTarget
+            ? `Delete "${deleteTarget.event_name}"? Related applications, roles, attendance, progress, tasks, and invitations will be removed. Any issued certificates remain verifiable as "Deleted Event".`
+            : ''
+        }
+        confirmText={user?.role === 'SUPER_ADMIN' ? deleteTarget?.event_name : undefined}
+        confirmLabel="Delete Event"
+        isPending={deleteMutation.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) deleteMutation.mutate(deleteTarget);
+        }}
+      />
     </AdminShell>
   );
 }

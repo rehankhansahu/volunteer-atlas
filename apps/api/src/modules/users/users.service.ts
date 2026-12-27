@@ -2,8 +2,14 @@ import { cacheAside, type CacheAsideResult } from '../../cache/cache-aside.js';
 import { buildAdminDashboardKey, CACHE_TTL } from '../../cache/cache-keys.js';
 import { getRedisClient } from '../../cache/redis.js';
 import { toSafeUser, type SafeUser } from '../../domain/types.js';
+import { disconnectUserSockets } from '../../sockets/socket.server.js';
 import { forbidden, notFound } from '../../utils/errors.js';
 import { buildPaginatedResult, type PaginatedResult } from '../../utils/pagination.js';
+import {
+  acquireSuperAdminDeleteLock,
+  checkSuperAdminDeleteRateLimit,
+  releaseSuperAdminDeleteLock,
+} from '../../utils/superadmin-delete-guard.js';
 import {
   UsersRepository,
   type AdminDashboardStats,
@@ -62,10 +68,24 @@ export class UsersService {
     return { stats, volunteer: toSafeUser(user) };
   }
 
+  async listAllUsersManaged(input: {
+    page: number;
+    limit: number;
+    search?: string;
+    tenantSlug?: string;
+    role?: string;
+  }) {
+    const { rows, total } = await this.repo.listAllUsersManaged(input);
+    return buildPaginatedResult(rows, total, input.page, input.limit);
+  }
+
   async deleteUserBySuperAdmin(
     userId: string,
     actorUserId: string
   ): Promise<{ deleted: true; id: string; tenantId: string }> {
+    if (userId === actorUserId) {
+      throw forbidden('You cannot delete your own SuperAdmin account');
+    }
     const target = await this.repo.findByIdAnyTenant(userId);
     if (!target) {
       throw notFound('User not found');
@@ -73,16 +93,24 @@ export class UsersService {
     if (target.role === 'SUPER_ADMIN') {
       throw forbidden('Cannot delete a SuperAdmin account');
     }
-    await this.repo.deleteUserHardTransaction(
-      target.id,
-      target.tenant_id,
-      target.role,
-      actorUserId
-    );
-    const redis = getRedisClient();
-    if (redis) {
-      await redis.del(buildAdminDashboardKey(target.tenant_id)).catch(() => undefined);
+
+    await checkSuperAdminDeleteRateLimit(actorUserId);
+    const lockToken = await acquireSuperAdminDeleteLock();
+    try {
+      await this.repo.deleteUserHardTransaction(
+        target.id,
+        target.tenant_id,
+        target.role,
+        actorUserId
+      );
+      disconnectUserSockets(target.tenant_id, target.id);
+      const redis = getRedisClient();
+      if (redis) {
+        void redis.del(buildAdminDashboardKey(target.tenant_id)).catch(() => undefined);
+      }
+      return { deleted: true, id: target.id, tenantId: target.tenant_id };
+    } finally {
+      await releaseSuperAdminDeleteLock(lockToken);
     }
-    return { deleted: true, id: target.id, tenantId: target.tenant_id };
   }
 }

@@ -348,3 +348,13 @@ Volunteer Atlas uses Google OAuth 2.0 (`openid`, `email`, `profile`) routed thro
 - **DB-free keep-alive endpoint:** `GET https://volunteer-atlas-api.onrender.com/ping` returns `200 { ok: true }` with **zero PostgreSQL or Redis calls** (rate-limited `60/min/IP`).
 - **Recommended free external pinger:** Create a free monitor on **UptimeRobot** or **cron-job.org** hitting `https://volunteer-atlas-api.onrender.com/ping` every **10 minutes**. This keeps Render free tier awake (within `750` instance hours/month) while allowing **Neon Postgres** (`min: 0`, `idleTimeoutMillis: 30_000`) to scale to zero when idle.
 - **Instant dropdown & email verify:** Organization dropdown uses Next.js ISR-cached `/api/public/tenants` (`revalidate = 60`), auth pages fire a silent best-effort `/ping` warmup, and `/admin/verify-email?token=...` renders immediately with automatic retries on `504` wake-up.
+
+---
+
+## SuperAdmin Delete Controls & Safety Rules
+
+All destructive actions require **`SUPER_ADMIN`** (`401` unauthenticated, `403` otherwise, `503` in Read-Only Mode), run inside a single DB transaction protected by a Redis lock + `30 deletes/hour` rate limit, and write PII-free `audit_logs` entries:
+- **Organizations (`DELETE /api/v1/tenants/:id`):** Root `comsats-welfare` is protected (`403 ROOT_TENANT_PROTECTED`). Requires TXT export download (`archiveDownloaded: true`) and typed `slug` confirmation (`confirmSlug`). Saves PII-free counts to `organization_archive_summary`, anonymizes old tenant audit entries, logs `TENANT_DELETED`, and clears Redis keys.
+- **Users (`GET /api/v1/users/manage`, `DELETE /api/v1/users/:id` — `/admin/super/users`):** Cross-tenant search/filter/pagination. SuperAdmin cannot delete themselves or any `SUPER_ADMIN` (`403`). Issued certificates are **retained** with `volunteer_name_snapshot = 'Deleted Volunteer'` and `volunteer_id = NULL` so QR verification stays valid without PII. Revokes refresh tokens and disconnects live Socket.IO sockets.
+- **Events (`DELETE /api/v1/events/:id`):** SuperAdmin cross-tenant delete with `confirmEventName` check when certificates exist; retained certificates switch to `event_name_snapshot = 'Deleted Event'` and `event_id = NULL`.
+- **Archive Summary (`DELETE /api/v1/org-registrations/archive-history/:id`):** Deletes only the PII-free summary row.

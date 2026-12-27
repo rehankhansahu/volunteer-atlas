@@ -50,16 +50,16 @@ export class CertificatesRepository {
          c.certificate_code,
          c.issue_date,
          c.pdf_status,
-         u.name AS volunteer_name,
-         u.department AS volunteer_department,
-         e.event_name,
-         e.event_date,
-         e.venue,
-         t.name AS organization_name,
-         t.slug AS organization_slug
+         COALESCE(u.name, c.volunteer_name_snapshot, 'Deleted Volunteer') AS volunteer_name,
+         CASE WHEN u.id IS NULL THEN NULL ELSE u.department END AS volunteer_department,
+         COALESCE(e.event_name, c.event_name_snapshot, 'Deleted Event') AS event_name,
+         COALESCE(e.event_date, c.issue_date) AS event_date,
+         COALESCE(e.venue, 'N/A') AS venue,
+         COALESCE(t.name, c.organization_name_snapshot, 'Volunteer Atlas') AS organization_name,
+         COALESCE(t.slug, 'archived') AS organization_slug
        FROM certificates c
-       JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
-       JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
+       LEFT JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
+       LEFT JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
        JOIN tenants t ON t.id = c.tenant_id
        WHERE UPPER(c.certificate_code) = UPPER($1) AND t.is_active = TRUE
        LIMIT 1`,
@@ -72,16 +72,16 @@ export class CertificatesRepository {
     const res = await query<CertificateRow>(
       `SELECT
          c.*,
-         u.name AS volunteer_name,
+         COALESCE(u.name, c.volunteer_name_snapshot, 'Deleted Volunteer') AS volunteer_name,
          u.email AS volunteer_email,
-         u.department AS volunteer_department,
-         e.event_name,
-         e.event_date,
-         e.venue,
-         t.name AS organization_name
+         CASE WHEN u.id IS NULL THEN NULL ELSE u.department END AS volunteer_department,
+         COALESCE(e.event_name, c.event_name_snapshot, 'Deleted Event') AS event_name,
+         COALESCE(e.event_date, c.issue_date) AS event_date,
+         COALESCE(e.venue, 'N/A') AS venue,
+         COALESCE(t.name, c.organization_name_snapshot, 'Volunteer Atlas') AS organization_name
        FROM certificates c
-       JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
-       JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
+       LEFT JOIN users u ON u.id = c.volunteer_id AND u.tenant_id = c.tenant_id
+       LEFT JOIN events e ON e.id = c.event_id AND e.tenant_id = c.tenant_id
        JOIN tenants t ON t.id = c.tenant_id
        WHERE c.id = $1 AND c.tenant_id = $2
        LIMIT 1`,

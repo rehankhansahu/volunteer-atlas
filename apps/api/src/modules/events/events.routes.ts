@@ -63,7 +63,7 @@ export function createEventsRouter(): Router {
   router.delete(
     '/:id',
     requireAuth,
-    resolveTenant(),
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
     requireRole('TENANT_ADMIN', 'SUPER_ADMIN'),
     asyncHandler(controller.remove)
   );

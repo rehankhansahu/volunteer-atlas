@@ -7,9 +7,14 @@ import {
   invalidateTenantEventsCache,
 } from '../../cache/cache-keys.js';
 import { loadEnv } from '../../config/env.js';
-import { query } from '../../config/database.js';
+import { query, withTransaction } from '../../config/database.js';
 import { publishAuditEvent } from '../../kafka/kafka.producer.js';
 import { AppError, badRequest, notFound } from '../../utils/errors.js';
+import {
+  acquireSuperAdminDeleteLock,
+  checkSuperAdminDeleteRateLimit,
+  releaseSuperAdminDeleteLock,
+} from '../../utils/superadmin-delete-guard.js';
 import {
   deriveEventStatus,
   deriveEventWindowFromDate,
@@ -236,12 +241,99 @@ export class EventsService {
     return attachDerivedStatus(updated);
   }
 
-  async deleteEvent(eventId: string, tenantId: string): Promise<void> {
-    const deleted = await this.repo.deleteInTenant(eventId, tenantId);
-    if (!deleted) {
+  async deleteEvent(
+    eventId: string,
+    tenantId: string,
+    opts?: { userId?: string; role?: string; confirmEventName?: string }
+  ): Promise<{ retainedCertificates: number }> {
+    const isSuperAdmin = opts?.role === 'SUPER_ADMIN';
+    const existingRes = isSuperAdmin
+      ? await query<{ id: string; tenant_id: string; event_name: string }>(
+          `SELECT id, tenant_id, event_name FROM events WHERE id = $1 LIMIT 1`,
+          [eventId]
+        )
+      : await query<{ id: string; tenant_id: string; event_name: string }>(
+          `SELECT id, tenant_id, event_name FROM events WHERE id = $1 AND tenant_id = $2 LIMIT 1`,
+          [eventId, tenantId]
+        );
+    const existing = existingRes.rows[0];
+    if (!existing) {
       throw notFound('Event not found in this organization');
     }
-    await invalidateTenantEventsCache(tenantId, eventId);
+
+    const certCountRes = await query<{ cnt: number }>(
+      `SELECT COUNT(*)::int AS cnt FROM certificates WHERE event_id = $1`,
+      [existing.id]
+    );
+    const certsCount = certCountRes.rows[0]?.cnt ?? 0;
+
+    if (certsCount > 0 && isSuperAdmin) {
+      if (
+        !opts?.confirmEventName ||
+        opts.confirmEventName.trim().toLowerCase() !== existing.event_name.trim().toLowerCase()
+      ) {
+        throw new AppError(
+          400,
+          'CONFIRM_EVENT_NAME_MISMATCH',
+          `This event has ${certsCount} issued certificate(s). Please type "${existing.event_name}" to confirm deletion.`
+        );
+      }
+    }
+
+    let lockToken: string | null = null;
+    if (isSuperAdmin && opts?.userId) {
+      await checkSuperAdminDeleteRateLimit(opts.userId);
+      lockToken = await acquireSuperAdminDeleteLock();
+    }
+
+    try {
+      await withTransaction(async (client) => {
+        if (certsCount > 0) {
+          await client.query(
+            `UPDATE certificates c
+             SET event_name_snapshot = 'Deleted Event',
+                 volunteer_name_snapshot = COALESCE(c.volunteer_name_snapshot, u.name),
+                 organization_name_snapshot = COALESCE(c.organization_name_snapshot, t.name),
+                 event_id = NULL,
+                 updated_at = NOW()
+             FROM users u, tenants t
+             WHERE c.event_id = $1 AND c.volunteer_id = u.id AND c.tenant_id = t.id`,
+            [existing.id]
+          );
+          await client.query(
+            `UPDATE certificates
+             SET event_name_snapshot = 'Deleted Event', event_id = NULL, updated_at = NOW()
+             WHERE event_id = $1`,
+            [existing.id]
+          );
+        }
+
+        await client.query(`DELETE FROM events WHERE id = $1 AND tenant_id = $2`, [
+          existing.id,
+          existing.tenant_id,
+        ]);
+
+        if (opts?.userId) {
+          await client.query(
+            `INSERT INTO audit_logs (tenant_id, actor_user_id, action, entity_type, entity_id, metadata)
+             VALUES ($1, $2, $3, 'event', NULL, $4)`,
+            [
+              existing.tenant_id,
+              opts.userId,
+              isSuperAdmin ? 'EVENT_DELETED_BY_SUPERADMIN' : 'EVENT_DELETED',
+              JSON.stringify({ retainedCertificates: certsCount }),
+            ]
+          );
+        }
+      });
+
+      void invalidateTenantEventsCache(existing.tenant_id, existing.id);
+      return { retainedCertificates: certsCount };
+    } finally {
+      if (lockToken) {
+        await releaseSuperAdminDeleteLock(lockToken);
+      }
+    }
   }
 
   async listEventVolunteers(

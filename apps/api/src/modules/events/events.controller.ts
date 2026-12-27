@@ -144,9 +144,19 @@ export class EventsController {
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {
-    if (!req.tenant) throw unauthorized();
-    await this.service.deleteEvent(paramString(req.params.id), req.tenant.id);
-    res.status(200).json({ data: { message: 'Event deleted successfully' } });
+    if (!req.user || !req.tenant) throw unauthorized();
+    const confirmEventName =
+      typeof req.body?.confirmEventName === 'string'
+        ? req.body.confirmEventName
+        : typeof req.query.confirmEventName === 'string'
+          ? req.query.confirmEventName
+          : undefined;
+    const data = await this.service.deleteEvent(paramString(req.params.id), req.tenant.id, {
+      userId: req.user.sub,
+      role: req.user.role,
+      confirmEventName,
+    });
+    res.status(200).json({ data: { message: 'Event deleted successfully', ...data } });
   };
 
   volunteers = async (req: Request, res: Response): Promise<void> => {

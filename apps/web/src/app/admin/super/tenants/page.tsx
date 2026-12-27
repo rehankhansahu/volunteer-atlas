@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { AlertBanner, AnimatedCounter, ProgressBar } from '@/components/clean-pro';
+import { ConfirmDeleteDialog } from '@/components/clean-pro/confirm-delete-dialog';
 import { AdminShell } from '@/components/layouts/admin-shell';
 import { useAuth, usePlatformStatus, type PlatformStatusState } from '@/components/providers';
 import { Badge } from '@/components/ui/badge';
@@ -55,6 +56,8 @@ export default function SuperAdminTenantsPage() {
   const [bannerError, setBannerError] = useState<string | null>(null);
   const [bannerSuccess, setBannerSuccess] = useState<string | null>(null);
   const [exportingTenantId, setExportingTenantId] = useState<string | null>(null);
+  const [downloadedTenantIds, setDownloadedTenantIds] = useState<Record<string, boolean>>({});
+  const [deleteTarget, setDeleteTarget] = useState<ManagedTenantItem | null>(null);
   const [selectedSections, setSelectedSections] = useState<string[]>([
     'org',
     'admins',
@@ -93,6 +96,7 @@ export default function SuperAdminTenantsPage() {
         `volunteer-atlas-${t.slug}-${dateStamp}.txt`,
         t.slug
       );
+      setDownloadedTenantIds((prev) => ({ ...prev, [t.id]: true }));
       setBannerSuccess(`Export download started for "${t.name}".`);
     } catch (err) {
       setBannerError(
@@ -201,18 +205,63 @@ export default function SuperAdminTenantsPage() {
         method: 'PATCH',
         body: JSON.stringify({ isActive }),
       }),
-    onSuccess: async (res) => {
+    onMutate: async ({ id, isActive }) => {
       setBannerError(null);
+      await queryClient.cancelQueries({ queryKey: ['tenants', 'manage'] });
+      const prev = queryClient.getQueryData<ManagedTenantItem[]>(['tenants', 'manage']);
+      if (prev) {
+        queryClient.setQueryData<ManagedTenantItem[]>(
+          ['tenants', 'manage'],
+          prev.map((t) => (t.id === id ? { ...t, is_active: isActive } : t))
+        );
+      }
+      return { prev };
+    },
+    onSuccess: (res) => {
       setBannerSuccess(
         `Organization "${res.data.name}" is now ${res.data.is_active ? 'Active' : 'Suspended'}.`
       );
-      await queryClient.invalidateQueries({ queryKey: ['tenants'] });
+      void queryClient.invalidateQueries({ queryKey: ['tenants'] });
     },
-    onError: (err) => {
+    onError: (err, _vars, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['tenants', 'manage'], ctx.prev);
       setBannerSuccess(null);
       setBannerError(
         err instanceof ApiError ? err.message : 'Unable to update organization status'
       );
+    },
+  });
+
+  const deleteTenantMutation = useMutation({
+    mutationFn: async (t: ManagedTenantItem) =>
+      apiFetch(`/tenants/${encodeURIComponent(t.id)}`, {
+        method: 'DELETE',
+        body: JSON.stringify({
+          confirmSlug: t.slug,
+          archiveDownloaded: Boolean(downloadedTenantIds[t.id]),
+        }),
+      }),
+    onMutate: async (t) => {
+      setBannerError(null);
+      await queryClient.cancelQueries({ queryKey: ['tenants', 'manage'] });
+      const prev = queryClient.getQueryData<ManagedTenantItem[]>(['tenants', 'manage']);
+      if (prev) {
+        queryClient.setQueryData<ManagedTenantItem[]>(
+          ['tenants', 'manage'],
+          prev.filter((row) => row.id !== t.id)
+        );
+      }
+      return { prev };
+    },
+    onSuccess: (_res, t) => {
+      setDeleteTarget(null);
+      setBannerSuccess(`Organization "${t.name}" deleted permanently and archived.`);
+      void queryClient.invalidateQueries({ queryKey: ['tenants'] });
+    },
+    onError: (err, _t, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(['tenants', 'manage'], ctx.prev);
+      setBannerSuccess(null);
+      setBannerError(err instanceof ApiError ? err.message : 'Unable to delete organization');
     },
   });
 
@@ -565,7 +614,7 @@ export default function SuperAdminTenantsPage() {
                           <Button
                             variant={t.is_active ? 'outline' : 'success'}
                             size="sm"
-                            disabled={toggleStatusMutation.isPending || isOwnTenant}
+                            disabled={isReadOnly || toggleStatusMutation.isPending || isOwnTenant}
                             title={
                               isOwnTenant ? 'Cannot suspend your active session tenant' : undefined
                             }
@@ -575,6 +624,17 @@ export default function SuperAdminTenantsPage() {
                           >
                             {t.is_active ? 'Suspend' : 'Activate'}
                           </Button>
+                          {t.slug !== 'comsats-welfare' && (
+                            <Button
+                              variant="outlineDanger"
+                              size="sm"
+                              disabled={isReadOnly || deleteTenantMutation.isPending}
+                              onClick={() => setDeleteTarget(t)}
+                            >
+                              <i className="bi bi-trash" aria-hidden="true" />
+                              Delete
+                            </Button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -585,6 +645,33 @@ export default function SuperAdminTenantsPage() {
           </div>
         </Card>
       )}
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Organization Permanently"
+        description={
+          deleteTarget
+            ? `Permanently delete "${deleteTarget.name}" (${deleteTarget.slug}) and all scoped data?`
+            : ''
+        }
+        warning={
+          deleteTarget
+            ? `This will remove ${deleteTarget.users_count} user(s), ${deleteTarget.events_count} event(s), and ${deleteTarget.certificates_count} certificate(s). A PII-free summary row will be saved in Archive History.`
+            : undefined
+        }
+        confirmText={deleteTarget?.slug}
+        confirmLabel="Delete Organization"
+        requireArchiveCheckbox
+        archiveDownloaded={Boolean(deleteTarget && downloadedTenantIds[deleteTarget.id])}
+        onDownloadArchive={() => {
+          if (deleteTarget) void handleExportTxt(deleteTarget);
+        }}
+        isPending={deleteTenantMutation.isPending}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) deleteTenantMutation.mutate(deleteTarget);
+        }}
+      />
     </AdminShell>
   );
 }

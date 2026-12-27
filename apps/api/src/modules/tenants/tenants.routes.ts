@@ -49,6 +49,13 @@ export function createTenantsRouter(): Router {
     requireRole('SUPER_ADMIN'),
     asyncHandler(controller.update)
   );
+  router.delete(
+    '/:id',
+    requireAuth,
+    resolveTenant({ allowSuperAdminHeaderOverride: true }),
+    requireRole('SUPER_ADMIN'),
+    asyncHandler(controller.remove)
+  );
 
   return router;
 }

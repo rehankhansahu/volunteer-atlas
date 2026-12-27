@@ -149,6 +149,10 @@ export function AdminShell({ title, children }: { title: string; children: React
                 <i className="bi bi-buildings" />
                 Organizations
               </Link>
+              <Link href="/admin/super/users" className={navLinkClass('/admin/super/users')}>
+                <i className="bi bi-people-fill" />
+                Users
+              </Link>
               <Link href="/admin/super/requests" className={navLinkClass('/admin/super/requests')}>
                 <i className="bi bi-inbox" />
                 <span>Org Requests</span>

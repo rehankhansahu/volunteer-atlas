@@ -40,6 +40,15 @@ export function getSocketServer(): Server | null {
   return ioInstance;
 }
 
+export function disconnectUserSockets(tenantId: string, userId: string): void {
+  if (!ioInstance) return;
+  try {
+    ioInstance.in(tenantUserRoom(tenantId, userId)).disconnectSockets(true);
+  } catch {
+    // Non-fatal
+  }
+}
+
 export async function initSocketServer(httpServer: HttpServer): Promise<Server> {
   if (ioInstance) {
     return ioInstance;

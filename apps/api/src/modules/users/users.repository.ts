@@ -48,6 +48,28 @@ export class UsersRepository {
     actorUserId: string
   ): Promise<void> {
     await withTransaction(async (client) => {
+      // Preserve verified certificates by anonymizing snapshot before FK SET NULL
+      await client.query(
+        `UPDATE certificates c
+         SET volunteer_name_snapshot = 'Deleted Volunteer',
+             event_name_snapshot = COALESCE(c.event_name_snapshot, e.event_name),
+             organization_name_snapshot = COALESCE(c.organization_name_snapshot, t.name),
+             volunteer_id = NULL,
+             updated_at = NOW()
+         FROM events e, tenants t
+         WHERE c.volunteer_id = $1
+           AND c.event_id = e.id
+           AND c.tenant_id = t.id`,
+        [userId]
+      );
+      await client.query(
+        `UPDATE certificates
+         SET volunteer_name_snapshot = 'Deleted Volunteer',
+             volunteer_id = NULL,
+             updated_at = NOW()
+         WHERE volunteer_id = $1`,
+        [userId]
+      );
       await client.query(`UPDATE audit_logs SET actor_user_id = NULL WHERE actor_user_id = $1`, [
         userId,
       ]);
@@ -56,8 +78,104 @@ export class UsersRepository {
          VALUES ($1, $2, 'USER_DELETED_BY_SUPERADMIN', 'user', NULL, $3)`,
         [tenantId, actorUserId, JSON.stringify({ deletedRole: role })]
       );
+      // Revoke tokens explicitly before cascade delete
+      await client.query(`DELETE FROM refresh_tokens WHERE user_id = $1`, [userId]);
       await client.query(`DELETE FROM users WHERE id = $1`, [userId]);
     });
+  }
+
+  async listAllUsersManaged(input: {
+    page: number;
+    limit: number;
+    search?: string;
+    tenantSlug?: string;
+    role?: string;
+  }): Promise<{
+    rows: Array<{
+      id: string;
+      tenant_id: string;
+      tenant_slug: string;
+      tenant_name: string;
+      role: string;
+      name: string;
+      username: string | null;
+      email: string;
+      department: string | null;
+      is_active: boolean;
+      created_at: Date;
+      is_last_admin: boolean;
+    }>;
+    total: number;
+  }> {
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    if (input.search) {
+      params.push(`%${input.search}%`);
+      conditions.push(`(u.name ILIKE $${params.length} OR u.email ILIKE $${params.length})`);
+    }
+    if (input.tenantSlug) {
+      params.push(input.tenantSlug);
+      conditions.push(`t.slug = $${params.length}`);
+    }
+    if (input.role && ['SUPER_ADMIN', 'TENANT_ADMIN', 'VOLUNTEER'].includes(input.role)) {
+      params.push(input.role);
+      conditions.push(`u.role = $${params.length}`);
+    }
+
+    const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+    const countRes = await query<{ total: number }>(
+      `SELECT COUNT(*)::int AS total
+       FROM users u
+       JOIN tenants t ON t.id = u.tenant_id
+       ${whereSql}`,
+      params
+    );
+    const total = countRes.rows[0]?.total ?? 0;
+
+    const offset = (input.page - 1) * input.limit;
+    const listParams = [...params, input.limit, offset];
+    const listRes = await query<{
+      id: string;
+      tenant_id: string;
+      tenant_slug: string;
+      tenant_name: string;
+      role: string;
+      name: string;
+      username: string | null;
+      email: string;
+      department: string | null;
+      is_active: boolean;
+      created_at: Date;
+      is_last_admin: boolean;
+    }>(
+      `SELECT
+         u.id,
+         u.tenant_id,
+         t.slug AS tenant_slug,
+         t.name AS tenant_name,
+         u.role,
+         u.name,
+         u.username,
+         u.email,
+         u.department,
+         u.is_active,
+         u.created_at,
+         (
+           u.role = 'TENANT_ADMIN'
+           AND (
+             SELECT COUNT(*)::int FROM users ua
+             WHERE ua.tenant_id = u.tenant_id AND ua.role = 'TENANT_ADMIN'
+           ) <= 1
+         ) AS is_last_admin
+       FROM users u
+       JOIN tenants t ON t.id = u.tenant_id
+       ${whereSql}
+       ORDER BY u.created_at DESC
+       LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+      listParams
+    );
+    return { rows: listRes.rows, total };
   }
 
   async listVolunteersInTenant(input: {
