@@ -227,7 +227,34 @@ describe('SuperAdmin Delete Controls, Certificate Anonymization & Safety Guards'
     expect(verify1.body.data.volunteerName).toBe('Deleted Volunteer');
     expect(verify1.body.data.volunteerDepartment).not.toBe('Testing');
 
-    // Event delete with certificate requires confirmEventName
+    // Event delete with certificate requires confirmEventName for TENANT_ADMIN too
+    const tenantAdminUser = await query<{ id: string }>(
+      `INSERT INTO users (tenant_id, role, name, username, email, password_hash, is_active, profile_completed)
+       VALUES ($1, 'TENANT_ADMIN', 'Temp Event Admin', $2, $3, $4, TRUE, TRUE)
+       RETURNING id`,
+      [
+        tempTenantId,
+        `evadm_${suffix}`,
+        `evadm-${suffix}@example.org`,
+        await bcrypt.hash(`AdmPass#${suffix}`, 10),
+      ]
+    );
+    expect(tenantAdminUser.rows[0]?.id).toBeTruthy();
+    const taLogin = await request(app)
+      .post('/api/v1/auth/login')
+      .set('x-tenant-id', tempSlug)
+      .send({ username: `evadm_${suffix}`, password: `AdmPass#${suffix}`, portal: 'admin' });
+    expect(taLogin.status).toBe(200);
+    const taToken = taLogin.body.data.accessToken;
+    const evTaBad = await request(app)
+      .delete(`/api/v1/events/${tempEventId}`)
+      .set('Authorization', `Bearer ${taToken}`)
+      .set('x-tenant-id', tempSlug)
+      .send({ confirmEventName: 'wrong name' });
+    expect(evTaBad.status).toBe(400);
+    expect(evTaBad.body.error.code).toBe('CONFIRM_EVENT_NAME_MISMATCH');
+
+    // Event delete with certificate requires confirmEventName for SUPER_ADMIN
     const evBad = await request(app)
       .delete(`/api/v1/events/${tempEventId}`)
       .set('Authorization', `Bearer ${saToken}`)

@@ -267,7 +267,7 @@ export class EventsService {
     );
     const certsCount = certCountRes.rows[0]?.cnt ?? 0;
 
-    if (certsCount > 0 && isSuperAdmin) {
+    if (certsCount > 0) {
       if (
         !opts?.confirmEventName ||
         opts.confirmEventName.trim().toLowerCase() !== existing.event_name.trim().toLowerCase()

@@ -247,14 +247,11 @@ export class TenantsService {
         };
       });
 
+      await invalidatePublicTenantsCache();
       const redis = getRedisClient();
       if (redis) {
         void redis
-          .del(
-            buildPublicTenantsKey(),
-            buildAdminDashboardKey(target.id),
-            `tenant:${target.id}:events:ver`
-          )
+          .del(buildAdminDashboardKey(target.id), `tenant:${target.id}:events:ver`)
           .catch(() => undefined);
       }
 

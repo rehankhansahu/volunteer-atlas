@@ -17,6 +17,7 @@ export interface EventRow {
   updated_at: Date;
   approved_count?: number;
   applications_count?: number;
+  certificates_count?: number;
   my_application_status?: string | null;
 }
 
@@ -87,11 +88,14 @@ export class EventsRepository {
       `SELECT
          e.*,
          COUNT(DISTINCT ea.id) FILTER (WHERE ea.status = 'approved')::int AS approved_count,
-         COUNT(DISTINCT ea.id)::int AS applications_count
+         COUNT(DISTINCT ea.id)::int AS applications_count,
+         COUNT(DISTINCT c.id)::int AS certificates_count
          ${myStatusSelect}
        FROM events e
        LEFT JOIN event_applications ea
          ON ea.event_id = e.id AND ea.tenant_id = e.tenant_id
+       LEFT JOIN certificates c
+         ON c.event_id = e.id
        WHERE ${whereSql}
        GROUP BY e.id
        ORDER BY ${orderCol} ${orderDir}

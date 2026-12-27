@@ -11,6 +11,7 @@ import { EventsService } from './events.service.js';
 const listEventsQuerySchema = paginationQuerySchema.extend({
   upcomingOnly: z.coerce.boolean().optional(),
   sortBy: z.enum(['event_date', 'created_at', 'event_name']).default('created_at'),
+  tenantId: z.string().uuid().optional(),
 });
 
 const createEventSchema = z
@@ -70,8 +71,10 @@ export class EventsController {
   list = async (req: Request, res: Response): Promise<void> => {
     if (!req.user || !req.tenant) throw unauthorized();
     const q = listEventsQuerySchema.parse(req.query);
+    const targetTenantId =
+      req.user.role === 'SUPER_ADMIN' && q.tenantId ? q.tenantId : req.tenant.id;
     const cached = await this.service.listEvents({
-      tenantId: req.tenant.id,
+      tenantId: targetTenantId,
       volunteerId: req.user.role === 'VOLUNTEER' ? req.user.sub : undefined,
       page: q.page,
       limit: q.limit,

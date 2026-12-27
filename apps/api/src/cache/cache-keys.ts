@@ -57,8 +57,21 @@ export function buildAdminDashboardKey(tenantId: string): string {
 
 export async function invalidatePublicTenantsCache(): Promise<void> {
   const redis = getRedisClient();
-  if (!redis) return;
-  await redis.del(buildPublicTenantsKey()).catch(() => undefined);
+  if (redis) {
+    await redis.del(buildPublicTenantsKey()).catch(() => undefined);
+  }
+  const frontendUrl = process.env.FRONTEND_URL?.replace(/\/+$/, '');
+  if (frontendUrl && process.env.NODE_ENV !== 'test') {
+    const headers: Record<string, string> = {};
+    if (process.env.REVALIDATE_SECRET) {
+      headers['x-revalidate-secret'] = process.env.REVALIDATE_SECRET;
+    }
+    void fetch(`${frontendUrl}/api/revalidate/tenants`, {
+      method: 'POST',
+      headers,
+      signal: AbortSignal.timeout(4000),
+    }).catch(() => undefined);
+  }
 }
 
 export async function invalidateTenantEventsCache(
