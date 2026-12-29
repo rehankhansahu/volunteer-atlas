@@ -53,8 +53,8 @@ const FEATURES = [
   },
   {
     icon: 'bi-speedometer2',
-    title: 'Admin & SuperAdmin Consoles',
-    desc: 'Dedicated dashboards with live stats, organization onboarding, and filterable security audit logs.',
+    title: 'Organization Consoles',
+    desc: 'Dedicated dashboards with live stats, event management, attendance tracking, and reporting.',
   },
   {
     icon: 'bi-shield-check',

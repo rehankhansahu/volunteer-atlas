@@ -16,6 +16,8 @@
 | **Health & Readiness Probe (`/healthz`)** | https://volunteer-atlas-api.onrender.com/healthz |
 | **GitHub Repository** | https://github.com/rehankhansahu/volunteer-atlas |
 
+> **Organization Admin Access:** The admin login/register page (`/admin/login`) is intentionally not linked from the public UI, sitemap, or `robots.txt`; it is shared directly with organizations (and sent in verification, approval, and rejection emails).
+
 ---
 
 ## Domain Justification (Multi-Tenant SaaS)

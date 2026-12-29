@@ -7,12 +7,13 @@ import { PlatformReadOnlyBanner } from '../platform-read-only-banner';
 import { ThemeToggle } from '../theme-toggle';
 
 export function PublicNav({
-  hideAdminLink = false,
+  hideAdminLink: _hideAdminLink = false,
   compact = false,
 }: {
   hideAdminLink?: boolean;
   compact?: boolean;
 }) {
+  void _hideAdminLink;
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--bd)] bg-[var(--sf)]/90 backdrop-blur transition-colors">
       <nav
@@ -57,15 +58,6 @@ export function PublicNav({
             <i className="bi bi-person-plus" />
             <span className="hidden sm:inline">Register</span>
           </Link>
-          {!hideAdminLink && (
-            <Link
-              href="/admin/login"
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--bd)] bg-[var(--sf)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--mu)] no-underline transition-colors hover:border-[var(--ac)] hover:bg-[var(--ac-tint)] hover:text-[var(--ac-text)]"
-            >
-              <i className="bi bi-shield-lock" />
-              <span className="hidden sm:inline">Admin</span>
-            </Link>
-          )}
         </div>
       </nav>
       <PlatformReadOnlyBanner className="border-x-0 border-b-0" />
@@ -134,12 +126,6 @@ export function SiteFooter({
             >
               Volunteer Portal
             </Link>
-            <Link
-              href="/admin/login"
-              className="text-[var(--mu)] no-underline transition-colors hover:text-[var(--ac-text)]"
-            >
-              Admin Console
-            </Link>
           </div>
         </div>
       </footer>
@@ -175,12 +161,6 @@ export function SiteFooter({
             className="text-[var(--mu)] no-underline transition-colors hover:text-[var(--ac-text)]"
           >
             Volunteer Portal
-          </Link>
-          <Link
-            href="/admin/login"
-            className="text-[var(--mu)] no-underline transition-colors hover:text-[var(--ac-text)]"
-          >
-            Admin Console
           </Link>
         </div>
       </div>

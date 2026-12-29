@@ -6,8 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/volunteer/login', '/volunteer/register', '/admin/login'],
-        disallow: ['/admin/', '/volunteer/dashboard', '/api/'],
+        allow: ['/', '/volunteer/login', '/volunteer/register', '/verify'],
+        disallow: ['/volunteer/dashboard', '/api/'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,
