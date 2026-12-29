@@ -70,7 +70,7 @@ export async function getDailyEmailUsage(): Promise<{ count: number; cap: number
   }
 }
 
-function buildEmailContent(payload: EmailEventPayload): {
+export function buildEmailContent(payload: EmailEventPayload): {
   subject: string;
   text: string;
   html: string;
@@ -106,12 +106,14 @@ function buildEmailContent(payload: EmailEventPayload): {
         text: `Hi ${payload.recipientName},\n\nYour Volunteer Atlas participation certificate (${payload.certificateCode}) for "${payload.eventName}" (${payload.tenantName}) is now ready to download.\n\n— Volunteer Atlas`,
         html: `<p>Hi <strong>${payload.recipientName}</strong>,</p><p>Your <strong>Volunteer Atlas</strong> participation certificate (<code>${payload.certificateCode}</code>) for <strong>${payload.eventName}</strong> (${payload.tenantName}) is ready to download from your portal.</p>`,
       };
-    case 'ORG_VERIFY_EMAIL':
+    case 'ORG_VERIFY_EMAIL': {
+      const adminLoginUrl = payload.loginUrl ?? '';
       return {
         subject: `Verify your organization email — Volunteer Atlas`,
-        text: `Hi ${payload.recipientName},\n\nPlease verify your email to submit "${payload.tenantName}" for SuperAdmin review:\n${payload.verifyUrl}\n\nThis link expires in 24 hours.\n\n— Volunteer Atlas`,
-        html: `<p>Hi <strong>${payload.recipientName}</strong>,</p><p>Please verify your email to submit <strong>${payload.tenantName}</strong> for SuperAdmin review:</p><p><a href="${payload.verifyUrl}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Verify Organization Email</a></p><p>This link expires in 24 hours.</p>`,
+        text: `Hi ${payload.recipientName},\n\nPlease verify your email to submit "${payload.tenantName}" for SuperAdmin review:\n${payload.verifyUrl}\n\nThis link expires in 24 hours.${adminLoginUrl ? `\n\nSign in as organization admin: ${adminLoginUrl}` : ''}\n\n— Volunteer Atlas`,
+        html: `<p>Hi <strong>${payload.recipientName}</strong>,</p><p>Please verify your email to submit <strong>${payload.tenantName}</strong> for SuperAdmin review:</p><p><a href="${payload.verifyUrl}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Verify Organization Email</a></p><p>This link expires in 24 hours.</p>${adminLoginUrl ? `<p style="font-size:13px;color:#475569;">Sign in as organization admin: <a href="${adminLoginUrl}">${adminLoginUrl}</a></p>` : ''}`,
       };
+    }
     case 'ORG_NEW_REQUEST_SUPERADMIN':
       return {
         subject: `New Organization Registration Pending Review — ${payload.tenantName}`,
@@ -122,14 +124,16 @@ function buildEmailContent(payload: EmailEventPayload): {
       return {
         subject: `Organization Approved — ${payload.tenantName} | Volunteer Atlas`,
         text: `Assalam o Alaikum ${payload.recipientName},\n\nYour organization "${payload.tenantName}" has been approved on Volunteer Atlas! You can now sign in and manage your events and volunteers:\n${payload.loginUrl ?? ''}\n\n— Volunteer Atlas`,
-        html: `<p>Assalam o Alaikum <strong>${payload.recipientName}</strong>,</p><p>Your organization <strong>${payload.tenantName}</strong> has been <strong>approved</strong> on Volunteer Atlas! You can now sign in and manage your events and volunteers.</p><p><a href="${payload.loginUrl ?? ''}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Open Admin Login</a></p>`,
+        html: `<p>Assalam o Alaikum <strong>${payload.recipientName}</strong>,</p><p>Your organization <strong>${payload.tenantName}</strong> has been <strong>approved</strong> on Volunteer Atlas! You can now sign in and manage your events and volunteers.</p><p><a href="${payload.loginUrl ?? ''}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Sign in as organization admin</a></p>`,
       };
-    case 'ORG_REJECTED':
+    case 'ORG_REJECTED': {
+      const adminLoginUrl = payload.loginUrl ?? '';
       return {
         subject: `Organization Registration Update — ${payload.tenantName} | Volunteer Atlas`,
-        text: `Assalam o Alaikum ${payload.recipientName},\n\nYour registration request for "${payload.tenantName}" was rejected.\nReason: ${payload.reason ?? 'Not specified'}\n\nPlease sign in to acknowledge this notice.\n\n— Volunteer Atlas`,
-        html: `<p>Assalam o Alaikum <strong>${payload.recipientName}</strong>,</p><p>Your registration request for <strong>${payload.tenantName}</strong> was <strong>rejected</strong>.</p><p><strong>Reason:</strong> ${payload.reason ?? 'Not specified'}</p><p>Please sign in to the Admin Portal to acknowledge this notice.</p>`,
+        text: `Assalam o Alaikum ${payload.recipientName},\n\nYour registration request for "${payload.tenantName}" was rejected.\nReason: ${payload.reason ?? 'Not specified'}\n\nPlease sign in as organization admin to acknowledge this notice${adminLoginUrl ? `:\n${adminLoginUrl}` : '.'}\n\n— Volunteer Atlas`,
+        html: `<p>Assalam o Alaikum <strong>${payload.recipientName}</strong>,</p><p>Your registration request for <strong>${payload.tenantName}</strong> was <strong>rejected</strong>.</p><p><strong>Reason:</strong> ${payload.reason ?? 'Not specified'}</p><p>Please sign in to acknowledge this notice.</p>${adminLoginUrl ? `<p><a href="${adminLoginUrl}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:8px;font-weight:600;">Sign in as organization admin</a></p>` : ''}`,
       };
+    }
     case 'EVENT_INVITATION': {
       const count = payload.count ?? 1;
       const lastEvent = payload.lastEvent ?? 'a recent event';

@@ -178,7 +178,8 @@ export class OrgRegistrationsService {
     });
 
     const env = loadEnv();
-    const verifyUrl = `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/verify-email?token=${encodeURIComponent(rawVerifyToken)}`;
+    const baseFrontend = env.FRONTEND_URL.replace(/\/$/, '');
+    const verifyUrl = `${baseFrontend}/admin/verify-email?token=${encodeURIComponent(rawVerifyToken)}`;
 
     void publishEmailEvent({
       type: 'ORG_VERIFY_EMAIL',
@@ -187,6 +188,7 @@ export class OrgRegistrationsService {
       recipientEmail: input.applicantEmail,
       recipientName: input.applicantName,
       verifyUrl,
+      loginUrl: `${baseFrontend}/admin/login`,
       timestamp: new Date().toISOString(),
     });
 
@@ -529,6 +531,7 @@ export class OrgRegistrationsService {
       pendingCount,
     });
 
+    const env = loadEnv();
     void publishEmailEvent({
       type: 'ORG_REJECTED',
       tenantId: rejected.tenant_id,
@@ -536,6 +539,7 @@ export class OrgRegistrationsService {
       recipientEmail: rejected.applicant_email,
       recipientName: rejected.applicant_name,
       reason: cleanReason,
+      loginUrl: `${env.FRONTEND_URL.replace(/\/$/, '')}/admin/login`,
       timestamp: new Date().toISOString(),
     });
 
